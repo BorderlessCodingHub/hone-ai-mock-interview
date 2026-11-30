@@ -6,6 +6,7 @@ import { toast } from "sonner";
 
 import { AppErrorState, getErrorMessage } from "@/components/app/app-error-state";
 import { useAuth } from "@/features/auth/session-provider";
+import { trackEvent } from "@/lib/analytics";
 import { useInterviewLocale } from "@/features/interview-locale/use-interview-locale";
 import { interviewApi } from "@/lib/api/interview";
 import { streamInterviewTurn } from "@/lib/api/interview-stream";
@@ -55,6 +56,13 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
   );
   const [viewMode, setViewMode] = useState<"chat" | "review">("chat");
   const [isRetrying, setIsRetrying] = useState(false);
+
+  function openReview(source: "toggle" | "link" | "banner") {
+    if (viewMode !== "review") {
+      trackEvent({ name: "interview_review_viewed", properties: { source } });
+    }
+    setViewMode("review");
+  }
 
   // The list only holds the 50 most recent sessions; older ones come from the
   // detail query so they still open as finished.
@@ -272,6 +280,10 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
         onMeta: (meta) => {
           updateSessionMeta(meta);
           if (meta.isFinished) {
+            trackEvent({
+              name: "interview_completed",
+              properties: { turns: meta.maxTurns },
+            });
             toast.success("Interview finished. Review your feedback below.");
           }
         },
@@ -396,7 +408,7 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
               </button>
               <button
                 type="button"
-                onClick={() => setViewMode("review")}
+                onClick={() => openReview("toggle")}
                 aria-pressed={viewMode === "review"}
                 className={cn(
                   "min-h-11 cursor-pointer rounded-full px-3 py-1 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jade focus-visible:ring-offset-2",
@@ -414,7 +426,7 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
         {isCompleted && viewMode === "chat" && (
           <button
             type="button"
-            onClick={() => setViewMode("review")}
+            onClick={() => openReview("link")}
             // Phones already have the Chat/Review switch; skip the duplicate row.
             className="hidden min-h-11 shrink-0 cursor-pointer items-center rounded-sm text-sm sm:inline-flex font-medium text-jade-deep underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jade focus-visible:ring-offset-2"
           >
@@ -441,7 +453,7 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
               <InterviewCompletionBanner
                 sessionId={sessionId}
                 feedback={sessionFeedback}
-                onViewReview={() => setViewMode("review")}
+                onViewReview={() => openReview("banner")}
               />
             </div>
           )}

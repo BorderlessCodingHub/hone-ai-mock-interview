@@ -23,6 +23,7 @@ import {
   ResumeProcessingPanel,
   type ResumeProcessingPhase,
 } from "@/features/resumes/resume-processing-panel";
+import { trackEvent } from "@/lib/analytics";
 import { getResumeFile, uploadResume } from "@/lib/api/resumes";
 import { isAllowedResumeFile } from "@/lib/resumes/is-allowed-resume-file";
 import { getResumeFailureMessage } from "@/lib/resumes/resume-failure-message";
@@ -123,6 +124,12 @@ export default function ResumesPage() {
     try {
       const preview = await uploadResume(file, token);
       setTrackedUpload({ id: preview.id, name: preview.name });
+      trackEvent({
+        name: "resume_uploaded",
+        properties: {
+          file_type: file.name.split(".").pop()?.toLowerCase() ?? "unknown",
+        },
+      });
 
       // Invalidate query to trigger refresh
       void queryClient.invalidateQueries({ queryKey: queryKeys.resumes });

@@ -6,6 +6,7 @@ import { Loader2, X } from "lucide-react";
 import { toast } from "sonner";
 
 import { useAuth } from "@/features/auth/session-provider";
+import { trackEvent } from "@/lib/analytics";
 import { interviewApi } from "@/lib/api/interview";
 import { queryKeys } from "@/lib/query/keys";
 import { cn } from "@/lib/utils";
@@ -107,6 +108,10 @@ export function InterviewFeedbackWidget({
         { rating: selectedRating, comment: comment.trim() },
         token,
       );
+      trackEvent({
+        name: "interview_feedback_submitted",
+        properties: { rating: saved.rating, has_comment: Boolean(saved.comment) },
+      });
       setIsEditing(false);
       cacheSessionFeedback(queryClient, sessionId, {
         rating: saved.rating,

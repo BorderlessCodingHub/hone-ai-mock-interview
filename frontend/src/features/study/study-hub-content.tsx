@@ -22,6 +22,7 @@ import {
 } from "@/features/study/study-tabs";
 import { WeakAnswerCard } from "@/features/study/weak-answer-card";
 import { setLastReviewSessionId } from "@/features/study/lib/review-session-storage";
+import { trackEvent } from "@/lib/analytics";
 import { ApiError } from "@/lib/api/client";
 import { reviewSessionsApi } from "@/lib/api/review-sessions";
 import { useDeleteReviewItem } from "@/lib/query/hooks/use-delete-review-item";
@@ -146,6 +147,10 @@ export function StudyHubContent() {
       const response = await reviewSessionsApi.create(token, {
         reviewItemIds: [...effectiveSelectedIds],
         interviewLocale: locale,
+      });
+      trackEvent({
+        name: "review_session_started",
+        properties: { items: effectiveSelectedIds.size },
       });
       setLastReviewSessionId(response.id);
       void queryClient.invalidateQueries({ queryKey: queryKeys.sessionQuota });
