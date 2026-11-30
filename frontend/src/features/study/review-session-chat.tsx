@@ -23,6 +23,7 @@ import {
   type DisplayMessage,
 } from "@/features/interview/interview-message-list";
 import { InterviewMessageBubble } from "@/features/interview/interview-message-bubble";
+import { trackEvent } from "@/lib/analytics";
 import { ApiError } from "@/lib/api/client";
 import { reviewSessionsApi } from "@/lib/api/review-sessions";
 import { streamReviewSessionTurn } from "@/lib/api/review-session-stream";
@@ -343,6 +344,7 @@ function ReviewSessionChatContent({ sessionId }: ReviewSessionChatProps) {
         onMeta: (meta) => {
           if (meta.status === "pending_review") {
             pendingReviewComplete = true;
+            trackEvent({ name: "review_session_finished" });
             seedReportCache(meta);
             router.push(`/review-session/${sessionId}/report`);
             return;
