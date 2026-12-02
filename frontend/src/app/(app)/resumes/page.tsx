@@ -203,14 +203,14 @@ export default function ResumesPage() {
 
   return (
     <AppShell>
-      <div className="mx-auto max-w-4xl space-y-8">
+      <div className="mx-auto max-w-4xl space-y-5 sm:space-y-8">
         <AppPageHeader
           title="My resumes"
           description="Upload, manage, and select your active resumes for AI mock interviews."
         />
 
         {/* Upload Form */}
-        <AppCard variant="mist" className="p-6">
+        <AppCard variant="mist" className="p-4 sm:p-6">
           <h2 className="mb-4 text-base font-semibold text-ink-black">
             Upload New Resume
           </h2>
@@ -244,7 +244,7 @@ export default function ResumesPage() {
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
                   className={cn(
-                    "flex w-full cursor-pointer flex-col items-center gap-3 rounded-2xl border border-dashed border-smoke-gray bg-paper-white p-8 transition-colors hover:border-jade focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jade focus-visible:ring-offset-2",
+                    "flex w-full cursor-pointer flex-col items-center gap-3 rounded-2xl border border-dashed border-smoke-gray bg-paper-white p-6 transition-colors sm:p-8 hover:border-jade focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jade focus-visible:ring-offset-2",
                     file && "border-jade bg-jade-pale",
                   )}
                 >
@@ -299,7 +299,7 @@ export default function ResumesPage() {
         </AppCard>
 
         {/* Resumes List */}
-        <AppCard className="space-y-4 p-6">
+        <AppCard className="space-y-4 p-4 sm:p-6">
           <h2 className="text-base font-semibold text-ink-black">
             Saved Resumes
           </h2>

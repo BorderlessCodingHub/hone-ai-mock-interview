@@ -20,7 +20,9 @@ const Toaster = ({ ...props }: ToasterProps) => {
       // Keep phone toasts clear of the home indicator in the standalone PWA.
       mobileOffset={{
         top: "calc(16px + env(safe-area-inset-top))",
-        bottom: "calc(16px + env(safe-area-inset-bottom))",
+        // --app-tab-bar-height lifts them above the app's phone tab bar.
+        bottom:
+          "calc(16px + var(--app-tab-bar-height, 0px) + env(safe-area-inset-bottom))",
         left: "calc(16px + env(safe-area-inset-left))",
         right: "calc(16px + env(safe-area-inset-right))",
       }}

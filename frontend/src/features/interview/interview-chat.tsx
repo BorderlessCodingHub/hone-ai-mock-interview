@@ -375,9 +375,11 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
 
   return (
     <div className="flex flex-col h-full w-full min-h-0">
-      <div className="mb-3 flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 sm:mb-4">
+      {/* Phones get one compact status row (turn count + Chat/Review); the
+          title is visually hidden there to leave the height to the chat. */}
+      <div className="mb-2 flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 sm:mb-4">
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-2">
-          <h2 className="instrument-serif shrink-0 text-2xl leading-tight text-ink-black">
+          <h2 className="instrument-serif shrink-0 text-2xl leading-tight text-ink-black max-sm:sr-only">
             Mock interview
           </h2>
           {displayTurns && (
@@ -389,7 +391,7 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
 
           {isCompleted && (
             <div
-              className="flex rounded-full border border-border-hairline bg-mist-gray p-0.5"
+              className="flex rounded-full border border-border-hairline bg-mist-gray p-0.5 max-sm:ml-auto"
               role="group"
               aria-label="Interview view"
             >
@@ -449,7 +451,7 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
           />
 
           {isCompleted && (
-            <div className="mt-3 max-h-[45%] shrink-0 overflow-y-auto overscroll-contain sm:mt-4 md:max-h-none md:overflow-visible">
+            <div className="mt-2 max-h-[45%] shrink-0 overflow-y-auto overscroll-contain sm:mt-4 md:max-h-none md:overflow-visible">
               <InterviewCompletionBanner
                 sessionId={sessionId}
                 feedback={sessionFeedback}

@@ -37,14 +37,23 @@ export const metadata: Metadata = {
     address: false,
     date: false,
   },
+  // Next only emits the standard `mobile-web-app-capable`; older iOS
+  // versions still look for the Apple-prefixed tag to launch full screen.
+  other: {
+    "apple-mobile-web-app-capable": "yes",
+  },
 };
 
 // Light-only app (ThemeProvider forces "light"): one theme color, matching
 // --color-paper-white, the canvas behind every page.
+// `resizes-content` makes Android shrink the layout viewport (and so `dvh`)
+// when the keyboard opens, keeping chat composers above it; iOS ignores it
+// and is handled by the app shell (see use-visual-viewport-height).
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
+  interactiveWidget: "resizes-content",
   themeColor: "#ffffff",
   colorScheme: "light",
 };

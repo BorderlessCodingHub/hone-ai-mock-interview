@@ -190,7 +190,7 @@ function ReportCardsForm({ sessionId, items, locale }: ReportCardsFormProps) {
     summary.topicCount === 1 ? "topic reviewed" : "topics reviewed";
 
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-6 p-4 md:p-6">
+    <div className="mx-auto w-full max-w-3xl space-y-4 sm:space-y-6 md:p-6">
       <AppPageHeader
         title="Review results"
         description="See how the session went, then confirm what happens to your study list."
@@ -213,7 +213,9 @@ function ReportCardsForm({ sessionId, items, locale }: ReportCardsFormProps) {
         ))}
       </ul>
 
-      <div className="sticky bottom-0 -mx-4 border-t border-border-hairline bg-paper-white/95 px-4 py-3 backdrop-blur-sm md:-mx-6 md:px-6">
+      {/* Phones: main already pads the page (px-4 sm:px-6, pb-5 above the tab
+          bar), so the bar bleeds into that padding to sit flush with the edges. */}
+      <div className="sticky -bottom-5 -mx-4 border-t border-border-hairline bg-paper-white/95 px-4 py-3 backdrop-blur-sm sm:-mx-6 sm:px-6 md:bottom-0">
         <div className="flex justify-end">
           <button
             type="button"

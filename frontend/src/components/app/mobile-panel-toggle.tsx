@@ -9,6 +9,8 @@ type MobilePanelToggleProps = {
   controls: string;
   /** Accessible name, e.g. "practice settings". */
   label: string;
+  /** Visible text while open when "Hide" undersells it (e.g. "Back to chat"). */
+  hideText?: string;
   className?: string;
 };
 
@@ -23,21 +25,26 @@ export function MobilePanelToggle({
   onToggle,
   controls,
   label,
+  hideText,
   className,
 }: MobilePanelToggleProps) {
+  const openText = hideText ?? "Hide";
+
   return (
     <button
       type="button"
       onClick={onToggle}
       aria-expanded={open}
       aria-controls={controls}
-      aria-label={`${open ? "Hide" : "Show"} ${label}`}
+      aria-label={
+        open && hideText ? hideText : `${open ? "Hide" : "Show"} ${label}`
+      }
       className={cn(
         "-my-2 -mr-2 ml-auto inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1 rounded-full px-3 text-xs font-semibold text-jade-deep transition-colors hover:bg-jade-pale focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jade focus-visible:ring-offset-2 lg:hidden",
         className,
       )}
     >
-      {open ? "Hide" : "Show"}
+      {open ? openText : "Show"}
       <ChevronDown
         aria-hidden="true"
         className={cn("h-4 w-4 transition-transform", open && "rotate-180")}

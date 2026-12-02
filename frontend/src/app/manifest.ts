@@ -35,6 +35,29 @@ export default function manifest(): MetadataRoute.Manifest {
     theme_color: PAPER_WHITE,
     lang: "pt-BR",
     categories: ["education", "productivity"],
+    prefer_related_applications: false,
+    // Long-press menu on the installed icon (Android, desktop), mirroring the
+    // phone tab bar's main sections.
+    shortcuts: [
+      {
+        name: "Start practice",
+        short_name: "Practice",
+        url: `${BASE_PATH}/practice`,
+        icons: [{ src: "icons/icon-192.png", sizes: "192x192" }],
+      },
+      {
+        name: "Study",
+        short_name: "Study",
+        url: `${BASE_PATH}/study`,
+        icons: [{ src: "icons/icon-192.png", sizes: "192x192" }],
+      },
+      {
+        name: "Feedback",
+        short_name: "Feedback",
+        url: `${BASE_PATH}/feedback`,
+        icons: [{ src: "icons/icon-192.png", sizes: "192x192" }],
+      },
+    ],
     icons: [
       {
         src: "icons/icon-192.png",

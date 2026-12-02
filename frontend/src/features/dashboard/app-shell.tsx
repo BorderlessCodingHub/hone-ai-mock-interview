@@ -1,9 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Menu } from "lucide-react";
 
 import { AppSidebar } from "./app-sidebar";
+import { AppTabBar } from "./app-tab-bar";
+import { useVisualViewportHeight } from "./use-visual-viewport-height";
 
 export function AppShell({
   children,
@@ -18,6 +19,8 @@ export function AppShell({
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const wasSidebarOpen = useRef(false);
   const closeSidebar = useCallback(() => setSidebarOpen(false), []);
+
+  useVisualViewportHeight();
 
   useEffect(() => {
     if (wasSidebarOpen.current && !sidebarOpen) {
@@ -41,9 +44,15 @@ export function AppShell({
 
   // Safe-area insets keep content clear of notches and the home indicator
   // when the app runs edge-to-edge (viewport-fit=cover / standalone PWA).
-  // They resolve to 0 everywhere else.
+  // They resolve to 0 everywhere else. `--app-height` / `--app-offset-top`
+  // are only set while an iOS keyboard is open (use-visual-viewport-height);
+  // `relative` + `top` (not a transform) keeps the fixed drawer anchored to
+  // the viewport.
   return (
-    <div className="app-canvas manrope flex h-dvh min-h-0 overflow-hidden bg-paper-white pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] text-ink-black md:pt-[env(safe-area-inset-top)]">
+    <div
+      data-tab-bar=""
+      className="app-shell app-canvas manrope relative top-[var(--app-offset-top,0px)] flex h-[var(--app-height,100dvh)] min-h-0 overflow-hidden bg-paper-white pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] text-ink-black md:pt-[env(safe-area-inset-top)]"
+    >
       <AppSidebar isOpen={sidebarOpen} onClose={closeSidebar} />
 
       <div
@@ -51,21 +60,10 @@ export function AppShell({
         aria-hidden={sidebarOpen || undefined}
         inert={sidebarOpen || undefined}
       >
-        {/* Mobile top bar */}
-        <div className="box-content flex h-16 shrink-0 items-center gap-3 border-b border-border-hairline bg-paper-white px-4 pt-[env(safe-area-inset-top)] sm:px-6 md:hidden">
-          <button
-            ref={menuButtonRef}
-            type="button"
-            onClick={() => setSidebarOpen(true)}
-            className="-ml-2 inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full text-text-base transition-colors hover:bg-mist-gray hover:text-ink-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jade focus-visible:ring-offset-2"
-            aria-label="Open navigation"
-            data-tour="tour-mobile-menu"
-            aria-expanded={sidebarOpen}
-            aria-controls="app-mobile-navigation"
-          >
-            <Menu className="h-5 w-5" aria-hidden="true" />
-          </button>
-          <p className="instrument-serif text-2xl font-normal tracking-tight text-ink-black">
+        {/* Mobile top bar: compact, like a native app's navigation bar.
+            Navigation itself lives in the bottom tab bar. */}
+        <div className="box-content flex h-12 shrink-0 items-center border-b border-border-hairline bg-paper-white px-4 pt-[env(safe-area-inset-top)] sm:px-6 md:hidden">
+          <p className="instrument-serif text-2xl leading-none font-normal tracking-tight text-ink-black">
             Hone
           </p>
         </div>
@@ -78,12 +76,18 @@ export function AppShell({
         <main
           className={`relative min-h-0 flex-1 bg-paper-white ${
             noPadding
-              ? "flex flex-col overflow-hidden pb-[env(safe-area-inset-bottom)] *:min-h-0 *:flex-1"
-              : "overflow-y-auto overscroll-contain px-4 pt-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:px-6 md:px-10 md:pt-8 md:pb-[calc(2rem+env(safe-area-inset-bottom))]"
+              ? "flex flex-col overflow-hidden pb-[var(--app-safe-bottom)] *:min-h-0 *:flex-1"
+              : "overflow-y-auto overscroll-contain px-4 pt-4 pb-[calc(1.25rem+var(--app-safe-bottom))] sm:px-6 md:px-10 md:pt-8 md:pb-[calc(2rem+var(--app-safe-bottom))]"
           }`}
         >
           {children}
         </main>
+
+        <AppTabBar
+          onOpenMore={() => setSidebarOpen(true)}
+          isMoreOpen={sidebarOpen}
+          moreButtonRef={menuButtonRef}
+        />
       </div>
     </div>
   );

@@ -73,7 +73,9 @@ export function InterviewMessageList({
   return (
     <div
       ref={scrollRef}
-      className="flex-1 space-y-4 overflow-y-auto overscroll-contain rounded-[20px] bg-paper-white p-3 shadow-(--shadow-subtle-3) sm:p-4"
+      // Phones: a flat, edge-to-edge transcript like a native chat; the card
+      // treatment returns from sm up.
+      className="flex-1 space-y-3 overflow-y-auto overscroll-contain bg-paper-white py-2 sm:space-y-4 sm:rounded-[20px] sm:p-4 sm:shadow-(--shadow-subtle-3)"
     >
       {hasMoreOlder && (
         <div className="flex justify-center pb-2">
@@ -89,7 +91,7 @@ export function InterviewMessageList({
       )}
 
       {showWelcome && (
-        <div className="flex flex-col items-center justify-center gap-4 py-12 text-center">
+        <div className="flex flex-col items-center justify-center gap-4 py-8 text-center sm:py-12">
           <p className="text-sm text-text-base">{welcomeText}</p>
           <button
             type="button"

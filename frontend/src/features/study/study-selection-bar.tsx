@@ -18,10 +18,12 @@ export function StudySelectionBar({
 }: StudySelectionBarProps) {
   const isDisabled = selectedCount === 0 || isStarting || quotaExhausted;
 
-  // The scroll container has py-6 / md:py-8, and sticky offsets are measured
-  // inside that padding; the negative bottom pins the bar to the real edge.
+  // The scroll container has py-4 / sm:py-6 / md:py-8, and sticky offsets
+  // are measured inside that padding; the negative bottom pins the bar to the
+  // real edge. --app-safe-bottom is 0 above the phone tab bar (which already
+  // clears the home indicator) and the inset itself everywhere else.
   return (
-    <div className="sticky -bottom-6 z-10 -mx-4 border-t border-border-hairline bg-paper-white px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:-mx-6 sm:px-6 md:-bottom-8 md:-mx-10 md:px-10">
+    <div className="sticky -bottom-4 z-10 -mx-4 border-t border-border-hairline bg-paper-white px-4 py-3 pb-[max(0.75rem,var(--app-safe-bottom))] sm:-bottom-6 sm:-mx-6 sm:px-6 md:-bottom-8 md:-mx-10 md:px-10">
       <div className="flex items-end justify-between gap-4">
         <p className="text-sm text-text-base">{selectedCount} selected</p>
         <div className="flex flex-col items-end gap-1.5">
