@@ -496,8 +496,8 @@ function ReviewSessionChatContent({ sessionId }: ReviewSessionChatProps) {
 
   return (
     <div className="flex h-full w-full min-h-0 flex-col">
-      <div className="mb-4 flex shrink-0 items-center justify-between">
-        <h1 className="instrument-serif text-2xl leading-tight text-ink-black">
+      <div className="mb-2 flex shrink-0 items-center justify-between gap-3 sm:mb-4">
+        <h1 className="instrument-serif text-xl leading-tight text-ink-black sm:text-2xl">
           Review session
         </h1>
         <ReviewSessionProgress meta={progressMeta} />
@@ -505,7 +505,7 @@ function ReviewSessionChatContent({ sessionId }: ReviewSessionChatProps) {
 
       <div className="flex min-h-0 flex-1 flex-col">
         {hasTopicDividers ? (
-          <div className="flex-1 space-y-4 overflow-y-auto rounded-[20px] bg-paper-white p-4 shadow-(--shadow-subtle-3)">
+          <div className="flex-1 space-y-3 overflow-y-auto overscroll-contain bg-paper-white py-2 sm:space-y-4 sm:rounded-[20px] sm:p-4 sm:shadow-(--shadow-subtle-3)">
             {displayItems.map((item) => {
               if (item.type === "topic") {
                 return <ReviewTopicDivider key={item.id} topic={item.topic} />;

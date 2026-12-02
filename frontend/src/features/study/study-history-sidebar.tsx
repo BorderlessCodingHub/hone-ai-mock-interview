@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { Clock, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -19,11 +18,16 @@ import {
 type StudyHistorySidebarProps = {
   activeSessionId?: string | null;
   onSelectSession: (sessionId: string) => void;
+  /** Phones: whether the history list is expanded (owned by the shell). */
+  mobileOpen: boolean;
+  onMobileOpenChange: (open: boolean) => void;
 };
 
 export function StudyHistorySidebar({
   activeSessionId,
   onSelectSession,
+  mobileOpen,
+  onMobileOpenChange,
 }: StudyHistorySidebarProps) {
   const {
     sessions,
@@ -37,9 +41,6 @@ export function StudyHistorySidebar({
     isFetchingNextPage,
   } = useReviewSessionsInfinite({ status: "completed", limit: 10 });
   const deleteReviewSession = useDeleteReviewSession();
-  // Phones stack the history above the study hub; keep it collapsed until
-  // asked for so the backlog stays the first thing on screen.
-  const [mobileOpen, setMobileOpen] = useState(false);
 
   async function handleLoadMore() {
     const result = await fetchNextPage();
@@ -54,16 +55,23 @@ export function StudyHistorySidebar({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex shrink-0 items-center gap-2 border-b border-border-hairline bg-mist-gray p-3">
+      <div
+        className={cn(
+          "relative flex shrink-0 items-center gap-2 border-b border-border-hairline bg-mist-gray p-3",
+          !mobileOpen && "max-lg:py-0.5",
+        )}
+      >
         <Clock className="h-3.5 w-3.5 text-text-base" />
         <span className="text-xs font-semibold text-text-base">
           Previous review sessions
         </span>
         <MobilePanelToggle
           open={mobileOpen}
-          onToggle={() => setMobileOpen((open) => !open)}
+          onToggle={() => onMobileOpenChange(!mobileOpen)}
           controls="study-history-list"
           label="previous review sessions"
+          // Collapsed, the whole row is the tap target.
+          className={cn(!mobileOpen && "after:absolute after:inset-0")}
         />
       </div>
 
@@ -104,7 +112,7 @@ export function StudyHistorySidebar({
                 summary={session}
                 isActive={activeSessionId === session.id}
                 onSelect={() => {
-                  setMobileOpen(false);
+                  onMobileOpenChange(false);
                   onSelectSession(session.id);
                 }}
                 onDelete={() => deleteReviewSession.mutate(session.id)}

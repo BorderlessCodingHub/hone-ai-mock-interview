@@ -31,7 +31,7 @@ const NAV_ITEMS = [
   { icon: HelpCircle, label: "How to use", href: "/dashboard?tour=1", tour: undefined },
 ] as const;
 
-function isNavItemActive(pathname: string, href: string): boolean {
+export function isNavItemActive(pathname: string, href: string): boolean {
   if (href === "/study") {
     return (
       pathname === "/study" ||

@@ -24,7 +24,7 @@ export function AppPageHeader({
   return (
     <header
       className={cn(
-        "flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between",
+        "flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4",
         className,
       )}
     >
@@ -32,7 +32,7 @@ export function AppPageHeader({
         {eyebrow && (
           <div className="mb-2 text-sm font-medium text-jade-deep">{eyebrow}</div>
         )}
-        <Heading className="instrument-serif text-3xl leading-tight tracking-[-0.02em] text-ink-black text-balance sm:text-4xl">
+        <Heading className="instrument-serif text-[1.75rem] leading-tight tracking-[-0.02em] text-ink-black text-balance sm:text-4xl">
           {title}
         </Heading>
         {description && (

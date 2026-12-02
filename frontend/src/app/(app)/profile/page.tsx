@@ -104,7 +104,7 @@ export default function ProfilePage() {
 
   return (
     <AppShell>
-      <div className="mx-auto max-w-4xl space-y-6">
+      <div className="mx-auto max-w-4xl space-y-4 sm:space-y-6">
         <AppPageHeader
           title="Resume profile"
           description="Parsed data automatically extracted by AI from your uploaded CV."
@@ -173,7 +173,7 @@ export default function ProfilePage() {
         )}
 
         {!isLoadingList && !listError && readyResumes.length > 0 && (
-          <div className="space-y-6">
+          <div className="space-y-4 sm:space-y-6">
             {/* Tabs Selector */}
             <div
               className="flex gap-4 overflow-x-auto border-b border-border-hairline"
@@ -219,7 +219,7 @@ export default function ProfilePage() {
                   aria-labelledby={getProfileTabId(tab.value)}
                   tabIndex={panelActive ? 0 : -1}
                   hidden={!panelActive}
-                  className="min-h-[300px] p-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jade focus-visible:ring-offset-2"
+                  className="min-h-[300px] p-4 sm:p-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jade focus-visible:ring-offset-2"
                 >
                   {isLoadingResume && (
                     <div

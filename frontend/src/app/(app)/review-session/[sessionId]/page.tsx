@@ -14,7 +14,7 @@ export default function ReviewSessionPage({
 
   return (
     <AppShell noPadding={true}>
-      <div className="flex h-full flex-col overflow-hidden p-4 md:p-6">
+      <div className="flex h-full flex-col overflow-hidden px-3 pt-2 pb-2 sm:p-4 md:p-6">
         <ReviewSessionChat sessionId={sessionId} />
       </div>
     </AppShell>

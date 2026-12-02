@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { AppErrorState } from "@/components/app/app-error-state";
 import { ApiError } from "@/lib/api/client";
 import { useReviewSession } from "@/lib/query/hooks/use-review-session";
+import { cn } from "@/lib/utils";
 
 import { StudyHistorySidebar } from "./study-history-sidebar";
 import { StudyHubContent } from "./study-hub-content";
@@ -29,6 +30,11 @@ export function StudyHubShell() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const sessionId = searchParams.get("sessionId");
+
+  // Phones stack the history above the study hub; keep it collapsed until
+  // asked for so the backlog stays the first thing on screen. Open, it takes
+  // the whole pane instead of squeezing the hub.
+  const [mobileHistoryOpen, setMobileHistoryOpen] = useState(false);
 
   const sessionQuery = useReviewSession(sessionId ?? undefined);
   const session = sessionQuery.data;
@@ -60,6 +66,7 @@ export function StudyHubShell() {
   }, [router, session]);
 
   function handleSelectSession(id: string) {
+    setMobileHistoryOpen(false);
     router.push(`/study?sessionId=${id}`);
   }
 
@@ -88,14 +95,26 @@ export function StudyHubShell() {
 
   return (
     <div className="flex h-full min-h-0 flex-col overflow-hidden lg:flex-row">
-      <aside className="flex max-h-[60%] w-full shrink-0 flex-col overflow-hidden border-b border-border-hairline bg-fog-white lg:h-full lg:max-h-none lg:w-80 lg:border-r lg:border-b-0">
+      <aside
+        className={cn(
+          "flex min-h-0 w-full shrink-0 flex-col overflow-hidden border-b border-border-hairline bg-fog-white lg:h-full lg:w-80 lg:border-r lg:border-b-0",
+          mobileHistoryOpen && "max-lg:flex-1 max-lg:border-b-0",
+        )}
+      >
         <StudyHistorySidebar
           activeSessionId={showTranscript ? sessionId : null}
           onSelectSession={handleSelectSession}
+          mobileOpen={mobileHistoryOpen}
+          onMobileOpenChange={setMobileHistoryOpen}
         />
       </aside>
 
-      <section className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-paper-white">
+      <section
+        className={cn(
+          "relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-paper-white",
+          mobileHistoryOpen && "max-lg:hidden",
+        )}
+      >
         {showSessionError ? (
           <AppErrorState
             title="We couldn't load this session"
@@ -112,14 +131,14 @@ export function StudyHubShell() {
             label={isRedirecting ? "Opening session…" : "Loading session…"}
           />
         ) : showTranscript && sessionId ? (
-          <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden p-3 sm:p-4">
+          <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden px-3 pt-2 pb-2 sm:p-4">
             <StudySessionTranscript
               sessionId={sessionId}
               onBack={handleBackToHub}
             />
           </div>
         ) : (
-          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-6 sm:px-6 md:px-10 md:py-8">
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6 sm:py-6 md:px-10 md:py-8">
             <StudyHubContent />
           </div>
         )}

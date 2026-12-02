@@ -74,7 +74,7 @@ const NAV_STEP_PREFIX = '[data-tour="tour-nav-';
 /**
  * Below md the sidebar lives in a closed drawer, so its links have no box and
  * Joyride would wait on them forever (spinner over a dimmed page). Phones get
- * one step on the menu button instead of the four sidebar steps.
+ * one step on the bottom tab bar instead of the four sidebar steps.
  */
 const MOBILE_STEPS: Step[] = [
   ...STEPS.filter(
@@ -86,7 +86,7 @@ const MOBILE_STEPS: Step[] = [
     target: '[data-tour="tour-mobile-menu"]',
     title: "Navigation",
     content:
-      "Open this menu for Practice, Feedback, Study, and Resumes: everything else in the app lives here.",
+      "Practice, Study, and Feedback are one tap away down here. More opens Resumes, Profile, and everything else.",
   },
   STEPS[STEPS.length - 1],
 ];

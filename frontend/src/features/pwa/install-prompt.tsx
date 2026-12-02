@@ -99,7 +99,7 @@ function InstallBanner({
     <div
       role="region"
       aria-label={copy.title}
-      className="fixed inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-50 animate-in fade-in slide-in-from-bottom-4 duration-300 sm:left-auto sm:right-6 sm:bottom-6 sm:w-[22rem]"
+      className="pwa-install-banner fixed inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-50 animate-in fade-in slide-in-from-bottom-4 duration-300 sm:left-auto sm:right-6 sm:bottom-6 sm:w-[22rem]"
     >
       <Surface
         variant="elevated"

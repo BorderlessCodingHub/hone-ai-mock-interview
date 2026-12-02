@@ -107,7 +107,7 @@ export default function DashboardPage() {
         aria-labelledby="dashboard-tab-overview"
         tabIndex={activeTab === "Overview" ? 0 : -1}
         hidden={activeTab !== "Overview"}
-        className="space-y-7 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-jade-deep"
+        className="space-y-6 sm:space-y-7 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-jade-deep"
       >
         {isLoading && <DashboardOverviewSkeleton />}
         {error && !isLoading && (
@@ -123,7 +123,7 @@ export default function DashboardPage() {
 
         {!isLoading && !error && (
           <>
-            <section className="landing-artifact landing-jade-wash relative overflow-hidden p-6! sm:p-8!">
+            <section className="landing-artifact landing-jade-wash relative overflow-hidden p-5! sm:p-8!">
               <div
                 aria-hidden="true"
                 className="pointer-events-none absolute -right-12 -top-16 h-52 w-52 rounded-full bg-jade-mist/80 blur-2xl"
@@ -140,7 +140,7 @@ export default function DashboardPage() {
                 <p className="landing-tag text-text-base!">
                   Your interview practice
                 </p>
-                <h1 className="instrument-serif text-3xl leading-tight tracking-[-0.02em] text-ink-black sm:text-4xl">
+                <h1 className="instrument-serif text-[1.75rem] leading-tight tracking-[-0.02em] text-ink-black sm:text-4xl">
                   Welcome back, {user?.name ?? "there"}.
                 </h1>
                 <p className="manrope max-w-[58ch] text-sm leading-relaxed text-text-base">

@@ -338,6 +338,82 @@ html:has(.app-canvas) body {
   overflow-x: auto;
 }
 
+/* Installed-app feel for the logged-in shell: the page behind it never
+   rubber-bands or scroll-chains (only the inner scrollers move), taps don't
+   flash a grey box or wait for double-tap zoom, and chrome (nav, buttons,
+   tabs) can't be text-selected by a long press. Message text stays
+   selectable. */
+html:has(.app-shell),
+html:has(.app-shell) body {
+  overscroll-behavior: none;
+}
+
+.app-shell {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  /* Bottom inset that content resting on the shell's bottom edge clears. */
+  --app-safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.app-shell :where(nav, button, [role="tab"]) {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+@media (max-width: 767px) {
+  /* The bottom tab bar already pads for the home indicator. */
+  .app-shell[data-tab-bar] {
+    --app-safe-bottom: 0px;
+  }
+
+  /* Floating layers (toasts, the install banner) rise above the tab bar
+     (h-14 + hairline border). */
+  html:has(.app-shell[data-tab-bar]) {
+    --app-tab-bar-height: calc(3.5rem + 1px);
+  }
+
+  html:has(.app-shell[data-tab-bar]) .pwa-install-banner {
+    bottom: calc(
+      1rem + var(--app-tab-bar-height) + env(safe-area-inset-bottom, 0px)
+    );
+  }
+
+  /* While typing, the on-screen keyboard owns the bottom of the screen: the
+     tab bar steps aside so the composer sits right above the keyboard. */
+  .app-shell:has(
+      :is(
+        textarea,
+        input:is(
+          [type="text"],
+          [type="search"],
+          [type="email"],
+          [type="url"],
+          [type="number"],
+          :not([type])
+        )
+      ):focus
+    )
+    .app-tab-bar {
+    display: none;
+  }
+
+  .app-shell[data-tab-bar]:has(
+      :is(
+        textarea,
+        input:is(
+          [type="text"],
+          [type="search"],
+          [type="email"],
+          [type="url"],
+          [type="number"],
+          :not([type])
+        )
+      ):focus
+    ) {
+    --app-safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+}
+
 html:has(.landing-canvas) {
   scrollbar-width: thin;
   scrollbar-color: var(--landing-scrollbar-thumb) transparent;

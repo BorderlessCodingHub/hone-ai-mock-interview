@@ -59,7 +59,9 @@ export function InterviewChatInput({
   return (
     // A finished interview's composer is permanently disabled; on phones it
     // only steals height from the transcript, so it is hidden there.
-    <div className={`mt-3 space-y-2 sm:mt-4 ${isFinished ? "max-md:hidden" : ""}`}>
+    <div
+      className={`mt-2 space-y-2 sm:mt-4 ${isFinished ? "max-md:hidden" : ""}`}
+    >
       {isStreaming && (
         <p className="text-xs text-text-base" role="status">
           AI is responding…

@@ -175,6 +175,17 @@ function PracticeContent() {
   const [mobilePanelOpen, setMobilePanelOpen] = useState<boolean | null>(null);
   const isMobilePanelOpen = mobilePanelOpen ?? !resolvedSessionId;
 
+  // Collapsed row on phones: the setup the next practice will use.
+  const activeResumeName = readyResumes.find(
+    (r) => r.id === resolvedResumeId,
+  )?.name;
+  const levelLabel = LEVELS.find((opt) => opt.value === level)?.label.split(
+    " ",
+  )[0];
+  const setupSummary = [locale.toUpperCase(), levelLabel, `${turns} turns`]
+    .filter(Boolean)
+    .join(" · ");
+
   async function handleStartNewInterview() {
     if (!resolvedResumeId) {
       toast.error("Please upload and select a CV first.");
@@ -266,21 +277,54 @@ function PracticeContent() {
   return (
     <div className="flex h-full min-h-0 flex-col overflow-hidden lg:flex-row">
       {/* Lateral Panel */}
-      <aside className="flex max-h-[70%] w-full shrink-0 flex-col overflow-y-auto overscroll-contain border-b border-border-hairline bg-fog-white lg:h-full lg:max-h-none lg:w-80 lg:border-r lg:border-b-0">
+      {/* Phones and portrait tablets stack this panel above the chat. Open,
+          it takes the whole pane (the chat steps aside) instead of squeezing
+          the transcript and composer into a sliver; collapsed, it is a
+          single summary row that opens it on tap. */}
+      <aside
+        className={cn(
+          "flex min-h-0 w-full shrink-0 flex-col overflow-y-auto overscroll-contain border-b border-border-hairline bg-fog-white lg:h-full lg:w-80 lg:border-r lg:border-b-0",
+          isMobilePanelOpen && "max-lg:flex-1 max-lg:border-b-0",
+        )}
+      >
         <div
           className={cn(
             "shrink-0 space-y-4 border-b border-border-hairline p-4",
-            !isMobilePanelOpen && "max-lg:space-y-0",
+            !isMobilePanelOpen && "max-lg:space-y-0 max-lg:py-0.5",
           )}
         >
-          <div className="flex items-center gap-2 text-ink-black">
-            <Dumbbell className="h-5 w-5" />
-            <h1 className="text-sm font-semibold">Practice panel</h1>
+          <div className="relative flex min-h-11 items-center gap-2 text-ink-black lg:min-h-0">
+            <Dumbbell className="h-5 w-5 shrink-0" aria-hidden="true" />
+            <h1
+              className={cn(
+                "text-sm font-semibold",
+                !isMobilePanelOpen && "max-lg:sr-only",
+              )}
+            >
+              Practice panel
+            </h1>
+            {!isMobilePanelOpen && (
+              <p className="flex min-w-0 flex-1 items-baseline text-xs text-text-base lg:hidden">
+                {activeResumeName && (
+                  <span className="min-w-0 truncate font-semibold text-ink-black">
+                    {activeResumeName}
+                  </span>
+                )}
+                <span className="shrink-0 whitespace-pre">
+                  {activeResumeName ? ` · ${setupSummary}` : setupSummary}
+                </span>
+              </p>
+            )}
             <MobilePanelToggle
               open={isMobilePanelOpen}
               onToggle={() => setMobilePanelOpen(!isMobilePanelOpen)}
               controls="practice-panel-body"
               label="practice settings and history"
+              hideText={resolvedSessionId ? "Back to chat" : undefined}
+              // Collapsed, the whole summary row is the tap target.
+              className={cn(
+                !isMobilePanelOpen && "after:absolute after:inset-0",
+              )}
             />
           </div>
 
@@ -611,7 +655,12 @@ function PracticeContent() {
       </AlertDialog>
 
       {/* Expanded Chat Pane */}
-      <section className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-paper-white">
+      <section
+        className={cn(
+          "relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-paper-white",
+          isMobilePanelOpen && "max-lg:hidden",
+        )}
+      >
         {sessionsError ? (
           <div className="flex flex-1 items-center justify-center bg-paper-white p-8">
             <p
@@ -622,7 +671,7 @@ function PracticeContent() {
             </p>
           </div>
         ) : resolvedSessionId ? (
-          <div className="flex h-full flex-1 flex-col overflow-hidden p-3 sm:p-4">
+          <div className="flex h-full flex-1 flex-col overflow-hidden px-3 pt-2 pb-2 sm:p-4">
             <InterviewChat
               key={resolvedSessionId}
               sessionId={resolvedSessionId}

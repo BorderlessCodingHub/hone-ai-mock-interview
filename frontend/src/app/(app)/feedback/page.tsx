@@ -67,7 +67,7 @@ function SessionFeedbackDetail({
 
   if (messagesQuery.error) {
     return (
-      <div className="h-full space-y-6 overflow-y-auto overscroll-contain p-4 sm:p-6">
+      <div className="h-full space-y-4 overflow-y-auto overscroll-contain p-4 sm:space-y-6 sm:p-6">
         <AppPageHeader
           headingLevel={2}
           title="Feedback details"
@@ -85,7 +85,7 @@ function SessionFeedbackDetail({
   }
 
   return (
-    <div className="h-full space-y-6 overflow-y-auto overscroll-contain p-4 sm:p-6">
+    <div className="h-full space-y-4 overflow-y-auto overscroll-contain p-4 sm:space-y-6 sm:p-6">
       <AppPageHeader
         headingLevel={2}
         title="Feedback details"
@@ -209,15 +209,47 @@ function FeedbackContent() {
   return (
     <div className="flex h-full min-h-0 flex-col overflow-hidden lg:flex-row">
       {/* Sidebar List */}
-      <aside className="flex max-h-[60%] w-full shrink-0 flex-col overflow-hidden border-b border-border-hairline bg-fog-white lg:h-full lg:max-h-none lg:w-80 lg:border-r lg:border-b-0">
-        <div className="flex items-center gap-2 border-b border-border-hairline p-4 text-ink-black">
-          <MessageSquare className="h-5 w-5" aria-hidden />
-          <h1 className="text-sm font-semibold">Feedback</h1>
+      {/* On phones the open list takes the whole pane (details step aside);
+          collapsed, it is one row naming the report on screen. */}
+      <aside
+        className={cn(
+          "flex min-h-0 w-full shrink-0 flex-col overflow-hidden border-b border-border-hairline bg-fog-white lg:h-full lg:w-80 lg:border-r lg:border-b-0",
+          isMobileListOpen && "max-lg:flex-1 max-lg:border-b-0",
+        )}
+      >
+        <div
+          className={cn(
+            "relative flex min-h-11 items-center gap-2 border-b border-border-hairline p-4 text-ink-black",
+            !isMobileListOpen && "max-lg:py-0.5",
+          )}
+        >
+          <MessageSquare className="h-5 w-5 shrink-0" aria-hidden />
+          <h1
+            className={cn(
+              "text-sm font-semibold",
+              !isMobileListOpen && selectedSession && "max-lg:sr-only",
+            )}
+          >
+            Feedback
+          </h1>
+          {!isMobileListOpen && selectedSession && (
+            <p className="flex min-w-0 flex-1 items-baseline text-xs text-text-base lg:hidden">
+              <span className="min-w-0 truncate font-semibold text-ink-black">
+                {selectedResumeName}
+              </span>
+              <span className="shrink-0 whitespace-pre capitalize">
+                {` · ${selectedSession.level} · ${new Date(selectedSession.createdAt).toLocaleDateString()}`}
+              </span>
+            </p>
+          )}
           <MobilePanelToggle
             open={isMobileListOpen}
             onToggle={() => setMobileListOpen(!isMobileListOpen)}
             controls="feedback-report-list"
             label="feedback reports"
+            hideText={resolvedSessionId ? "Back to report" : undefined}
+            // Collapsed, the whole row is the tap target.
+            className={cn(!isMobileListOpen && "after:absolute after:inset-0")}
           />
         </div>
 
@@ -319,7 +351,12 @@ function FeedbackContent() {
       </aside>
 
       {/* Detail Pane */}
-      <section className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-paper-white">
+      <section
+        className={cn(
+          "relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-paper-white",
+          isMobileListOpen && "max-lg:hidden",
+        )}
+      >
         {sessionsError ? (
           <div className="flex flex-1 items-center justify-center p-8">
             <p className="text-sm text-(--status-critical-foreground)">
