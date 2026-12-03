@@ -175,14 +175,23 @@ function PracticeContent() {
   const [mobilePanelOpen, setMobilePanelOpen] = useState<boolean | null>(null);
   const isMobilePanelOpen = mobilePanelOpen ?? !resolvedSessionId;
 
-  // Collapsed row on phones: the setup the next practice will use.
-  const activeResumeName = readyResumes.find(
-    (r) => r.id === resolvedResumeId,
-  )?.name;
-  const levelLabel = LEVELS.find((opt) => opt.value === level)?.label.split(
-    " ",
-  )[0];
-  const setupSummary = [locale.toUpperCase(), levelLabel, `${turns} turns`]
+  // Collapsed row on phones. With a conversation on screen it describes that
+  // session (otherwise "10 turns" sat next to "Turn 4 / 6"); with none, the
+  // setup the next practice will use.
+  const openSession = sessions.find((s) => s.id === resolvedSessionId);
+  const shortLevel = (value: InterviewLevel) =>
+    LEVELS.find((opt) => opt.value === value)?.label.split(" ")[0];
+  const activeResumeName = openSession
+    ? openSession.resumeName
+    : readyResumes.find((r) => r.id === resolvedResumeId)?.name;
+  const setupSummary = (
+    openSession
+      ? [
+          shortLevel(openSession.level),
+          `${toDisplayTurns(openSession.turnCount, openSession.maxTurns).maxTurns} turns`,
+        ]
+      : [locale.toUpperCase(), shortLevel(level), `${turns} turns`]
+  )
     .filter(Boolean)
     .join(" · ");
 
@@ -220,7 +229,10 @@ function PracticeContent() {
 
       const { id } = await interviewApi.createSession(body, token);
 
-      trackEvent({ name: "practice_session_started", properties: { level, turns } });
+      trackEvent({
+        name: "practice_session_started",
+        properties: { level, turns },
+      });
       toast.success("New interview session created!");
 
       // Invalidate query to refresh list
@@ -232,11 +244,11 @@ function PracticeContent() {
       setMobilePanelOpen(false);
       router.push(`/practice?sessionId=${id}`);
     } catch (err) {
-      toast.error(
-        getErrorMessage(err, "Failed to create interview session"),
-      );
+      toast.error(getErrorMessage(err, "Failed to create interview session"));
       if (err instanceof ApiError && err.status === 429) {
-        void queryClient.invalidateQueries({ queryKey: queryKeys.sessionQuota });
+        void queryClient.invalidateQueries({
+          queryKey: queryKeys.sessionQuota,
+        });
       }
       console.error(err);
     } finally {
@@ -367,21 +379,27 @@ function PracticeContent() {
                   </div>
                 </div>
               ) : (
-                <select
-                  id="practice-resume"
-                  value={resolvedResumeId ?? ""}
-                  onChange={(e) => {
-                    setStoredResumeId(e.target.value);
-                    setActiveResumeId(e.target.value);
-                  }}
-                  className="min-h-11 w-full cursor-pointer rounded-2xl border border-border-hairline bg-paper-white px-3 py-2 text-base font-medium text-ink-black md:min-h-0 md:text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jade focus-visible:ring-offset-2"
-                >
-                  {readyResumes.map((r) => (
-                    <option key={r.id} value={r.id}>
-                      {r.name}
-                    </option>
-                  ))}
-                </select>
+                <div className="relative">
+                  <select
+                    id="practice-resume"
+                    value={resolvedResumeId ?? ""}
+                    onChange={(e) => {
+                      setStoredResumeId(e.target.value);
+                      setActiveResumeId(e.target.value);
+                    }}
+                    className="min-h-11 w-full cursor-pointer appearance-none truncate rounded-2xl border border-border-hairline bg-paper-white py-2 pl-3 pr-10 text-base font-medium text-ink-black md:min-h-0 md:text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jade focus-visible:ring-offset-2"
+                  >
+                    {readyResumes.map((r) => (
+                      <option key={r.id} value={r.id}>
+                        {r.name}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown
+                    aria-hidden
+                    className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-text-base"
+                  />
+                </div>
               )}
             </div>
 
@@ -542,7 +560,10 @@ function PracticeContent() {
                 className="px-4 py-8 text-center text-xs text-(--status-critical-foreground)"
                 role="alert"
               >
-                {getErrorMessage(sessionsError, "Failed to load previous sessions")}
+                {getErrorMessage(
+                  sessionsError,
+                  "Failed to load previous sessions",
+                )}
               </p>
             ) : sessions.length === 0 ? (
               <AppEmptyState
@@ -609,7 +630,10 @@ function PracticeContent() {
             )}
           </div>
 
-          {hasNextPage && !isLoadingSessions && !sessionsError && sessions.length > 0 ? (
+          {hasNextPage &&
+          !isLoadingSessions &&
+          !sessionsError &&
+          sessions.length > 0 ? (
             <div className="p-3">
               <button
                 type="button"
@@ -647,7 +671,10 @@ function PracticeContent() {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction variant="destructive" onClick={handleConfirmDelete}>
+            <AlertDialogAction
+              variant="destructive"
+              onClick={handleConfirmDelete}
+            >
               Delete
             </AlertDialogAction>
           </AlertDialogFooter>

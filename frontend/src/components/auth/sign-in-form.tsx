@@ -8,10 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { env } from "@/config/env";
-import {
-  extractErrorMessage,
-  useAuth,
-} from "@/features/auth/session-provider";
+import { extractErrorMessage, useAuth } from "@/features/auth/session-provider";
 
 const authInputClassName =
   "manrope h-12 rounded-[var(--radius-inputs)] border-[var(--color-border-hairline)] bg-[var(--color-paper-white)] text-base text-[var(--color-ink-black)] shadow-none sm:text-sm placeholder:text-[var(--text-base)] focus-visible:border-[var(--color-jade-deep)] focus-visible:ring-[var(--color-jade-deep)] disabled:bg-[var(--color-mist-gray)] disabled:text-[var(--color-ink-black)] disabled:opacity-100";
@@ -57,7 +54,7 @@ export default function SignInForm() {
             id="signin-title"
             ref={headingRef}
             tabIndex={-1}
-            className="instrument-serif text-[2.5rem] font-normal leading-[1.05] tracking-[-0.03em] text-[var(--color-ink-black)] outline-none focus-visible:rounded-md focus-visible:ring-2 focus-visible:ring-[var(--color-jade-deep)]"
+            className="instrument-serif text-[2.5rem] font-normal leading-[1.05] tracking-[-0.03em] text-[var(--color-ink-black)] outline-none"
           >
             Sign in
           </h1>
