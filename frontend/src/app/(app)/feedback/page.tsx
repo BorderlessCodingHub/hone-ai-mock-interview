@@ -99,7 +99,7 @@ function SessionFeedbackDetail({
           </h3>
           <AppCard
             variant="mist"
-            className="prose prose-sm max-w-none space-y-2.5 px-4 py-4 text-sm leading-relaxed sm:px-5 text-text-base [&_li]:my-0.5 [&_ol]:list-decimal [&_ol]:pl-4 [&_p]:leading-relaxed [&_ul]:list-disc [&_ul]:pl-4"
+            className="prose prose-sm max-w-none space-y-2.5 px-4 py-4 text-sm leading-relaxed sm:px-5 text-text-base [&_li]:my-0.5 [&_ol]:list-decimal [&_ol]:pl-4 [&_p]:leading-relaxed [&_ul]:list-disc [&_ul]:pl-4 [&_:is(h1,h2,h3,h4)]:text-sm [&_:is(h1,h2,h3,h4)]:font-semibold [&_:is(h1,h2,h3,h4)]:text-ink-black"
           >
             <ReactMarkdown>{closingFeedback}</ReactMarkdown>
           </AppCard>

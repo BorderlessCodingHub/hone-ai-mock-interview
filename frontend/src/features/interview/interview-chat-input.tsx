@@ -96,6 +96,10 @@ export function InterviewChatInput({
         )}
         <button
           type="submit"
+          // Keep focus in the textarea while tapping Send. Blurring it first
+          // brings the phone tab bar back and shifts the composer mid-tap, so
+          // the tap could land outside the button.
+          onMouseDown={(event) => event.preventDefault()}
           disabled={isInputDisabled || !draft.trim()}
           className="flex min-h-11 min-w-18 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-jade-deep px-4 py-2.5 sm:min-w-22 text-sm font-semibold text-white transition-colors hover:bg-ink-black disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jade focus-visible:ring-offset-2"
         >

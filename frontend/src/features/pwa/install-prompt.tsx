@@ -118,7 +118,9 @@ function InstallBanner({
         <div className="min-w-0 flex-1">
           <p className="flex items-center gap-2 text-sm font-semibold text-text-strong">
             {copy.title}
-            <ComingSoonBadge />
+            {/* The iOS steps below already install the app, so "coming
+                soon" only applies to the gated one-tap install. */}
+            {canPrompt && <ComingSoonBadge />}
           </p>
           {canPrompt ? (
             <>

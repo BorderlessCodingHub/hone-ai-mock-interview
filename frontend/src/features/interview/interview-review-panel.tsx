@@ -69,7 +69,7 @@ export function InterviewReviewPanel({
           <h3 className="text-sm font-semibold text-ink-black">
             General feedback
           </h3>
-          <div className="prose prose-sm max-w-none space-y-2 rounded-2xl bg-mist-gray px-4 py-3 text-sm leading-relaxed text-text-base [&_li]:my-0.5 [&_ol]:list-decimal [&_ol]:pl-4 [&_p]:leading-relaxed [&_ul]:list-disc [&_ul]:pl-4">
+          <div className="prose prose-sm max-w-none space-y-2 rounded-2xl bg-mist-gray px-4 py-3 text-sm leading-relaxed text-text-base [&_li]:my-0.5 [&_ol]:list-decimal [&_ol]:pl-4 [&_p]:leading-relaxed [&_ul]:list-disc [&_ul]:pl-4 [&_:is(h1,h2,h3,h4)]:text-sm [&_:is(h1,h2,h3,h4)]:font-semibold [&_:is(h1,h2,h3,h4)]:text-ink-black">
             <ReactMarkdown>{closingFeedback}</ReactMarkdown>
           </div>
         </div>
