@@ -1,0 +1,95 @@
+"use client";
+
+import { useId, useLayoutEffect, useRef, useState } from "react";
+import { ChevronDown, MessageSquareText } from "lucide-react";
+import ReactMarkdown from "react-markdown";
+
+import { cn } from "@/lib/utils";
+
+import { markdownClassName } from "./interview-message-bubble";
+
+type InterviewCurrentQuestionProps = {
+  content: string;
+};
+
+/**
+ * The interviewer's latest question, pinned above the composer so it stays
+ * readable while the candidate writes a long answer. Collapsed to ~3 lines;
+ * a toggle appears only when the text overflows.
+ */
+export function InterviewCurrentQuestion({
+  content,
+}: InterviewCurrentQuestionProps) {
+  const headingId = useId();
+  const bodyId = useId();
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const [isExpanded, setIsExpanded] = useState(false);
+  const [isOverflowing, setIsOverflowing] = useState(false);
+
+  useLayoutEffect(() => {
+    const el = bodyRef.current;
+    if (!el || isExpanded) return;
+
+    const measure = () => setIsOverflowing(el.scrollHeight > el.clientHeight + 1);
+    measure();
+
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [content, isExpanded]);
+
+  return (
+    <section
+      aria-labelledby={headingId}
+      className="mt-3 shrink-0 rounded-2xl border border-border-hairline bg-paper-white px-4 py-2.5 shadow-(--shadow-subtle-3) sm:mt-4"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <h3
+          id={headingId}
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-jade-deep"
+        >
+          <MessageSquareText className="size-3.5" aria-hidden />
+          Current question
+        </h3>
+        {(isOverflowing || isExpanded) && (
+          <button
+            type="button"
+            onClick={() => setIsExpanded((prev) => !prev)}
+            aria-expanded={isExpanded}
+            aria-controls={bodyId}
+            className="-my-1 inline-flex min-h-11 cursor-pointer items-center gap-1 rounded-full px-2 text-xs font-medium text-text-base transition-colors hover:text-ink-black md:min-h-8 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jade focus-visible:ring-offset-2"
+          >
+            {isExpanded ? "Show less" : "Show more"}
+            <ChevronDown
+              className={cn(
+                "size-3.5 transition-transform",
+                isExpanded && "rotate-180",
+              )}
+              aria-hidden
+            />
+          </button>
+        )}
+      </div>
+
+      <div
+        ref={bodyRef}
+        id={bodyId}
+        // Expanded text scrolls, so make it reachable by keyboard.
+        tabIndex={isExpanded ? 0 : undefined}
+        className={cn(
+          "mt-1",
+          markdownClassName.shared,
+          markdownClassName.ai,
+          isExpanded
+            ? "max-h-[35vh] overflow-y-auto overscroll-contain rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jade md:max-h-64"
+            : "max-h-[4.25rem] overflow-hidden",
+          !isExpanded &&
+            isOverflowing &&
+            "[mask-image:linear-gradient(to_bottom,black_60%,transparent)]",
+        )}
+      >
+        <ReactMarkdown>{content}</ReactMarkdown>
+      </div>
+    </section>
+  );
+}

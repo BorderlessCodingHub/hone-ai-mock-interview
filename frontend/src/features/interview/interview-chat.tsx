@@ -26,10 +26,12 @@ import type {
 
 import { InterviewChatInput } from "./interview-chat-input";
 import { InterviewCompletionBanner } from "./interview-completion-banner";
+import { InterviewCurrentQuestion } from "./interview-current-question";
 import {
   InterviewMessageList,
   type DisplayMessage,
 } from "./interview-message-list";
+import { getCurrentQuestion } from "./lib/current-question";
 import { toDisplayTurns } from "./lib/display-turns";
 import {
   getInterviewReadyMessage,
@@ -118,6 +120,13 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
       });
     }
   }
+
+  const currentQuestion = getCurrentQuestion({
+    messages: serverMessages,
+    isCompleted,
+    isStreaming,
+    hasPendingHuman: pendingHuman !== null,
+  });
 
   const updateSessionMeta = useCallback(
     (meta: StreamMeta) => {
@@ -458,6 +467,13 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
                 onViewReview={() => openReview("banner")}
               />
             </div>
+          )}
+
+          {currentQuestion && (
+            <InterviewCurrentQuestion
+              key={currentQuestion.id}
+              content={currentQuestion.content}
+            />
           )}
 
           <InterviewChatInput
