@@ -13,9 +13,10 @@ type InterviewCurrentQuestionProps = {
 };
 
 /**
- * The interviewer's latest question, pinned above the composer so it stays
- * readable while the candidate writes a long answer. Collapsed to ~3 lines;
- * a toggle appears only when the text overflows.
+ * The interviewer's latest question, pinned at the top of the chat (outside
+ * the scrolling history) so it stays readable while the candidate writes a
+ * long answer. Collapsed to ~3 lines; a toggle appears only when the text
+ * overflows.
  */
 export function InterviewCurrentQuestion({
   content,
@@ -41,7 +42,7 @@ export function InterviewCurrentQuestion({
   return (
     <section
       aria-labelledby={headingId}
-      className="mt-3 shrink-0 rounded-2xl border border-border-hairline bg-paper-white px-4 py-2.5 shadow-(--shadow-subtle-3) sm:mt-4"
+      className="mb-2 shrink-0 rounded-2xl border border-border-hairline bg-paper-white px-4 py-2.5 shadow-(--shadow-subtle-3) sm:mb-4"
     >
       <div className="flex items-center justify-between gap-2">
         <h3

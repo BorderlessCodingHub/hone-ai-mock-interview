@@ -448,6 +448,13 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
 
       {viewMode === "chat" ? (
         <div className="flex-1 flex flex-col min-h-0">
+          {currentQuestion && (
+            <InterviewCurrentQuestion
+              key={currentQuestion.id}
+              content={currentQuestion.content}
+            />
+          )}
+
           <InterviewMessageList
             messages={displayMessages}
             showWelcome={showWelcome}
@@ -467,13 +474,6 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
                 onViewReview={() => openReview("banner")}
               />
             </div>
-          )}
-
-          {currentQuestion && (
-            <InterviewCurrentQuestion
-              key={currentQuestion.id}
-              content={currentQuestion.content}
-            />
           )}
 
           <InterviewChatInput
