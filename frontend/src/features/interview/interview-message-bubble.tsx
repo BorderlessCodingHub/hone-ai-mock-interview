@@ -11,7 +11,7 @@ type InterviewMessageBubbleProps = {
   isTyping?: boolean;
 };
 
-const markdownClassName = {
+export const markdownClassName = {
   shared:
     "max-w-none space-y-2 text-sm leading-relaxed [&_li]:my-0.5 [&_ol]:list-decimal [&_ol]:pl-4 [&_p]:leading-relaxed [&_ul]:list-disc [&_ul]:pl-4 [&_strong]:font-semibold [&_code]:rounded [&_code]:px-1 [&_code]:py-0.5 [&_pre]:overflow-x-auto [&_pre]:rounded-lg [&_pre]:p-2",
   human:
