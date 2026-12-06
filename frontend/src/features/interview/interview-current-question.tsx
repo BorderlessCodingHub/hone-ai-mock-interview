@@ -7,6 +7,7 @@ import ReactMarkdown from "react-markdown";
 import { cn } from "@/lib/utils";
 
 import { markdownClassName } from "./interview-message-bubble";
+import { findQuestionStart } from "./lib/question-start";
 
 type InterviewCurrentQuestionProps = {
   content: string;
@@ -15,7 +16,8 @@ type InterviewCurrentQuestionProps = {
 /**
  * The interviewer's latest question, pinned at the top of the chat (outside
  * the scrolling history) so it stays readable while the candidate writes a
- * long answer. Collapsed to ~3 lines; a toggle appears only when the text
+ * long answer. Opens on the question itself (skipping the feedback that
+ * precedes it), collapsed to ~3 lines; a toggle appears only when the text
  * overflows.
  */
 export function InterviewCurrentQuestion({
@@ -27,11 +29,26 @@ export function InterviewCurrentQuestion({
   const [isExpanded, setIsExpanded] = useState(false);
   const [isOverflowing, setIsOverflowing] = useState(false);
 
+  // The AI usually sends feedback on the previous answer before the next
+  // question, so open the card on the question: collapsed, it is what shows;
+  // expanded, the feedback is a scroll up.
   useLayoutEffect(() => {
     const el = bodyRef.current;
-    if (!el || isExpanded) return;
+    if (!el) return;
 
-    const measure = () => setIsOverflowing(el.scrollHeight > el.clientHeight + 1);
+    const scrollToQuestion = () => {
+      const blocks = Array.from(el.children) as HTMLElement[];
+      const start =
+        blocks[findQuestionStart(blocks.map((b) => b.textContent ?? ""))];
+      el.scrollTop = start ? start.offsetTop : 0;
+    };
+    scrollToQuestion();
+    if (isExpanded) return;
+
+    const measure = () => {
+      setIsOverflowing(el.scrollHeight > el.clientHeight + 1);
+      scrollToQuestion();
+    };
     measure();
 
     const observer = new ResizeObserver(measure);
@@ -78,7 +95,8 @@ export function InterviewCurrentQuestion({
         // Expanded text scrolls, so make it reachable by keyboard.
         tabIndex={isExpanded ? 0 : undefined}
         className={cn(
-          "mt-1",
+          // relative: block offsetTop is measured from this scroll box.
+          "relative mt-1",
           markdownClassName.shared,
           markdownClassName.ai,
           isExpanded
