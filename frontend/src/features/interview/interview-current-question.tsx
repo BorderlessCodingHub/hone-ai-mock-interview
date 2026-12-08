@@ -40,7 +40,13 @@ export function InterviewCurrentQuestion({
       const blocks = Array.from(el.children) as HTMLElement[];
       const start =
         blocks[findQuestionStart(blocks.map((b) => b.textContent ?? ""))];
-      el.scrollTop = start ? start.offsetTop : 0;
+      const top = start ? start.offsetTop : 0;
+      // A question shorter than the box cannot scroll to the top on its own
+      // (the feedback above would peek in): pad the end so it can.
+      el.style.paddingBottom = "";
+      const shortfall = top - (el.scrollHeight - el.clientHeight);
+      if (shortfall > 0) el.style.paddingBottom = `${shortfall}px`;
+      el.scrollTop = top;
     };
     scrollToQuestion();
     if (isExpanded) return;

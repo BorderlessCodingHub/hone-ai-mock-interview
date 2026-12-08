@@ -37,6 +37,54 @@ describe("findQuestionStart", () => {
     ).toBe(1);
   });
 
+  it("ignores a rhetorical question in the feedback before the real one", () => {
+    expect(
+      findQuestionStart([
+        "Why does that matter? Because retries without a key double-charge the customer.",
+        "How would you make the payment webhook idempotent?",
+      ]),
+    ).toBe(1);
+  });
+
+  it("ignores a rhetorical question in Portuguese feedback", () => {
+    expect(
+      findQuestionStart([
+        "Por que isso importa? Porque sem chave de idempotência o cliente paga duas vezes.",
+        "Como você projetaria o rate limiter da nossa API pública?",
+        "Pense em voz alta.",
+      ]),
+    ).toBe(1);
+  });
+
+  it("starts at the first paragraph of a question split over paragraphs", () => {
+    expect(
+      findQuestionStart([
+        "Good point about caching.",
+        "How would you invalidate that cache when a price changes?",
+        "And what happens to requests already in flight?",
+      ]),
+    ).toBe(1);
+  });
+
+  it("keeps a multi-sentence question together", () => {
+    expect(
+      findQuestionStart([
+        "Nice, the queue absorbs the spikes.",
+        "Suppose traffic grows ten times overnight. Which part breaks first, and why?",
+      ]),
+    ).toBe(1);
+  });
+
+  it("skips a short hint that follows the question", () => {
+    expect(
+      findQuestionStart([
+        "Fair trade-off.",
+        "**How would you detect a poison message in that queue?**",
+        "Think about what you would log.",
+      ]),
+    ).toBe(1);
+  });
+
   it("falls back to the last block when nothing ends in a question mark", () => {
     expect(
       findQuestionStart([

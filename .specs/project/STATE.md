@@ -1,7 +1,7 @@
 # State
 
-**Last Updated:** 2026-08-30  
-**Current Work:** Quick task 005 (snapshot resume name on interview) — automated tests passed; local migration applied. Quick task 006 (404 → dashboard + persist practice turns) — done; commit deferred. Review session recap — automated validation complete (UAT pending). Resume file preview — Validate found UI regression (`87784e9` Download-only vs spec View/PDF-tab). Resume TeX upload — automated validation complete (commits deferred).
+**Last Updated:** 2026-12-08  
+**Current Work:** LABS01-194 (pinned current question card) — done on `LABS01-194-question-card`, pending merge. Quick task 005 (snapshot resume name on interview) — automated tests passed; local migration applied. Quick task 006 (404 → dashboard + persist practice turns) — done; commit deferred. Review session recap — automated validation complete (UAT pending). Resume file preview — Validate found UI regression (`87784e9` Download-only vs spec View/PDF-tab). Resume TeX upload — automated validation complete (commits deferred).
 
 ---
 
@@ -207,6 +207,7 @@ _None_
 
 | # | Description | Date | Commit | Status |
 | --- | ---------- | ---- | ------ | ------ |
+| LABS01-194 | Pinned "Current question" card above the interview chat (collapsed ~3 lines, Show more); opens on the last paragraph with `?` (start of a trailing run of question paragraphs), so feedback and rhetorical `?` before it are skipped; no `?` → last paragraph. Limit: heuristic on rendered markdown — definitive fix is the backend sending the question separately | 2026-12-08 | — | ✅ Done (unit tests; browser UAT pending) |
 | 006 | 404 CTA → `/dashboard`; persist practice turn count in localStorage | 2026-08-30 | — | ✅ Done (commit deferred; `/practice` UAT login-blocked) |
 | 005 | Snapshot CV name on interview session so resume delete does not relabel history | 2026-08-30 | 4d7d285 / 1a8e26f | ✅ Done |
 | 004 | SetNull owned FKs: resume delete and practice delete keep study data | 2026-08-29 | — | ✅ Done (commit deferred; browser UAT login-blocked) |
