@@ -47,14 +47,15 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
   const sessionsQuery = useSessions();
   const sessionDetailQuery = useInterviewSession(sessionId);
   const [draft, setDraft] = useState("");
+  const [isEditorExpanded, setIsEditorExpanded] = useState(false);
   const [isStreaming, setIsStreaming] = useState(false);
   const [streamingContent, setStreamingContent] = useState("");
   const [pendingHuman, setPendingHuman] = useState<SessionMessage | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const streamingContentRef = useRef("");
   const autoStartedForSessionRef = useRef<string | null>(null);
-  const sendMessageRef = useRef<(content: string) => Promise<void>>(
-    async () => {},
+  const sendMessageRef = useRef<(content: string) => Promise<boolean>>(
+    async () => false,
   );
   const [viewMode, setViewMode] = useState<"chat" | "review">("chat");
   const [isRetrying, setIsRetrying] = useState(false);
@@ -258,13 +259,18 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
     return () => abortRef.current?.abort();
   }, []);
 
-  async function sendMessage(content: string) {
-    if (!content || !canSend) return;
+  /**
+   * Streams one turn. Resolves to false when the turn was rejected before
+   * the interviewer got it (not signed in, or the server refused the
+   * request), so the caller can give the answer back to the composer.
+   */
+  async function sendMessage(content: string): Promise<boolean> {
+    if (!content || !canSend) return false;
 
     const token = await getAccessToken();
     if (!token) {
       toast.error("Not authenticated");
-      return;
+      return false;
     }
 
     const pendingId = `pending-human-${Date.now()}`;
@@ -303,13 +309,17 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
       setStreamingContent("");
       setPendingHuman(null);
       invalidateAfterTurn();
+      return true;
     } catch (err) {
       if (err instanceof Error && err.name === "AbortError") {
         invalidateAfterTurn();
-        return;
+        return true;
       }
       toast.error(getErrorMessage(err, "Stream failed"));
       invalidateAfterTurn();
+      // An error response means the stream never started: the answer was
+      // not taken. Failures mid-stream keep it (it may be saved already).
+      return !(err instanceof ApiError);
     } finally {
       setIsStreaming(false);
       setStreamingContent("");
@@ -341,16 +351,20 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
     pendingHuman,
   ]);
 
-  function handleSend(e: React.FormEvent) {
-    e.preventDefault();
-    const content = draft.trim();
+  function handleSend(content: string) {
     setDraft("");
-    void sendMessage(content);
+    void sendMessage(content).then((accepted) => {
+      // Give a rejected answer back, unless a new one was started meanwhile.
+      if (!accepted) setDraft((prev) => (prev.trim() ? prev : content));
+    });
   }
 
   function handleStart() {
     void sendMessage(getInterviewReadyMessage(locale));
   }
+
+  // A finished interview has no composer to expand.
+  const isEditorOpen = isEditorExpanded && !isCompleted;
 
   if (messagesQuery.isLoading) {
     return (
@@ -455,16 +469,24 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
             />
           )}
 
-          <InterviewMessageList
-            messages={displayMessages}
-            showWelcome={showWelcome}
-            onStart={handleStart}
-            welcomeText={getInterviewWelcomeText(locale)}
-            startLabel={getInterviewReadyMessage(locale)}
-            hasMoreOlder={messagesQuery.hasNextPage}
-            isLoadingOlder={messagesQuery.isFetchingNextPage}
-            onLoadOlder={() => void messagesQuery.fetchNextPage()}
-          />
+          {/* The expanded editor takes the pane; the list keeps its scroll. */}
+          <div
+            className={cn(
+              "flex min-h-0 flex-1 flex-col",
+              isEditorOpen && "invisible h-0 flex-none",
+            )}
+          >
+            <InterviewMessageList
+              messages={displayMessages}
+              showWelcome={showWelcome}
+              onStart={handleStart}
+              welcomeText={getInterviewWelcomeText(locale)}
+              startLabel={getInterviewReadyMessage(locale)}
+              hasMoreOlder={messagesQuery.hasNextPage}
+              isLoadingOlder={messagesQuery.isFetchingNextPage}
+              onLoadOlder={() => void messagesQuery.fetchNextPage()}
+            />
+          </div>
 
           {isCompleted && (
             <div className="mt-2 max-h-[45%] shrink-0 overflow-y-auto overscroll-contain sm:mt-4 md:max-h-none md:overflow-visible">
@@ -489,6 +511,8 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
               setDraft((prev) => (prev.trim() ? `${prev.trim()} ${text}` : text))
             }
             sttBlocked={isStreaming}
+            isExpanded={isEditorOpen}
+            onExpandedChange={setIsEditorExpanded}
           />
         </div>
       ) : (

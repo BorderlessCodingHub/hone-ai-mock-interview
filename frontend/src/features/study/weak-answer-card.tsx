@@ -1,9 +1,14 @@
 "use client";
 
+import ReactMarkdown from "react-markdown";
+import remarkBreaks from "remark-breaks";
+
 import { useConfirmDialog } from "@/components/providers/confirm-dialog-provider";
 import { AppCard } from "@/components/app/app-card";
 import { ReviewPriorityBadge } from "@/features/study/review-priority-badge";
 import { WeakAnswerEvaluationBadge } from "@/features/study/weak-answer-evaluation-badge";
+import { markdownClassName } from "@/features/interview/interview-message-bubble";
+import { cn } from "@/lib/utils";
 import type { WeakAnswer } from "@/types/weak-answers";
 
 type WeakAnswerCardProps = {
@@ -42,9 +47,19 @@ export function WeakAnswerCard({ item, onDelete }: WeakAnswerCardProps) {
           <p className="text-xs font-semibold tracking-wide text-text-base uppercase">
             Your answer
           </p>
-          <p className="mt-1 leading-relaxed text-text-base">
-            {item.userAnswer}
-          </p>
+          {/* Rendered like the chat bubble it came from, so a code answer
+              keeps its block and indentation. */}
+          <div
+            className={cn(
+              "mt-1 space-y-2 leading-relaxed text-text-base [&_ol]:list-decimal [&_ol]:pl-4 [&_ul]:list-disc [&_ul]:pl-4",
+              markdownClassName.codeOnMist,
+              "[&_code]:bg-mist-gray",
+            )}
+          >
+            <ReactMarkdown remarkPlugins={[remarkBreaks]}>
+              {item.userAnswer}
+            </ReactMarkdown>
+          </div>
         </div>
 
         <div>

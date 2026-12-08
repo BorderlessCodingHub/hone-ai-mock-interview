@@ -97,4 +97,53 @@ describe("findQuestionStart", () => {
   it("returns 0 for an empty message", () => {
     expect(findQuestionStart([])).toBe(0);
   });
+
+  it("skips a code block whose operators contain a question mark", () => {
+    expect(
+      findQuestionStart([
+        "Here is your function back:",
+        { text: "const y = x ? a : b;", isCode: true },
+        { text: "What happens when x is null?", isCode: false },
+      ]),
+    ).toBe(2);
+  });
+
+  it("falls back to the last prose block, not a trailing code block", () => {
+    expect(
+      findQuestionStart([
+        "Good.",
+        { text: "Implement debounce below.", isCode: false },
+        { text: "function debounce(fn, ms) {}", isCode: true },
+      ]),
+    ).toBe(1);
+  });
+
+  it("keeps the last prose question when a code block with ? follows it", () => {
+    expect(
+      findQuestionStart([
+        "Nice work on the edge cases.",
+        "How would you make this function safe for null input?",
+        { text: "const y = x ?? fallback;", isCode: true },
+      ]),
+    ).toBe(1);
+  });
+
+  it("does not walk back over a code block into earlier questions", () => {
+    expect(
+      findQuestionStart([
+        "Why did you pick a map?",
+        { text: "const seen = new Map();", isCode: true },
+        "What is the time complexity of this lookup?",
+      ]),
+    ).toBe(2);
+  });
+
+  it("falls back to the last block when the message is only code", () => {
+    expect(
+      findQuestionStart([
+        { text: "a?.b", isCode: true },
+        { text: "c ?? d", isCode: true },
+      ]),
+    ).toBe(1);
+  });
 });

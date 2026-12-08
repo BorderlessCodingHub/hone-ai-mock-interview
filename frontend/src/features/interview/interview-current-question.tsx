@@ -7,7 +7,17 @@ import ReactMarkdown from "react-markdown";
 import { cn } from "@/lib/utils";
 
 import { markdownClassName } from "./interview-message-bubble";
-import { findQuestionStart } from "./lib/question-start";
+import { findQuestionStart, type QuestionBlock } from "./lib/question-start";
+
+/** A rendered block's prose, leaving out code (whose "?" is no question). */
+function toQuestionBlock(block: HTMLElement): QuestionBlock {
+  if (block.tagName === "PRE") {
+    return { text: block.textContent ?? "", isCode: true };
+  }
+  const prose = block.cloneNode(true) as HTMLElement;
+  prose.querySelectorAll("code").forEach((code) => code.remove());
+  return { text: prose.textContent ?? "", isCode: false };
+}
 
 type InterviewCurrentQuestionProps = {
   content: string;
@@ -38,8 +48,7 @@ export function InterviewCurrentQuestion({
 
     const scrollToQuestion = () => {
       const blocks = Array.from(el.children) as HTMLElement[];
-      const start =
-        blocks[findQuestionStart(blocks.map((b) => b.textContent ?? ""))];
+      const start = blocks[findQuestionStart(blocks.map(toQuestionBlock))];
       const top = start ? start.offsetTop : 0;
       // A question shorter than the box cannot scroll to the top on its own
       // (the feedback above would peek in): pad the end so it can.

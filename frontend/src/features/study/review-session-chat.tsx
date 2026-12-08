@@ -29,6 +29,7 @@ import { reviewSessionsApi } from "@/lib/api/review-sessions";
 import { streamReviewSessionTurn } from "@/lib/api/review-session-stream";
 import { useReviewSession } from "@/lib/query/hooks/use-review-session";
 import { queryKeys } from "@/lib/query/keys";
+import { cn } from "@/lib/utils";
 import type {
   ReviewSession,
   ReviewSessionStreamMeta,
@@ -139,6 +140,7 @@ function ReviewSessionChatContent({ sessionId }: ReviewSessionChatProps) {
 
   const [messages, setMessages] = useState<ReviewDisplayMessage[]>([]);
   const [draft, setDraft] = useState("");
+  const [isEditorExpanded, setIsEditorExpanded] = useState(false);
   const [isStreaming, setIsStreaming] = useState(false);
   const [streamingContent, setStreamingContent] = useState("");
   const [progressMeta, setProgressMeta] =
@@ -416,12 +418,7 @@ function ReviewSessionChatContent({ sessionId }: ReviewSessionChatProps) {
     void sendTurn(undefined);
   }
 
-  function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    const content = draft.trim();
-    if (!content) {
-      return;
-    }
+  function handleSubmit(content: string) {
     setDraft("");
     void sendTurn(content);
   }
@@ -504,36 +501,46 @@ function ReviewSessionChatContent({ sessionId }: ReviewSessionChatProps) {
       </div>
 
       <div className="flex min-h-0 flex-1 flex-col">
-        {hasTopicDividers ? (
-          <div className="flex-1 space-y-3 overflow-y-auto overscroll-contain bg-paper-white py-2 sm:space-y-4 sm:rounded-[20px] sm:p-4 sm:shadow-(--shadow-subtle-3)">
-            {displayItems.map((item) => {
-              if (item.type === "topic") {
-                return <ReviewTopicDivider key={item.id} topic={item.topic} />;
-              }
+        {/* The expanded editor takes the pane; the list keeps its scroll. */}
+        <div
+          className={cn(
+            "flex min-h-0 flex-1 flex-col",
+            isEditorExpanded && "invisible h-0 flex-none",
+          )}
+        >
+          {hasTopicDividers ? (
+            <div className="flex-1 space-y-3 overflow-y-auto overscroll-contain bg-paper-white py-2 sm:space-y-4 sm:rounded-[20px] sm:p-4 sm:shadow-(--shadow-subtle-3)">
+              {displayItems.map((item) => {
+                if (item.type === "topic") {
+                  return (
+                    <ReviewTopicDivider key={item.id} topic={item.topic} />
+                  );
+                }
 
-              const message = item.message;
-              return (
-                <InterviewMessageBubble
-                  key={message.id}
-                  role={message.role}
-                  content={message.content}
-                  isStreaming={
-                    "streaming" in message && Boolean(message.streaming)
-                  }
-                  isTyping={"typing" in message && Boolean(message.typing)}
-                />
-              );
-            })}
-          </div>
-        ) : (
-          <InterviewMessageList
-            messages={chatOnlyMessages}
-            showWelcome={showWelcome}
-            onStart={handleStart}
-            welcomeText="When you're ready, click to begin your review session."
-            startLabel="Start review session"
-          />
-        )}
+                const message = item.message;
+                return (
+                  <InterviewMessageBubble
+                    key={message.id}
+                    role={message.role}
+                    content={message.content}
+                    isStreaming={
+                      "streaming" in message && Boolean(message.streaming)
+                    }
+                    isTyping={"typing" in message && Boolean(message.typing)}
+                  />
+                );
+              })}
+            </div>
+          ) : (
+            <InterviewMessageList
+              messages={chatOnlyMessages}
+              showWelcome={showWelcome}
+              onStart={handleStart}
+              welcomeText="When you're ready, click to begin your review session."
+              startLabel="Start review session"
+            />
+          )}
+        </div>
 
         {isEvaluating ? (
           <p
@@ -561,6 +568,8 @@ function ReviewSessionChatContent({ sessionId }: ReviewSessionChatProps) {
             setDraft((prev) => (prev.trim() ? `${prev.trim()} ${text}` : text))
           }
           sttBlocked={isStreaming || isEvaluating}
+          isExpanded={isEditorExpanded}
+          onExpandedChange={setIsEditorExpanded}
         />
       </div>
     </div>

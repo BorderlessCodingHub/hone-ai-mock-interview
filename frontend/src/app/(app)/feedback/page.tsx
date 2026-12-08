@@ -16,6 +16,7 @@ import { useDeleteSession } from "@/lib/query/hooks/use-delete-session";
 import { useSessionMessages } from "@/lib/query/hooks/use-session-messages";
 import { useReviewItems } from "@/lib/query/hooks/use-review-items";
 import { ReviewItemsGrid } from "@/features/dashboard/review-items-grid";
+import { markdownClassName } from "@/features/interview/interview-message-bubble";
 import { cn } from "@/lib/utils";
 import type { SessionMessage } from "@/types/interview";
 import { AppCard } from "@/components/app/app-card";
@@ -99,7 +100,10 @@ function SessionFeedbackDetail({
           </h3>
           <AppCard
             variant="mist"
-            className="prose prose-sm max-w-none space-y-2.5 px-4 py-4 text-sm leading-relaxed sm:px-5 text-text-base [&_li]:my-0.5 [&_ol]:list-decimal [&_ol]:pl-4 [&_p]:leading-relaxed [&_ul]:list-disc [&_ul]:pl-4"
+            className={cn(
+              "prose prose-sm max-w-none space-y-2.5 px-4 py-4 text-sm leading-relaxed sm:px-5 text-text-base [&_li]:my-0.5 [&_ol]:list-decimal [&_ol]:pl-4 [&_p]:leading-relaxed [&_ul]:list-disc [&_ul]:pl-4",
+              markdownClassName.codeOnMist,
+            )}
           >
             <ReactMarkdown>{closingFeedback}</ReactMarkdown>
           </AppCard>

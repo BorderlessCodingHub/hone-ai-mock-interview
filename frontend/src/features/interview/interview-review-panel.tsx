@@ -9,6 +9,9 @@ import { useReviewItems } from "@/lib/query/hooks/use-review-items";
 import type { ReviewGenerationStatus, SessionMessage } from "@/types/interview";
 import { AppCard } from "@/components/app/app-card";
 import { AppErrorState } from "@/components/app/app-error-state";
+import { cn } from "@/lib/utils";
+
+import { markdownClassName } from "./interview-message-bubble";
 
 type InterviewReviewPanelProps = {
   sessionId: string;
@@ -69,7 +72,12 @@ export function InterviewReviewPanel({
           <h3 className="text-sm font-semibold text-ink-black">
             General feedback
           </h3>
-          <div className="prose prose-sm max-w-none space-y-2 rounded-2xl bg-mist-gray px-4 py-3 text-sm leading-relaxed text-text-base [&_li]:my-0.5 [&_ol]:list-decimal [&_ol]:pl-4 [&_p]:leading-relaxed [&_ul]:list-disc [&_ul]:pl-4">
+          <div
+            className={cn(
+              "prose prose-sm max-w-none space-y-2 rounded-2xl bg-mist-gray px-4 py-3 text-sm leading-relaxed text-text-base [&_li]:my-0.5 [&_ol]:list-decimal [&_ol]:pl-4 [&_p]:leading-relaxed [&_ul]:list-disc [&_ul]:pl-4",
+              markdownClassName.codeOnMist,
+            )}
+          >
             <ReactMarkdown>{closingFeedback}</ReactMarkdown>
           </div>
         </div>
