@@ -68,6 +68,10 @@ const baseSession = {
   createdAt: new Date("2026-01-01T00:00:00.000Z"),
 };
 
+type InterviewSessionRow = Omit<typeof baseSession, "reviewGenerationStatus"> & {
+  reviewGenerationStatus: "idle" | "pending" | "ready" | "failed";
+};
+
 function createMockResponse() {
   const listeners = new Map<string, Set<() => void>>();
   const chunks: string[] = [];
@@ -134,6 +138,8 @@ describe("InterviewStreamService", () => {
       createHuman: vi.fn(),
       createAi: vi.fn(),
       listBySessionId: vi.fn(),
+      findTurn: vi.fn().mockResolvedValue({ human: null, ai: null }),
+      findLatestBySessionId: vi.fn().mockResolvedValue(null),
     } as unknown as MessageRepository;
 
     resumeRepository = {
@@ -1348,6 +1354,187 @@ describe("InterviewStreamService", () => {
       }
       expect(sessionRepository.findByIdAndUserId).not.toHaveBeenCalled();
       expect(messageRepository.createHuman).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("idempotent turns (turnId)", () => {
+    const turnId = "7d0f3c1e-2b4a-4c55-9d1e-0a6b5c4d3e2f";
+
+    function arrangeSession(session: InterviewSessionRow = baseSession) {
+      vi.mocked(sessionRepository.findByIdAndUserId).mockResolvedValue(session);
+      vi.mocked(resumeRepository.findByIdAndUserId).mockResolvedValue({
+        id: "resume-1",
+        structuredSummary,
+      } as unknown as Awaited<ReturnType<ResumeRepository["findByIdAndUserId"]>>);
+      vi.mocked(graph.streamMessages).mockImplementation(async function* () {
+        yield { content: "Next question?" };
+        return { content: "Next question?" };
+      });
+      vi.mocked(sessionRepository.incrementTurnCount).mockResolvedValue({
+        ...session,
+        turnCount: session.turnCount + 1,
+      });
+      vi.mocked(messageRepository.createHuman).mockResolvedValue({} as never);
+      vi.mocked(messageRepository.createAi).mockResolvedValue({} as never);
+    }
+
+    const storedHuman = {
+      id: "human-1",
+      sessionId: baseSession.id,
+      userId: 1,
+      role: "human" as const,
+      kind: "answer" as const,
+      content: "My stored answer",
+      turnId,
+      createdAt: new Date("2026-01-01T00:01:00.000Z"),
+    };
+
+    it("saves the turn id on both messages of a new turn", async () => {
+      arrangeSession();
+
+      await service.streamTurn(
+        1,
+        baseSession.id,
+        { content: "Hello", interviewLocale: "en", turnId },
+        createMockResponse(),
+      );
+
+      expect(messageRepository.createHuman).toHaveBeenCalledWith(
+        expect.objectContaining({ content: "Hello", turnId }),
+      );
+      expect(messageRepository.createAi).toHaveBeenCalledWith(
+        expect.objectContaining({ content: "Next question?", turnId }),
+      );
+    });
+
+    it("replays a completed turn without calling the model or counting it again", async () => {
+      arrangeSession({ ...baseSession, turnCount: 2 });
+      vi.mocked(messageRepository.findTurn).mockResolvedValue({
+        human: storedHuman,
+        ai: {
+          ...storedHuman,
+          id: "ai-1",
+          role: "ai",
+          content: "The stored reply",
+        },
+      } as never);
+
+      const res = createMockResponse();
+      await service.streamTurn(
+        1,
+        baseSession.id,
+        { content: "Hello", interviewLocale: "en", turnId },
+        res,
+      );
+
+      const output = res.chunks.join("");
+      expect(output).toContain('event: token\ndata: {"content":"The stored reply"}');
+      expect(output).toContain("event: meta");
+      expect(output).toContain('"turnCount":2');
+      expect(output).toContain('"replayed":true');
+      expect(output).toContain("data: [DONE]");
+      expect(graph.streamMessages).not.toHaveBeenCalled();
+      expect(messageRepository.createHuman).not.toHaveBeenCalled();
+      expect(messageRepository.createAi).not.toHaveBeenCalled();
+      expect(sessionRepository.incrementTurnCount).not.toHaveBeenCalled();
+      expect(sessionRepository.markFinished).not.toHaveBeenCalled();
+      expect(tokenUsageService.assertWithinLimit).not.toHaveBeenCalled();
+      expect(res.end).toHaveBeenCalled();
+    });
+
+    it("replays the final turn of a finished session instead of refusing it", async () => {
+      arrangeSession({
+        ...baseSession,
+        turnCount: 5,
+        isFinished: true,
+        reviewGenerationStatus: "pending",
+      });
+      vi.mocked(messageRepository.findTurn).mockResolvedValue({
+        human: storedHuman,
+        ai: { ...storedHuman, id: "ai-1", role: "ai", content: "Bye" },
+      } as never);
+
+      const res = createMockResponse();
+      await service.streamTurn(
+        1,
+        baseSession.id,
+        { content: "Hello", interviewLocale: "en", turnId },
+        res,
+      );
+
+      const output = res.chunks.join("");
+      expect(output).toContain('"isFinished":true');
+      expect(output).toContain('"reviewGenerationStatus":"pending"');
+      expect(reviewGenerationQueue.add).not.toHaveBeenCalled();
+    });
+
+    it("answers a saved turn that never got its reply, from the stored answer, without saving it again", async () => {
+      arrangeSession();
+      vi.mocked(messageRepository.findTurn).mockResolvedValue({
+        human: storedHuman,
+        ai: null,
+      } as never);
+      vi.mocked(messageRepository.findLatestBySessionId).mockResolvedValue(
+        storedHuman as never,
+      );
+
+      await service.streamTurn(
+        1,
+        baseSession.id,
+        { content: "different text", interviewLocale: "en", turnId },
+        createMockResponse(),
+      );
+
+      expect(messageRepository.createHuman).not.toHaveBeenCalled();
+      expect(graph.streamMessages).toHaveBeenCalledWith(
+        expect.objectContaining({
+          messages: [{ role: "human", content: "My stored answer" }],
+          candidateAction: "answer",
+        }),
+        expect.anything(),
+      );
+      expect(messageRepository.createAi).toHaveBeenCalledWith(
+        expect.objectContaining({ turnId }),
+      );
+    });
+
+    it("refuses to re-answer a saved turn that later turns already followed", async () => {
+      arrangeSession();
+      vi.mocked(messageRepository.findTurn).mockResolvedValue({
+        human: storedHuman,
+        ai: null,
+      } as never);
+      vi.mocked(messageRepository.findLatestBySessionId).mockResolvedValue({
+        ...storedHuman,
+        id: "later",
+      } as never);
+
+      await expect(
+        service.streamTurn(
+          1,
+          baseSession.id,
+          { content: "Hello", interviewLocale: "en", turnId },
+          createMockResponse(),
+        ),
+      ).rejects.toMatchObject({ statusCode: 409, code: "turn_superseded" });
+      expect(graph.streamMessages).not.toHaveBeenCalled();
+    });
+
+    it("maps a duplicate turn id insert to turn_in_progress", async () => {
+      arrangeSession();
+      vi.mocked(messageRepository.createHuman).mockRejectedValue(
+        Object.assign(new Error("Unique constraint failed"), { code: "P2002" }),
+      );
+
+      await expect(
+        service.streamTurn(
+          1,
+          baseSession.id,
+          { content: "Hello", interviewLocale: "en", turnId },
+          createMockResponse(),
+        ),
+      ).rejects.toBeInstanceOf(TurnInProgressError);
+      expect(graph.streamMessages).not.toHaveBeenCalled();
     });
   });
 });

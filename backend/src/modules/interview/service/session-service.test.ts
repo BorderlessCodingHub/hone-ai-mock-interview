@@ -685,6 +685,7 @@ describe("SessionService", () => {
         role: "human",
         kind: "answer",
         content: "Hello",
+        turnId: null,
         createdAt,
       },
       {
@@ -694,6 +695,7 @@ describe("SessionService", () => {
         role: "ai",
         kind: "answer",
         content: "Hi there",
+        turnId: null,
         createdAt: new Date("2026-01-03T00:00:01.000Z"),
       },
     ];
@@ -746,6 +748,7 @@ describe("SessionService", () => {
         role: "human",
         kind: "answer",
         content: "First",
+        turnId: null,
         createdAt: new Date("2026-01-03T00:00:00.000Z"),
       },
       {
@@ -755,6 +758,7 @@ describe("SessionService", () => {
         role: "ai",
         kind: "answer",
         content: "Second",
+        turnId: null,
         createdAt: new Date("2026-01-03T00:00:01.000Z"),
       },
       {
@@ -764,6 +768,7 @@ describe("SessionService", () => {
         role: "human",
         kind: "answer",
         content: "Third",
+        turnId: null,
         createdAt: new Date("2026-01-03T00:00:02.000Z"),
       },
     ];

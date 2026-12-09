@@ -41,6 +41,7 @@ export type InterviewMessageMinAggregateOutputType = {
   role: $Enums.MessageRole | null
   kind: $Enums.MessageKind | null
   content: string | null
+  turnId: string | null
   createdAt: Date | null
 }
 
@@ -51,6 +52,7 @@ export type InterviewMessageMaxAggregateOutputType = {
   role: $Enums.MessageRole | null
   kind: $Enums.MessageKind | null
   content: string | null
+  turnId: string | null
   createdAt: Date | null
 }
 
@@ -61,6 +63,7 @@ export type InterviewMessageCountAggregateOutputType = {
   role: number
   kind: number
   content: number
+  turnId: number
   createdAt: number
   _all: number
 }
@@ -81,6 +84,7 @@ export type InterviewMessageMinAggregateInputType = {
   role?: true
   kind?: true
   content?: true
+  turnId?: true
   createdAt?: true
 }
 
@@ -91,6 +95,7 @@ export type InterviewMessageMaxAggregateInputType = {
   role?: true
   kind?: true
   content?: true
+  turnId?: true
   createdAt?: true
 }
 
@@ -101,6 +106,7 @@ export type InterviewMessageCountAggregateInputType = {
   role?: true
   kind?: true
   content?: true
+  turnId?: true
   createdAt?: true
   _all?: true
 }
@@ -198,6 +204,7 @@ export type InterviewMessageGroupByOutputType = {
   role: $Enums.MessageRole
   kind: $Enums.MessageKind
   content: string
+  turnId: string | null
   createdAt: Date
   _count: InterviewMessageCountAggregateOutputType | null
   _avg: InterviewMessageAvgAggregateOutputType | null
@@ -231,6 +238,7 @@ export type InterviewMessageWhereInput = {
   role?: Prisma.EnumMessageRoleFilter<"InterviewMessage"> | $Enums.MessageRole
   kind?: Prisma.EnumMessageKindFilter<"InterviewMessage"> | $Enums.MessageKind
   content?: Prisma.StringFilter<"InterviewMessage"> | string
+  turnId?: Prisma.StringNullableFilter<"InterviewMessage"> | string | null
   createdAt?: Prisma.DateTimeFilter<"InterviewMessage"> | Date | string
   session?: Prisma.XOR<Prisma.InterviewSessionScalarRelationFilter, Prisma.InterviewSessionWhereInput>
 }
@@ -242,12 +250,14 @@ export type InterviewMessageOrderByWithRelationInput = {
   role?: Prisma.SortOrder
   kind?: Prisma.SortOrder
   content?: Prisma.SortOrder
+  turnId?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   session?: Prisma.InterviewSessionOrderByWithRelationInput
 }
 
 export type InterviewMessageWhereUniqueInput = Prisma.AtLeast<{
   id?: string
+  sessionId_turnId_role?: Prisma.InterviewMessageSessionIdTurnIdRoleCompoundUniqueInput
   AND?: Prisma.InterviewMessageWhereInput | Prisma.InterviewMessageWhereInput[]
   OR?: Prisma.InterviewMessageWhereInput[]
   NOT?: Prisma.InterviewMessageWhereInput | Prisma.InterviewMessageWhereInput[]
@@ -256,9 +266,10 @@ export type InterviewMessageWhereUniqueInput = Prisma.AtLeast<{
   role?: Prisma.EnumMessageRoleFilter<"InterviewMessage"> | $Enums.MessageRole
   kind?: Prisma.EnumMessageKindFilter<"InterviewMessage"> | $Enums.MessageKind
   content?: Prisma.StringFilter<"InterviewMessage"> | string
+  turnId?: Prisma.StringNullableFilter<"InterviewMessage"> | string | null
   createdAt?: Prisma.DateTimeFilter<"InterviewMessage"> | Date | string
   session?: Prisma.XOR<Prisma.InterviewSessionScalarRelationFilter, Prisma.InterviewSessionWhereInput>
-}, "id">
+}, "id" | "sessionId_turnId_role">
 
 export type InterviewMessageOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
@@ -267,6 +278,7 @@ export type InterviewMessageOrderByWithAggregationInput = {
   role?: Prisma.SortOrder
   kind?: Prisma.SortOrder
   content?: Prisma.SortOrder
+  turnId?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   _count?: Prisma.InterviewMessageCountOrderByAggregateInput
   _avg?: Prisma.InterviewMessageAvgOrderByAggregateInput
@@ -285,6 +297,7 @@ export type InterviewMessageScalarWhereWithAggregatesInput = {
   role?: Prisma.EnumMessageRoleWithAggregatesFilter<"InterviewMessage"> | $Enums.MessageRole
   kind?: Prisma.EnumMessageKindWithAggregatesFilter<"InterviewMessage"> | $Enums.MessageKind
   content?: Prisma.StringWithAggregatesFilter<"InterviewMessage"> | string
+  turnId?: Prisma.StringNullableWithAggregatesFilter<"InterviewMessage"> | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"InterviewMessage"> | Date | string
 }
 
@@ -294,6 +307,7 @@ export type InterviewMessageCreateInput = {
   role: $Enums.MessageRole
   kind?: $Enums.MessageKind
   content: string
+  turnId?: string | null
   createdAt?: Date | string
   session: Prisma.InterviewSessionCreateNestedOneWithoutMessagesInput
 }
@@ -305,6 +319,7 @@ export type InterviewMessageUncheckedCreateInput = {
   role: $Enums.MessageRole
   kind?: $Enums.MessageKind
   content: string
+  turnId?: string | null
   createdAt?: Date | string
 }
 
@@ -314,6 +329,7 @@ export type InterviewMessageUpdateInput = {
   role?: Prisma.EnumMessageRoleFieldUpdateOperationsInput | $Enums.MessageRole
   kind?: Prisma.EnumMessageKindFieldUpdateOperationsInput | $Enums.MessageKind
   content?: Prisma.StringFieldUpdateOperationsInput | string
+  turnId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   session?: Prisma.InterviewSessionUpdateOneRequiredWithoutMessagesNestedInput
 }
@@ -325,6 +341,7 @@ export type InterviewMessageUncheckedUpdateInput = {
   role?: Prisma.EnumMessageRoleFieldUpdateOperationsInput | $Enums.MessageRole
   kind?: Prisma.EnumMessageKindFieldUpdateOperationsInput | $Enums.MessageKind
   content?: Prisma.StringFieldUpdateOperationsInput | string
+  turnId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -335,6 +352,7 @@ export type InterviewMessageCreateManyInput = {
   role: $Enums.MessageRole
   kind?: $Enums.MessageKind
   content: string
+  turnId?: string | null
   createdAt?: Date | string
 }
 
@@ -344,6 +362,7 @@ export type InterviewMessageUpdateManyMutationInput = {
   role?: Prisma.EnumMessageRoleFieldUpdateOperationsInput | $Enums.MessageRole
   kind?: Prisma.EnumMessageKindFieldUpdateOperationsInput | $Enums.MessageKind
   content?: Prisma.StringFieldUpdateOperationsInput | string
+  turnId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -354,6 +373,7 @@ export type InterviewMessageUncheckedUpdateManyInput = {
   role?: Prisma.EnumMessageRoleFieldUpdateOperationsInput | $Enums.MessageRole
   kind?: Prisma.EnumMessageKindFieldUpdateOperationsInput | $Enums.MessageKind
   content?: Prisma.StringFieldUpdateOperationsInput | string
+  turnId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -367,6 +387,12 @@ export type InterviewMessageOrderByRelationAggregateInput = {
   _count?: Prisma.SortOrder
 }
 
+export type InterviewMessageSessionIdTurnIdRoleCompoundUniqueInput = {
+  sessionId: string
+  turnId: string
+  role: $Enums.MessageRole
+}
+
 export type InterviewMessageCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
   sessionId?: Prisma.SortOrder
@@ -374,6 +400,7 @@ export type InterviewMessageCountOrderByAggregateInput = {
   role?: Prisma.SortOrder
   kind?: Prisma.SortOrder
   content?: Prisma.SortOrder
+  turnId?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
 
@@ -388,6 +415,7 @@ export type InterviewMessageMaxOrderByAggregateInput = {
   role?: Prisma.SortOrder
   kind?: Prisma.SortOrder
   content?: Prisma.SortOrder
+  turnId?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
 
@@ -398,6 +426,7 @@ export type InterviewMessageMinOrderByAggregateInput = {
   role?: Prisma.SortOrder
   kind?: Prisma.SortOrder
   content?: Prisma.SortOrder
+  turnId?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
 
@@ -461,6 +490,7 @@ export type InterviewMessageCreateWithoutSessionInput = {
   role: $Enums.MessageRole
   kind?: $Enums.MessageKind
   content: string
+  turnId?: string | null
   createdAt?: Date | string
 }
 
@@ -470,6 +500,7 @@ export type InterviewMessageUncheckedCreateWithoutSessionInput = {
   role: $Enums.MessageRole
   kind?: $Enums.MessageKind
   content: string
+  turnId?: string | null
   createdAt?: Date | string
 }
 
@@ -509,6 +540,7 @@ export type InterviewMessageScalarWhereInput = {
   role?: Prisma.EnumMessageRoleFilter<"InterviewMessage"> | $Enums.MessageRole
   kind?: Prisma.EnumMessageKindFilter<"InterviewMessage"> | $Enums.MessageKind
   content?: Prisma.StringFilter<"InterviewMessage"> | string
+  turnId?: Prisma.StringNullableFilter<"InterviewMessage"> | string | null
   createdAt?: Prisma.DateTimeFilter<"InterviewMessage"> | Date | string
 }
 
@@ -518,6 +550,7 @@ export type InterviewMessageCreateManySessionInput = {
   role: $Enums.MessageRole
   kind?: $Enums.MessageKind
   content: string
+  turnId?: string | null
   createdAt?: Date | string
 }
 
@@ -527,6 +560,7 @@ export type InterviewMessageUpdateWithoutSessionInput = {
   role?: Prisma.EnumMessageRoleFieldUpdateOperationsInput | $Enums.MessageRole
   kind?: Prisma.EnumMessageKindFieldUpdateOperationsInput | $Enums.MessageKind
   content?: Prisma.StringFieldUpdateOperationsInput | string
+  turnId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -536,6 +570,7 @@ export type InterviewMessageUncheckedUpdateWithoutSessionInput = {
   role?: Prisma.EnumMessageRoleFieldUpdateOperationsInput | $Enums.MessageRole
   kind?: Prisma.EnumMessageKindFieldUpdateOperationsInput | $Enums.MessageKind
   content?: Prisma.StringFieldUpdateOperationsInput | string
+  turnId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -545,6 +580,7 @@ export type InterviewMessageUncheckedUpdateManyWithoutSessionInput = {
   role?: Prisma.EnumMessageRoleFieldUpdateOperationsInput | $Enums.MessageRole
   kind?: Prisma.EnumMessageKindFieldUpdateOperationsInput | $Enums.MessageKind
   content?: Prisma.StringFieldUpdateOperationsInput | string
+  turnId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -557,6 +593,7 @@ export type InterviewMessageSelect<ExtArgs extends runtime.Types.Extensions.Inte
   role?: boolean
   kind?: boolean
   content?: boolean
+  turnId?: boolean
   createdAt?: boolean
   session?: boolean | Prisma.InterviewSessionDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["interviewMessage"]>
@@ -568,6 +605,7 @@ export type InterviewMessageSelectCreateManyAndReturn<ExtArgs extends runtime.Ty
   role?: boolean
   kind?: boolean
   content?: boolean
+  turnId?: boolean
   createdAt?: boolean
   session?: boolean | Prisma.InterviewSessionDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["interviewMessage"]>
@@ -579,6 +617,7 @@ export type InterviewMessageSelectUpdateManyAndReturn<ExtArgs extends runtime.Ty
   role?: boolean
   kind?: boolean
   content?: boolean
+  turnId?: boolean
   createdAt?: boolean
   session?: boolean | Prisma.InterviewSessionDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["interviewMessage"]>
@@ -590,10 +629,11 @@ export type InterviewMessageSelectScalar = {
   role?: boolean
   kind?: boolean
   content?: boolean
+  turnId?: boolean
   createdAt?: boolean
 }
 
-export type InterviewMessageOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "sessionId" | "userId" | "role" | "kind" | "content" | "createdAt", ExtArgs["result"]["interviewMessage"]>
+export type InterviewMessageOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "sessionId" | "userId" | "role" | "kind" | "content" | "turnId" | "createdAt", ExtArgs["result"]["interviewMessage"]>
 export type InterviewMessageInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   session?: boolean | Prisma.InterviewSessionDefaultArgs<ExtArgs>
 }
@@ -616,6 +656,13 @@ export type $InterviewMessagePayload<ExtArgs extends runtime.Types.Extensions.In
     role: $Enums.MessageRole
     kind: $Enums.MessageKind
     content: string
+    /**
+     * Client-generated id of the candidate turn this message belongs to (the
+     * candidate message and the interviewer reply share it). Lets a resend of
+     * the same turn replay the stored reply instead of answering it twice.
+     * Null for messages saved before turn ids existed.
+     */
+    turnId: string | null
     createdAt: Date
   }, ExtArgs["result"]["interviewMessage"]>
   composites: {}
@@ -1047,6 +1094,7 @@ export interface InterviewMessageFieldRefs {
   readonly role: Prisma.FieldRef<"InterviewMessage", 'MessageRole'>
   readonly kind: Prisma.FieldRef<"InterviewMessage", 'MessageKind'>
   readonly content: Prisma.FieldRef<"InterviewMessage", 'String'>
+  readonly turnId: Prisma.FieldRef<"InterviewMessage", 'String'>
   readonly createdAt: Prisma.FieldRef<"InterviewMessage", 'DateTime'>
 }
     

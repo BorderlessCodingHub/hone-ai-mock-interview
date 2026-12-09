@@ -657,3 +657,37 @@ describe("listSessionsQuerySchema", () => {
     expect(result.success).toBe(false);
   });
 });
+
+describe("streamMessageSchema turnId", () => {
+  it("accepts a UUID turn id and keeps it", () => {
+    const turnId = "7d0f3c1e-2b4a-4c55-9d1e-0a6b5c4d3e2f";
+    const result = streamMessageSchema.safeParse({
+      content: "Hi",
+      interviewLocale: "en",
+      turnId,
+    });
+
+    expect(result.success).toBe(true);
+    expect(result.data?.turnId).toBe(turnId);
+  });
+
+  it("keeps working without a turn id (older clients)", () => {
+    const result = streamMessageSchema.safeParse({
+      content: "Hi",
+      interviewLocale: "en",
+    });
+
+    expect(result.success).toBe(true);
+    expect(result.data?.turnId).toBeUndefined();
+  });
+
+  it("rejects a turn id that is not a UUID", () => {
+    const result = streamMessageSchema.safeParse({
+      content: "Hi",
+      interviewLocale: "en",
+      turnId: "not-a-uuid",
+    });
+
+    expect(result.success).toBe(false);
+  });
+});

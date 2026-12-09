@@ -1385,6 +1385,7 @@ export const InterviewMessageScalarFieldEnum = {
   role: 'role',
   kind: 'kind',
   content: 'content',
+  turnId: 'turnId',
   createdAt: 'createdAt'
 } as const
 

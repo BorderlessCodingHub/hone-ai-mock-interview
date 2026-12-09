@@ -12,6 +12,14 @@ export type CreateMessageParams = {
   content: string;
   /** Candidate action this message represents. Defaults to "answer". */
   kind?: MessageKind;
+  /** Client turn id shared by the candidate message and its reply. */
+  turnId?: string;
+};
+
+/** The stored messages of one candidate turn, looked up by its turn id. */
+export type StoredTurn = {
+  human: InterviewMessage | null;
+  ai: InterviewMessage | null;
 };
 
 export class MessageRepository {
@@ -21,6 +29,26 @@ export class MessageRepository {
 
   async createAi(params: CreateMessageParams): Promise<InterviewMessage> {
     return this.create(MessageRole.ai, params);
+  }
+
+  async findTurn(sessionId: string, turnId: string): Promise<StoredTurn> {
+    const rows = await prisma.interviewMessage.findMany({
+      where: { sessionId, turnId },
+    });
+    return {
+      human: rows.find((row) => row.role === MessageRole.human) ?? null,
+      ai: rows.find((row) => row.role === MessageRole.ai) ?? null,
+    };
+  }
+
+  /** The newest message of the session (ties broken by id, like the list). */
+  async findLatestBySessionId(
+    sessionId: string,
+  ): Promise<InterviewMessage | null> {
+    return prisma.interviewMessage.findFirst({
+      where: { sessionId },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    });
   }
 
   async listBySessionId(sessionId: string): Promise<InterviewMessage[]> {
@@ -66,9 +94,16 @@ export class MessageRepository {
     role: MessageRoleType,
     params: CreateMessageParams,
   ): Promise<InterviewMessage> {
-    const { sessionId, userId, content, kind } = params;
+    const { sessionId, userId, content, kind, turnId } = params;
     return prisma.interviewMessage.create({
-      data: { sessionId, userId, role, content, ...(kind ? { kind } : {}) },
+      data: {
+        sessionId,
+        userId,
+        role,
+        content,
+        ...(kind ? { kind } : {}),
+        ...(turnId ? { turnId } : {}),
+      },
     });
   }
 }

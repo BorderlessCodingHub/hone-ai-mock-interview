@@ -13,6 +13,7 @@ import type { SessionRepository } from "@/modules/interview/repository/session-r
 import type { SoftCoveragePromptLoader } from "@/modules/interview/service/soft-coverage-prompt-loader";
 import type { ResumeRepository } from "@/modules/resumes/repository/resume-repository";
 import type { StructuredSummary } from "@/modules/resumes/validations/resume-schemas";
+import type { InterviewSession } from "../../../../prisma/generated/client";
 import {
   CANDIDATE_ACTION_MARKERS,
   countsAsTurn,
@@ -22,6 +23,7 @@ import {
   BadRequestError,
   ConflictError,
   NotFoundError,
+  TurnInProgressError,
   acquireTurnLockOrThrow,
   logStreamError,
   turnLockKeys,
@@ -40,6 +42,8 @@ type StreamTurnBody = {
   content?: string;
   interviewLocale: InterviewLocale;
   action?: CandidateAction;
+  /** Client turn id; a resend with the same id never runs the turn twice. */
+  turnId?: string;
 };
 
 export class InterviewStreamService {
@@ -95,12 +99,12 @@ export class InterviewStreamService {
     body: StreamTurnBody,
     res: Response,
   ): Promise<void> {
-    const { interviewLocale } = body;
-    const action = body.action ?? "answer";
+    const { interviewLocale, turnId } = body;
+    let action: CandidateAction = body.action ?? "answer";
 
     // Non-answer actions are stored and sent to the model as a canonical
     // marker (never as candidate-authored text); any `content` is ignored.
-    const content =
+    let content =
       action === "answer" ? body.content! : CANDIDATE_ACTION_MARKERS[action];
     const session = await this.sessionRepository.findByIdAndUserId(
       sessionId,
@@ -109,6 +113,35 @@ export class InterviewStreamService {
 
     if (!session) {
       throw new NotFoundError();
+    }
+
+    // The same turn sent again (a resend after a dropped connection, or a
+    // retry of a failed one). It is never answered twice.
+    let resumesStoredTurn = false;
+    if (turnId) {
+      const stored = await this.messageRepository.findTurn(sessionId, turnId);
+
+      if (stored.ai) {
+        // Already answered: send the stored reply back, no model call.
+        this.replayTurn(res, session, stored.ai.content);
+        return;
+      }
+
+      if (stored.human) {
+        const latest =
+          await this.messageRepository.findLatestBySessionId(sessionId);
+        if (latest?.id !== stored.human.id) {
+          throw new ConflictError(
+            "This answer was already handled",
+            "turn_superseded",
+          );
+        }
+        // Saved, but the run that took it ended before the reply was saved:
+        // answer it now from what was stored, without saving it again.
+        resumesStoredTurn = true;
+        action = stored.human.kind;
+        content = stored.human.content;
+      }
     }
 
     if (session.isFinished || session.turnCount >= session.maxTurns) {
@@ -148,12 +181,15 @@ export class InterviewStreamService {
 
     res.writeHead(200, SSE_HEADERS);
     res.flushHeaders();
-    await this.messageRepository.createHuman({
-      sessionId,
-      userId,
-      content,
-      kind: action,
-    });
+    if (!resumesStoredTurn) {
+      await this.createHumanMessage({
+        sessionId,
+        userId,
+        content,
+        kind: action,
+        turnId,
+      });
+    }
 
     let aborted = false;
 
@@ -267,6 +303,7 @@ export class InterviewStreamService {
             sessionId,
             userId,
             content: completedAiMessage.content,
+            ...(turnId ? { turnId } : {}),
           });
 
           break;
@@ -358,4 +395,54 @@ export class InterviewStreamService {
       await iterator.return?.(undefined);
     }
   }
+
+  /**
+   * Replays a turn that already has its reply: the whole reply as one token,
+   * then the session as it is now. The client renders it like a live reply.
+   */
+  private replayTurn(
+    res: Response,
+    session: InterviewSession,
+    content: string,
+  ): void {
+    res.writeHead(200, SSE_HEADERS);
+    res.flushHeaders();
+    writeEvent(res, "token", { content });
+    writeEvent(res, "meta", {
+      turnCount: session.turnCount,
+      maxTurns: session.maxTurns,
+      isFinished: session.isFinished,
+      endedEarly: session.endedEarly,
+      ...(session.isFinished &&
+      (session.reviewGenerationStatus === "pending" ||
+        session.reviewGenerationStatus === "failed")
+        ? { reviewGenerationStatus: session.reviewGenerationStatus }
+        : {}),
+      replayed: true,
+    });
+    writeDone(res);
+    res.end();
+  }
+
+  private async createHumanMessage(
+    params: Parameters<MessageRepository["createHuman"]>[0],
+  ): Promise<void> {
+    try {
+      await this.messageRepository.createHuman(params);
+    } catch (err) {
+      // Same turn id saved by a request that slipped past the lock.
+      if (isUniqueViolation(err)) {
+        throw new TurnInProgressError();
+      }
+      throw err;
+    }
+  }
+}
+
+function isUniqueViolation(err: unknown): boolean {
+  return (
+    typeof err === "object" &&
+    err !== null &&
+    (err as { code?: unknown }).code === "P2002"
+  );
 }

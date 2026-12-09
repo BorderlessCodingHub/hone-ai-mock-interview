@@ -53,6 +53,12 @@ export const streamMessageSchema = z
       .optional(),
     interviewLocale: interviewLocaleSchema,
     action: streamActionSchema.default("answer"),
+    /**
+     * Client-generated UUID of this turn, reused when the same turn is sent
+     * again (e.g. after a dropped connection): a completed turn is replayed,
+     * never answered twice. Optional for older clients.
+     */
+    turnId: z.uuid("turnId must be a UUID").optional(),
   })
   .superRefine((value, ctx) => {
     if (value.action === "answer" && !value.content) {

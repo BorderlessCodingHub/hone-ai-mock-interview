@@ -20,6 +20,8 @@ export type SessionMessage = {
   kind: CandidateAction;
   content: string;
   createdAt: Date;
+  /** Turn id the client sent with this turn; absent on older messages. */
+  turnId?: string;
 };
 
 export type ListSessionsResult = {
@@ -142,6 +144,7 @@ export class SessionService {
       kind: message.kind,
       content: message.content,
       createdAt: message.createdAt,
+      ...(message.turnId ? { turnId: message.turnId } : {}),
     }));
 
     return { messages, hasMore };

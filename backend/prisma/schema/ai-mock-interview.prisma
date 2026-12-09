@@ -127,11 +127,17 @@ model InterviewMessage {
   role      MessageRole
   kind      MessageKind @default(answer)
   content   String      @db.Text
+  /// Client-generated id of the candidate turn this message belongs to (the
+  /// candidate message and the interviewer reply share it). Lets a resend of
+  /// the same turn replay the stored reply instead of answering it twice.
+  /// Null for messages saved before turn ids existed.
+  turnId    String?     @map("turn_id")
   createdAt DateTime    @default(now()) @map("created_at")
 
   session InterviewSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
 
   @@map("interview_messages")
+  @@unique([sessionId, turnId, role])
   @@index([sessionId])
   @@index([userId])
 }
