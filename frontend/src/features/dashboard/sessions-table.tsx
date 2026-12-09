@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { formatLevel } from "./lib/stats";
+import { EndedEarlyBadge } from "@/features/interview/ended-early-badge";
 import { toDisplayTurns } from "@/features/interview/lib/display-turns";
 import type { SessionSummary } from "@/types/interview";
 import { AppCard } from "@/components/app/app-card";
@@ -12,6 +13,12 @@ function formatDate(iso: string) {
     day: "numeric",
     year: "numeric",
   });
+}
+
+/** "Finished" / "Active", or the Ended early badge. */
+function SessionStatus({ session }: { session: SessionSummary }) {
+  if (session.isFinished && session.endedEarly) return <EndedEarlyBadge />;
+  return <>{session.isFinished ? "Finished" : "Active"}</>;
 }
 
 export function SessionsTable({ sessions }: { sessions: SessionSummary[] }) {
@@ -53,7 +60,7 @@ export function SessionsTable({ sessions }: { sessions: SessionSummary[] }) {
                     {formatLevel(session.level)}
                   </span>
                   <span className="text-xs text-text-base">
-                    {session.isFinished ? "Finished" : "Active"}
+                    <SessionStatus session={session} />
                   </span>
                 </div>
                 <p className="text-xs text-text-base">
@@ -119,7 +126,7 @@ export function SessionsTable({ sessions }: { sessions: SessionSummary[] }) {
                       {display.turnCount} / {display.maxTurns}
                     </td>
                     <td className="px-5 py-4 text-xs text-text-base">
-                      {session.isFinished ? "Finished" : "Active"}
+                      <SessionStatus session={session} />
                     </td>
                     <td className="px-5 py-4">
                       <Link

@@ -16,7 +16,13 @@ import { useDeleteSession } from "@/lib/query/hooks/use-delete-session";
 import { useSessionMessages } from "@/lib/query/hooks/use-session-messages";
 import { useReviewItems } from "@/lib/query/hooks/use-review-items";
 import { ReviewItemsGrid } from "@/features/dashboard/review-items-grid";
+import {
+  EndedEarlyBadge,
+  SkippedCountBadge,
+} from "@/features/interview/ended-early-badge";
+import { getInterviewActionsCopy } from "@/features/interview/interview-actions-copy";
 import { markdownClassName } from "@/features/interview/interview-message-bubble";
+import { countSkippedQuestions } from "@/features/interview/lib/interview-actions";
 import { cn } from "@/lib/utils";
 import type { SessionMessage } from "@/types/interview";
 import { AppCard } from "@/components/app/app-card";
@@ -37,9 +43,11 @@ function getClosingFeedback(messages: SessionMessage[]): string | null {
 function SessionFeedbackDetail({
   sessionId,
   resumeName,
+  endedEarly,
 }: {
   sessionId: string;
   resumeName: string;
+  endedEarly: boolean;
 }) {
   const messagesQuery = useSessionMessages(sessionId);
   const reviewQuery = useReviewItems();
@@ -48,6 +56,7 @@ function SessionFeedbackDetail({
     ? [...messagesQuery.data.pages].reverse().flatMap((page) => page.messages)
     : [];
   const closingFeedback = getClosingFeedback(messages);
+  const skippedCount = countSkippedQuestions(messages);
 
   const sessionItems =
     reviewQuery.data?.reviewItems.filter(
@@ -92,6 +101,17 @@ function SessionFeedbackDetail({
         title="Feedback details"
         description={`Source CV: ${resumeName}`}
       />
+
+      {(endedEarly || skippedCount > 0) && (
+        <div className="-mt-1 flex flex-wrap items-center gap-1.5 sm:-mt-3">
+          {endedEarly && <EndedEarlyBadge />}
+          {skippedCount > 0 && (
+            <SkippedCountBadge
+              label={getInterviewActionsCopy("en").skippedCount(skippedCount)}
+            />
+          )}
+        </div>
+      )}
 
       {closingFeedback ? (
         <div className="space-y-2 border-t border-border-hairline pt-4">
@@ -330,6 +350,7 @@ function FeedbackContent() {
                       <span>
                         {new Date(sess.createdAt).toLocaleDateString()}
                       </span>
+                      {sess.endedEarly && <EndedEarlyBadge />}
                     </span>
                   </button>
 
@@ -372,6 +393,7 @@ function FeedbackContent() {
           <SessionFeedbackDetail
             sessionId={resolvedSessionId}
             resumeName={selectedResumeName}
+            endedEarly={selectedSession?.endedEarly ?? false}
           />
         ) : (
           <div className="flex flex-1 items-center justify-center bg-paper-white p-8">

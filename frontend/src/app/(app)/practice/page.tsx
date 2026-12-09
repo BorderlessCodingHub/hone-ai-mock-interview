@@ -39,6 +39,7 @@ import { useDeleteSession } from "@/lib/query/hooks/use-delete-session";
 import { interviewApi } from "@/lib/api/interview";
 import { ApiError } from "@/lib/api/client";
 import { trackEvent } from "@/lib/analytics";
+import { EndedEarlyBadge } from "@/features/interview/ended-early-badge";
 import { InterviewChat } from "@/features/interview/interview-chat";
 import { SessionQuotaHint } from "@/features/session-quota/session-quota-hint";
 import { toDisplayTurns } from "@/features/interview/lib/display-turns";
@@ -595,16 +596,20 @@ function PracticeContent() {
                         <span className="flex-1 truncate text-xs font-semibold text-ink-black">
                           {resumeName}
                         </span>
-                        <span
-                          className={cn(
-                            "shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold",
-                            sess.isFinished
-                              ? "bg-(--status-neutral-surface) text-(--status-neutral-foreground)"
-                              : "bg-jade-pale text-jade-deep",
-                          )}
-                        >
-                          {sess.isFinished ? "Finished" : "Active"}
-                        </span>
+                        {sess.isFinished && sess.endedEarly ? (
+                          <EndedEarlyBadge />
+                        ) : (
+                          <span
+                            className={cn(
+                              "shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold",
+                              sess.isFinished
+                                ? "bg-(--status-neutral-surface) text-(--status-neutral-foreground)"
+                                : "bg-jade-pale text-jade-deep",
+                            )}
+                          >
+                            {sess.isFinished ? "Finished" : "Active"}
+                          </span>
+                        )}
                       </div>
 
                       <div className="flex items-center justify-between text-[10px] text-text-base">
