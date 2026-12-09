@@ -48,6 +48,7 @@ import {
   getActionAvailability,
   needsConfirmation,
 } from "./lib/interview-actions";
+import { createTurnGate, createTurnId } from "./lib/turn-gate";
 import {
   getInterviewReadyMessage,
   getInterviewWelcomeText,
@@ -67,6 +68,8 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
   const [streamingContent, setStreamingContent] = useState("");
   const [pendingHuman, setPendingHuman] = useState<SessionMessage | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+  // One turn at a time, decided synchronously (see createTurnGate).
+  const turnGateRef = useRef(createTurnGate());
   const streamingContentRef = useRef("");
   const autoStartedForSessionRef = useRef<string | null>(null);
   const sendMessageRef = useRef<(content: string) => Promise<boolean>>(
@@ -297,9 +300,28 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
    * signed in, or the server refused the request), so the caller can give
    * the answer back to the composer.
    */
-  async function sendTurn(turn: InterviewTurnInput): Promise<boolean> {
+  async function sendTurn(
+    turn: InterviewTurnInput,
+    options: { turnId?: string } = {},
+  ): Promise<boolean> {
     if ((!turn.action && !turn.content) || !canSend) return false;
 
+    const gate = turnGateRef.current;
+    // A turn is already on its way (double tap, Start racing the automatic
+    // start): this one is a duplicate, drop it without giving text back.
+    if (!gate.tryEnter()) return true;
+
+    try {
+      return await runTurn(turn, options.turnId ?? createTurnId());
+    } finally {
+      gate.leave();
+    }
+  }
+
+  async function runTurn(
+    turn: InterviewTurnInput,
+    turnId: string,
+  ): Promise<boolean> {
     const token = await getAccessToken();
     if (!token) {
       toast.error("Not authenticated");
@@ -322,6 +344,7 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
     try {
       await streamInterviewTurn(sessionId, turn, locale, token, {
         signal: abortRef.current.signal,
+        turnId,
         onToken: (chunk) => {
           streamingContentRef.current += chunk;
           setStreamingContent((prev) => prev + chunk);

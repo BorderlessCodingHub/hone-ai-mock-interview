@@ -14,6 +14,8 @@ export type StreamTurnCallbacks = {
   onToken: (chunk: string) => void;
   onMeta: (meta: StreamMeta) => void;
   signal?: AbortSignal;
+  /** Id of this logical turn; reuse it when sending the same turn again. */
+  turnId?: string;
 };
 
 export async function streamInterviewTurn(
@@ -32,7 +34,9 @@ export async function streamInterviewTurn(
         "Content-Type": "application/json",
         Accept: "text/event-stream",
       },
-      body: JSON.stringify(buildStreamTurnBody(turn, interviewLocale)),
+      body: JSON.stringify(
+        buildStreamTurnBody(turn, interviewLocale, callbacks.turnId),
+      ),
       credentials: "include",
       signal: callbacks.signal,
     },

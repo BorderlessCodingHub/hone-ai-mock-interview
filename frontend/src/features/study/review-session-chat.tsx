@@ -36,6 +36,8 @@ import type {
   ReviewSessionStreamMetaProgress,
 } from "@/types/review-sessions";
 
+import { createTurnGate } from "@/features/interview/lib/turn-gate";
+
 import { isLastReviewAnswer } from "./lib/is-last-review-answer";
 import {
   appendAiMessage,
@@ -149,6 +151,8 @@ function ReviewSessionChatContent({ sessionId }: ReviewSessionChatProps) {
   const [isRedirecting, setIsRedirecting] = useState(false);
 
   const abortRef = useRef<AbortController | null>(null);
+  // One turn at a time, decided synchronously (see createTurnGate).
+  const turnGateRef = useRef(createTurnGate());
   const streamingContentRef = useRef("");
   const lastItemIndexRef = useRef(-1);
   const sessionItemsRef = useRef(session?.items ?? []);
@@ -296,6 +300,17 @@ function ReviewSessionChatContent({ sessionId }: ReviewSessionChatProps) {
   }, []);
 
   async function sendTurn(answer: string | undefined) {
+    const gate = turnGateRef.current;
+    if (!gate.tryEnter()) return;
+
+    try {
+      await runTurn(answer);
+    } finally {
+      gate.leave();
+    }
+  }
+
+  async function runTurn(answer: string | undefined) {
     if (answer !== undefined) {
       if (!canSend) {
         return;

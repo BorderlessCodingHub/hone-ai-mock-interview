@@ -131,6 +131,20 @@ describe("needsConfirmation", () => {
 });
 
 describe("buildStreamTurnBody", () => {
+  it("adds the turn id when there is one", () => {
+    const turnId = "7d0f3c1e-2b4a-4c55-9d1e-0a6b5c4d3e2f";
+    expect(buildStreamTurnBody({ content: "A" }, "en", turnId)).toEqual({
+      content: "A",
+      interviewLocale: "en",
+      turnId,
+    });
+    expect(buildStreamTurnBody({ action: "repeat" }, "en", turnId)).toEqual({
+      action: "repeat",
+      interviewLocale: "en",
+      turnId,
+    });
+  });
+
   it("keeps the answer body as before (no action field)", () => {
     expect(buildStreamTurnBody({ content: "My answer" }, "en")).toEqual({
       content: "My answer",

@@ -97,13 +97,17 @@ export type InterviewTurnInput =
 
 /**
  * The stream request body. An answer keeps the original shape (no
- * `action`, which defaults to answer); an action sends no content.
+ * `action`, which defaults to answer); an action sends no content. The
+ * turn id makes a resend of the same turn safe: the server replays a reply
+ * it already gave instead of answering twice.
  */
 export function buildStreamTurnBody(
   turn: InterviewTurnInput,
   interviewLocale: "en" | "pt",
+  turnId?: string,
 ) {
-  return turn.action
+  const body = turn.action
     ? { action: turn.action, interviewLocale }
     : { content: turn.content, interviewLocale };
+  return turnId ? { ...body, turnId } : body;
 }
