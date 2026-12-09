@@ -507,9 +507,6 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
             isFinished={isCompleted}
             locale={locale}
             getAccessToken={getAccessToken}
-            onTranscript={(text) =>
-              setDraft((prev) => (prev.trim() ? `${prev.trim()} ${text}` : text))
-            }
             sttBlocked={isStreaming}
             isExpanded={isEditorOpen}
             onExpandedChange={setIsEditorExpanded}

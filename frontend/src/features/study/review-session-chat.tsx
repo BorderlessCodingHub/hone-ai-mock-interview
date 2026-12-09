@@ -564,9 +564,6 @@ function ReviewSessionChatContent({ sessionId }: ReviewSessionChatProps) {
           isFinished={false}
           locale={locale}
           getAccessToken={getAccessToken}
-          onTranscript={(text) =>
-            setDraft((prev) => (prev.trim() ? `${prev.trim()} ${text}` : text))
-          }
           sttBlocked={isStreaming || isEvaluating}
           isExpanded={isEditorExpanded}
           onExpandedChange={setIsEditorExpanded}

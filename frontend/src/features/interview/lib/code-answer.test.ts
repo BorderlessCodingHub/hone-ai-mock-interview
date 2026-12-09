@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   applyTextEdit,
   enterSends,
+  findCodeBlocks,
   formatAnswer,
   hasCodeFence,
   indentSelection,
@@ -298,5 +299,19 @@ describe("insertNewlineWithIndent", () => {
     expect(render(value, insertNewlineWithIndent(value, 2, 2))).toBe(
       "  \n  []  x",
     );
+  });
+});
+
+describe("findCodeBlocks", () => {
+  it("finds closed and open blocks with their ranges", () => {
+    const draft = "a\n```js\nx\n```\nb\n~~~~\ny";
+    expect(findCodeBlocks(draft)).toEqual([
+      { start: 2, end: 13, closed: true, fence: "```" },
+      { start: 16, end: draft.length, closed: false, fence: "~~~~" },
+    ]);
+  });
+
+  it("returns nothing for prose", () => {
+    expect(findCodeBlocks("just `inline` code")).toEqual([]);
   });
 });

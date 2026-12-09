@@ -740,3 +740,84 @@ html:has(:where(.landing-canvas, .app-canvas)) body::before {
     transform: scaleY(0.7);
   }
 }
+
+/* Voice answers: "listening" waveform in the composer's recording bar. It
+   fills the free width; when narrower than the bars, the outer ones are
+   clipped evenly (centred) and faded out. */
+.voice-listening-bars {
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  height: 22px;
+  overflow: hidden;
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 14%,
+    #000 86%,
+    transparent
+  );
+}
+
+.voice-listening-bars > span {
+  flex: none;
+  width: 3px;
+  height: 100%;
+  border-radius: 9999px;
+  background: var(--color-jade);
+  transform: scaleY(0.35);
+  transform-origin: center;
+  animation: voice-listening-idle 1.2s ease-in-out infinite;
+}
+
+/* Driven by the microphone level instead of the idle loop. */
+.voice-listening-bars[data-live] > span {
+  animation: none;
+  transition: transform 90ms linear;
+}
+
+@keyframes voice-listening-idle {
+  0%,
+  100% {
+    transform: scaleY(0.3);
+  }
+  50% {
+    transform: scaleY(0.9);
+  }
+}
+
+.voice-listening-ring {
+  position: absolute;
+  inset: -3px;
+  border-radius: 9999px;
+  border: 2px solid var(--color-jade);
+  pointer-events: none;
+  animation: voice-listening-ring 1.6s ease-out infinite;
+}
+
+@keyframes voice-listening-ring {
+  0% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.4);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .voice-listening-bars > span {
+    animation: none;
+    transform: scaleY(0.6);
+  }
+
+  .voice-listening-ring {
+    animation: none;
+    opacity: 0.4;
+    transform: none;
+  }
+}

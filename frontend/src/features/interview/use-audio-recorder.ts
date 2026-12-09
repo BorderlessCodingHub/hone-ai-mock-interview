@@ -19,6 +19,8 @@ type UseAudioRecorderResult = {
   elapsedMs: number;
   error: AudioRecorderError | null;
   isTooShort: boolean;
+  /** The live microphone stream while recording, e.g. to show input levels. */
+  stream: MediaStream | null;
   start: () => Promise<void>;
   stop: () => void;
   discard: () => void;
@@ -42,6 +44,7 @@ export function useAudioRecorder(): UseAudioRecorderResult {
   const [mimeType, setMimeType] = useState<string | null>(null);
   const [elapsedMs, setElapsedMs] = useState(0);
   const [error, setError] = useState<AudioRecorderError | null>(null);
+  const [stream, setStream] = useState<MediaStream | null>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -65,6 +68,7 @@ export function useAudioRecorder(): UseAudioRecorderResult {
     stopTracks(streamRef.current);
     streamRef.current = null;
     recorderRef.current = null;
+    if (isMountedRef.current) setStream(null);
   }, [clearTimer]);
 
   const stop = useCallback(() => {
@@ -108,9 +112,9 @@ export function useAudioRecorder(): UseAudioRecorderResult {
       return;
     }
 
-    let stream: MediaStream;
+    let mediaStream: MediaStream;
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
     } catch (caughtError) {
       const isPermissionError =
         caughtError instanceof Error &&
@@ -127,7 +131,7 @@ export function useAudioRecorder(): UseAudioRecorderResult {
     }
 
     if (!isMountedRef.current) {
-      stopTracks(stream);
+      stopTracks(mediaStream);
       return;
     }
 
@@ -135,10 +139,10 @@ export function useAudioRecorder(): UseAudioRecorderResult {
     try {
       const preferredMimeType = getRecorderMimeType();
       recorder = preferredMimeType
-        ? new MediaRecorder(stream, { mimeType: preferredMimeType })
-        : new MediaRecorder(stream);
+        ? new MediaRecorder(mediaStream, { mimeType: preferredMimeType })
+        : new MediaRecorder(mediaStream);
     } catch {
-      stopTracks(stream);
+      stopTracks(mediaStream);
       setError({
         kind: "unsupported",
         message: "Audio recording is not supported by this browser.",
@@ -148,8 +152,9 @@ export function useAudioRecorder(): UseAudioRecorderResult {
 
     const chunks: BlobPart[] = [];
     const startedAt = Date.now();
-    streamRef.current = stream;
+    streamRef.current = mediaStream;
     recorderRef.current = recorder;
+    setStream(mediaStream);
     setStatus("recording");
     setElapsedMs(0);
     setMimeType(recorder.mimeType || null);
@@ -214,6 +219,7 @@ export function useAudioRecorder(): UseAudioRecorderResult {
     elapsedMs,
     error,
     isTooShort: blob === null || elapsedMs < MIN_MS,
+    stream,
     start,
     stop,
     discard,

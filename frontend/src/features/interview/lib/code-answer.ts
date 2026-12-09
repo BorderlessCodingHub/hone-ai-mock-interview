@@ -267,3 +267,51 @@ export function insertNewlineWithIndent(
     selectionEnd: caret,
   };
 }
+
+/**
+ * A fenced code block of a draft: `start` is where its opening fence line
+ * starts, `end` where its closing fence line ends (before its line break), or
+ * the end of the draft when the block is left open.
+ */
+export type CodeBlockRange = {
+  start: number;
+  end: number;
+  /** False while the block is left open. */
+  closed: boolean;
+  /** A fence that closes the block, e.g. "```". */
+  fence: string;
+};
+
+/** The fenced code blocks of a draft, in order. */
+export function findCodeBlocks(value: string): CodeBlockRange[] {
+  const blocks: CodeBlockRange[] = [];
+  let open: { fence: OpenFence; start: number } | null = null;
+  let offset = 0;
+  for (const line of value.split("\n")) {
+    const lineEnd = offset + line.length;
+    if (open) {
+      if (closesFence(line, open.fence)) {
+        blocks.push({
+          start: open.start,
+          end: lineEnd,
+          closed: true,
+          fence: open.fence.char.repeat(open.fence.length),
+        });
+        open = null;
+      }
+    } else {
+      const fence = openingFence(line);
+      if (fence) open = { fence, start: offset };
+    }
+    offset = lineEnd + 1;
+  }
+  if (open) {
+    blocks.push({
+      start: open.start,
+      end: value.length,
+      closed: false,
+      fence: open.fence.char.repeat(open.fence.length),
+    });
+  }
+  return blocks;
+}
