@@ -36,6 +36,8 @@ import {
 import { InterviewActionsBar } from "./interview-actions-bar";
 import { getInterviewActionsCopy } from "./interview-actions-copy";
 import { InterviewChatInput } from "./interview-chat-input";
+import { getComposerStatusCopy } from "./composer-status-copy";
+import { usePersistedDraft } from "./use-persisted-draft";
 import { InterviewCompletionBanner } from "./interview-completion-banner";
 import { InterviewCurrentQuestion } from "./interview-current-question";
 import {
@@ -58,6 +60,7 @@ import {
   shouldRetrySameTurn,
   TURN_IN_PROGRESS_MESSAGE,
 } from "./lib/turn-errors";
+import { resolveStoredDraft } from "./lib/draft-storage";
 import { createTurnGate, createTurnId } from "./lib/turn-gate";
 import { getUnansweredTurn } from "./lib/turn-recovery";
 import {
@@ -98,6 +101,13 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
   const actionCopy = getInterviewActionsCopy(locale);
   const [viewMode, setViewMode] = useState<"chat" | "review">("chat");
   const [isRetrying, setIsRetrying] = useState(false);
+  const statusCopy = getComposerStatusCopy(locale);
+  const persistedDraft = usePersistedDraft({
+    scope: "interview",
+    sessionId,
+    draft,
+    setDraft,
+  });
 
   function openReview(source: "toggle" | "link" | "banner") {
     if (viewMode !== "review") {
@@ -459,6 +469,8 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
             },
           });
 
+          // The reply is complete ([DONE]): the server has the turn.
+          persistedDraft.confirm(turnId);
           mergeStreamedMessages(turn, streamingContentRef.current, pendingId, {
             includeHuman: !recovery,
           });
@@ -483,7 +495,7 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
             // this one: keep the typing state and wait for its reply.
             const ownTurnRunning = retries > 0 || recovery;
             if (ownTurnRunning) {
-              await waitForReply(turnId);
+              if (await waitForReply(turnId)) persistedDraft.confirm(turnId);
               return !shouldRestoreDraft(kind, true);
             }
             // Another tab or tap is being answered: say so, give the
@@ -545,10 +557,19 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
   ]);
 
   function handleSend(content: string) {
+    // Another turn is on its way: keep the answer where it is.
+    if (turnGateRef.current.isBusy) return;
+    const turnId = createTurnId();
+    // Saved with its turn id until the server confirms it: a send that
+    // never arrives (tab discarded, network gone) still has its text.
+    persistedDraft.markSending(content, turnId);
     setDraft("");
-    void sendMessage(content).then((accepted) => {
+    void sendTurn({ content }, { turnId }).then((accepted) => {
       // Give a rejected answer back, unless a new one was started meanwhile.
-      if (!accepted) setDraft((prev) => (prev.trim() ? prev : content));
+      if (!accepted) {
+        persistedDraft.release();
+        setDraft((prev) => (prev.trim() ? prev : content));
+      }
     });
   }
 
@@ -566,7 +587,11 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
     // A repeat keeps the draft (same question). Skip and End drop it: it
     // answers the question being left. It comes back if the server refuses.
     const savedDraft = draft;
-    if (action !== "repeat") setDraft("");
+    if (action !== "repeat") {
+      // Discarded on purpose (the confirm said so): drop the saved copy.
+      persistedDraft.clear();
+      setDraft("");
+    }
     setIsEditorExpanded(false);
     setWorkingAction(action);
     void sendTurn({ action }).then((accepted) => {
@@ -621,6 +646,40 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
       window.removeEventListener("online", recheck);
     };
   }, [resyncAfterTurn]);
+
+  // Once the chat and the session are loaded, put a saved draft back, or
+  // drop it when the interview is over. A draft that was being sent is
+  // checked against the chat: kept while its answer waits for a reply,
+  // dropped once replied, restored when the server never got it.
+  const { restore: restoreDraft, clear: clearDraft } = persistedDraft;
+  const messagesData = messagesQuery.data;
+  const hasSession = session != null;
+  useEffect(() => {
+    if (!messagesData || !hasSession) return;
+    if (isCompleted) {
+      clearDraft();
+      return;
+    }
+    const messages = messagesData.pages.flatMap((page) => page.messages);
+    restoreDraft((stored) =>
+      resolveStoredDraft(
+        stored,
+        stored.turnId
+          ? getStoredTurn(messages, stored.turnId)
+          : { humanSaved: false, replySaved: false },
+      ),
+    );
+  }, [messagesData, hasSession, isCompleted, restoreDraft, clearDraft]);
+
+  // A reply that arrives another way (a replay after reload, the resume
+  // check, a refetch) also confirms the answer that was being sent.
+  const { getSendingTurnId, confirm: confirmDraft } = persistedDraft;
+  useEffect(() => {
+    const turnId = getSendingTurnId();
+    if (!turnId || !messagesData) return;
+    const messages = messagesData.pages.flatMap((page) => page.messages);
+    if (getStoredTurn(messages, turnId).replySaved) confirmDraft(turnId);
+  }, [messagesData, getSendingTurnId, confirmDraft]);
 
   function handleStart() {
     void sendMessage(getInterviewReadyMessage(locale));
@@ -789,6 +848,16 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
             sttBlocked={isStreaming}
             isExpanded={isEditorOpen}
             onExpandedChange={setIsEditorExpanded}
+            restoredDraft={
+              persistedDraft.isRestored && !isCompleted
+                ? {
+                    label: statusCopy.draftRestored,
+                    discard: statusCopy.discard,
+                    discardLabel: statusCopy.discardLabel,
+                    onDiscard: persistedDraft.discard,
+                  }
+                : null
+            }
             renderToolbar={({ isVoicePending }) => {
               const availability = getActionAvailability({
                 isCompleted,

@@ -61,6 +61,16 @@ type InterviewChatInputProps = {
    * decision, since that state lives here.
    */
   renderToolbar?: (state: { isVoicePending: boolean }) => React.ReactNode;
+  /**
+   * A saved draft was put back: a quiet "Draft restored · Discard" line
+   * above the composer (never a blocking prompt).
+   */
+  restoredDraft?: {
+    label: string;
+    discard: string;
+    discardLabel: string;
+    onDiscard: () => void;
+  } | null;
 };
 
 /** Touch screens: the same media query as the `pointer-coarse` hints. */
@@ -97,6 +107,7 @@ export function InterviewChatInput({
   isExpanded = false,
   onExpandedChange,
   renderToolbar,
+  restoredDraft = null,
 }: InterviewChatInputProps) {
   const inputId = useId();
   const hintId = useId();
@@ -365,6 +376,29 @@ export function InterviewChatInput({
         </p>
       )}
       {renderToolbar?.({ isVoicePending: hasSpeechToText && voice.isPending })}
+      {restoredDraft && (
+        <div
+          className="mb-1 flex shrink-0 items-center gap-1.5 px-3 text-xs leading-5 text-text-soft"
+          data-testid="draft-restored-note"
+        >
+          <p role="status">{restoredDraft.label}</p>
+          <span aria-hidden>·</span>
+          <button
+            type="button"
+            onClick={() => {
+              restoredDraft.onDiscard();
+              // The link goes away: keep focus in the composer (desktop).
+              if (!isCoarsePointer) textareaRef.current?.focus();
+            }}
+            aria-label={restoredDraft.discardLabel}
+            data-testid="draft-discard"
+            // A 44px tap target around a small text link.
+            className="relative cursor-pointer rounded-sm font-medium text-text-base underline underline-offset-2 transition-colors after:absolute after:-inset-x-2 after:-inset-y-3 after:content-[''] hover:text-ink-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jade focus-visible:ring-offset-2"
+          >
+            {restoredDraft.discard}
+          </button>
+        </div>
+      )}
       <div
         className={cn(
           "flex min-h-0 flex-col overflow-hidden rounded-3xl border border-border-hairline bg-paper-white shadow-(--shadow-subtle-3) transition-[border-color,box-shadow] has-[form_textarea:focus-visible]:border-jade/60 has-[form_textarea:focus-visible]:ring-3 has-[form_textarea:focus-visible]:ring-jade/15",

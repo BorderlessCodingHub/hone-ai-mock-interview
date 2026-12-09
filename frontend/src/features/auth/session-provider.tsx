@@ -12,6 +12,10 @@ import { useRouter } from "next/navigation";
 import { ApiError } from "@/lib/api/client";
 import { authClient } from "@/lib/auth/auth-client";
 import { env } from "@/config/env";
+import {
+  clearAllDrafts,
+  getBrowserDraftStorage,
+} from "@/features/interview/lib/draft-storage";
 import type { UserWithoutPassword } from "@/types/auth";
 
 import {
@@ -201,6 +205,11 @@ export function AuthSessionProvider({
         // Best-effort: local logout still proceeds
       }
     }
+
+    // Unsent answers stay on this device only until the user signs out
+    // (shared devices). An expired session (401) keeps them.
+    const draftStorage = getBrowserDraftStorage();
+    if (draftStorage) clearAllDrafts(draftStorage);
 
     await authClient.signOut();
     clearStoredSession();
