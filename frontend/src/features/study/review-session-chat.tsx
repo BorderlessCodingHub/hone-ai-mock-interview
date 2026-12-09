@@ -36,8 +36,10 @@ import type {
   ReviewSessionStreamMetaProgress,
 } from "@/types/review-sessions";
 
+import { getComposerStatusCopy } from "@/features/interview/composer-status-copy";
 import { classifyTurnError } from "@/features/interview/lib/turn-errors";
-import { createTurnGate } from "@/features/interview/lib/turn-gate";
+import { createTurnGate, createTurnId } from "@/features/interview/lib/turn-gate";
+import { usePersistedDraft } from "@/features/interview/use-persisted-draft";
 
 import { isLastReviewAnswer } from "./lib/is-last-review-answer";
 import {
@@ -46,6 +48,7 @@ import {
   appendTopicDivider,
   type ReviewDisplayMessage,
 } from "./lib/review-display-messages";
+import { dropUnsentAnswer, isAnswerSaved } from "./lib/review-draft";
 import { clearLastReviewSessionId } from "./lib/review-session-storage";
 import { ReviewSessionProgress } from "./review-session-progress";
 
@@ -129,6 +132,15 @@ type ReviewSessionChatProps = {
   sessionId: string;
 };
 
+/**
+ * How a turn ended, for the answer it carried:
+ * - `done`: the server kept the answer (or there was none);
+ * - `rejected`: it never kept it, so it goes back into the composer;
+ * - `unknown`: the connection dropped and the chat could not be checked;
+ *   the answer stays saved on the device for the next visit.
+ */
+type ReviewTurnOutcome = "done" | "rejected" | "unknown";
+
 export function ReviewSessionChat({ sessionId }: ReviewSessionChatProps) {
   return <ReviewSessionChatContent key={sessionId} sessionId={sessionId} />;
 }
@@ -158,9 +170,16 @@ function ReviewSessionChatContent({ sessionId }: ReviewSessionChatProps) {
   const lastItemIndexRef = useRef(-1);
   const sessionItemsRef = useRef(session?.items ?? []);
   const autoStartedForSessionRef = useRef<string | null>(null);
-  const sendTurnRef = useRef<(answer: string | undefined) => Promise<void>>(
-    async () => {},
-  );
+  const sendTurnRef = useRef<
+    (answer: string | undefined) => Promise<ReviewTurnOutcome>
+  >(async () => "done");
+  const statusCopy = getComposerStatusCopy(locale);
+  const persistedDraft = usePersistedDraft({
+    scope: "review",
+    sessionId,
+    draft,
+    setDraft,
+  });
 
   useLayoutEffect(() => {
     sessionItemsRef.current = session?.items ?? [];
@@ -304,9 +323,23 @@ function ReviewSessionChatContent({ sessionId }: ReviewSessionChatProps) {
     return () => abortRef.current?.abort();
   }, []);
 
-  async function sendTurn(answer: string | undefined) {
+  /** After a drop: does the session hold this answer? */
+  async function checkAnswerSaved(answer: string): Promise<ReviewTurnOutcome> {
+    try {
+      const latest = await fetchWithAuth((token) =>
+        reviewSessionsApi.getById(token, sessionId),
+      );
+      return isAnswerSaved(latest.items, answer) ? "done" : "rejected";
+    } catch {
+      return "unknown";
+    }
+  }
+
+  async function sendTurn(
+    answer: string | undefined,
+  ): Promise<ReviewTurnOutcome> {
     const gate = turnGateRef.current;
-    if (!gate.tryEnter()) return;
+    if (!gate.tryEnter()) return "rejected";
 
     try {
       const outcome = await runTurn(answer);
@@ -315,7 +348,9 @@ function ReviewSessionChatContent({ sessionId }: ReviewSessionChatProps) {
         // the answer: the server replays the pending question, or writes
         // the missing one if the answer was saved.
         await runTurn(undefined, { isResume: true });
+        return answer === undefined ? "done" : checkAnswerSaved(answer);
       }
+      return outcome;
     } finally {
       gate.leave();
     }
@@ -324,15 +359,15 @@ function ReviewSessionChatContent({ sessionId }: ReviewSessionChatProps) {
   async function runTurn(
     answer: string | undefined,
     options: { isResume?: boolean } = {},
-  ): Promise<"done" | "interrupted"> {
+  ): Promise<ReviewTurnOutcome | "interrupted"> {
     if (answer !== undefined) {
       if (!canSend) {
-        return "done";
+        return "rejected";
       }
 
       const trimmedAnswer = answer.trim();
       if (!trimmedAnswer) {
-        return "done";
+        return "rejected";
       }
     } else if (
       !options.isResume &&
@@ -344,7 +379,7 @@ function ReviewSessionChatContent({ sessionId }: ReviewSessionChatProps) {
     const token = await getAccessToken();
     if (!token) {
       toast.error("Not authenticated");
-      return "done";
+      return "rejected";
     }
 
     const trimmedAnswer = answer?.trim();
@@ -409,7 +444,8 @@ function ReviewSessionChatContent({ sessionId }: ReviewSessionChatProps) {
       const kind = classifyTurnError(err);
 
       if (kind === "aborted") {
-        return "done";
+        // Left mid-turn: whether the answer arrived is unknown.
+        return "unknown";
       }
 
       if (kind === "turn_in_progress") {
@@ -420,7 +456,8 @@ function ReviewSessionChatContent({ sessionId }: ReviewSessionChatProps) {
         void queryClient.invalidateQueries({
           queryKey: queryKeys.reviewSession(sessionId),
         });
-        return "done";
+        // Refused before anything was saved: the answer comes back.
+        return "rejected";
       }
 
       if (err instanceof ApiError && err.status === 409) {
@@ -436,7 +473,9 @@ function ReviewSessionChatContent({ sessionId }: ReviewSessionChatProps) {
       void queryClient.invalidateQueries({
         queryKey: queryKeys.reviewSession(sessionId),
       });
-      return "done";
+      // A refused request never saved the answer; an error inside the
+      // stream comes after the server saved it.
+      return kind === "rejected" ? "rejected" : "done";
     } finally {
       setIsStreaming(false);
       setStreamingContent("");
@@ -473,9 +512,44 @@ function ReviewSessionChatContent({ sessionId }: ReviewSessionChatProps) {
   }
 
   function handleSubmit(content: string) {
+    // Another turn is on its way: keep the answer where it is.
+    if (turnGateRef.current.isBusy) return;
+    // Saved on the device until the server has it (see usePersistedDraft).
+    const sendId = createTurnId();
+    persistedDraft.markSending(content, sendId);
     setDraft("");
-    void sendTurn(content);
+    void sendTurn(content).then((outcome) => {
+      if (outcome === "done") {
+        persistedDraft.confirm(sendId);
+        return;
+      }
+      if (outcome === "rejected") {
+        // Never saved: take it out of the chat and give it back, unless a
+        // new answer was started meanwhile.
+        persistedDraft.release();
+        setMessages((current) => dropUnsentAnswer(current, content));
+        setDraft((prev) => (prev.trim() ? prev : content));
+      }
+      // "unknown": the chat shows it; the saved copy waits for the next
+      // visit, which checks it against the session.
+    });
   }
+
+  // Once the session is loaded, put a saved draft back (unless the
+  // session already holds it), or drop it when the session is over.
+  const { restore: restoreDraft, clear: clearDraft } = persistedDraft;
+  useEffect(() => {
+    if (!session) return;
+    if (session.status !== "in_progress") {
+      clearDraft();
+      return;
+    }
+    restoreDraft((stored) =>
+      stored.turnId && isAnswerSaved(session.items, stored.text)
+        ? "discard"
+        : "restore",
+    );
+  }, [session, restoreDraft, clearDraft]);
 
   const displayItems = useMemo(
     () =>
@@ -621,6 +695,16 @@ function ReviewSessionChatContent({ sessionId }: ReviewSessionChatProps) {
           sttBlocked={isStreaming || isEvaluating}
           isExpanded={isEditorExpanded}
           onExpandedChange={setIsEditorExpanded}
+          restoredDraft={
+            persistedDraft.isRestored
+              ? {
+                  label: statusCopy.draftRestored,
+                  discard: statusCopy.discard,
+                  discardLabel: statusCopy.discardLabel,
+                  onDiscard: persistedDraft.discard,
+                }
+              : null
+          }
         />
       </div>
     </div>
