@@ -475,6 +475,7 @@ export function InterviewChatInput({
         </div>
       )}
       <div
+        data-composer-card=""
         className={cn(
           "flex min-h-0 flex-col overflow-hidden rounded-3xl border border-border-hairline bg-paper-white shadow-(--shadow-subtle-3) transition-[border-color,box-shadow] has-[form_textarea:focus-visible]:border-jade/60 has-[form_textarea:focus-visible]:ring-3 has-[form_textarea:focus-visible]:ring-jade/15",
           isExpanded && "flex-1",

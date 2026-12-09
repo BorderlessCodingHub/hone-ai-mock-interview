@@ -299,6 +299,9 @@ function PracticeContent() {
           the transcript and composer into a sliver; collapsed, it is a
           single summary row that opens it on tap. */}
       <aside
+        // Collapsed, it folds away while typing with the phone keyboard up
+        // (index.css), like the top bar.
+        data-practice-summary={isMobilePanelOpen ? undefined : ""}
         className={cn(
           "flex min-h-0 w-full shrink-0 flex-col overflow-y-auto overscroll-contain border-b border-border-hairline bg-fog-white lg:h-full lg:w-80 lg:border-r lg:border-b-0",
           isMobilePanelOpen && "max-lg:flex-1 max-lg:border-b-0",

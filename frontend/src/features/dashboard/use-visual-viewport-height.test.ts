@@ -1,6 +1,27 @@
 import { describe, expect, it } from "vitest";
 
-import { isKeyboardOpen } from "./use-visual-viewport-height";
+import {
+  isKeyboardOpen,
+  visibleAreaTop,
+} from "./use-visual-viewport-height";
+
+describe("visibleAreaTop", () => {
+  it("is the visual viewport's offset when the page is not scrolled", () => {
+    expect(visibleAreaTop({ offsetTop: 120, pageTop: 120 }, 0)).toBe(120);
+  });
+
+  it("includes the layout viewport's scroll (iOS revealing the caret)", () => {
+    expect(visibleAreaTop({ offsetTop: 0, pageTop: 40 }, 40)).toBe(40);
+  });
+
+  it("falls back to offsetTop plus scrollY without pageTop", () => {
+    expect(visibleAreaTop({ offsetTop: 10 }, 30)).toBe(40);
+  });
+
+  it("never goes negative (rubber-band overscroll)", () => {
+    expect(visibleAreaTop({ offsetTop: 0, pageTop: -12 }, -12)).toBe(0);
+  });
+});
 
 describe("isKeyboardOpen", () => {
   const base = { innerHeight: 844, clientHeight: 844, scale: 1 };

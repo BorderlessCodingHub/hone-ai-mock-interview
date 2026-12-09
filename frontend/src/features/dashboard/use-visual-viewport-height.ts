@@ -30,6 +30,17 @@ export function isKeyboardOpen({
 }
 
 /**
+ * Where the visible area starts in the document: the layout viewport's
+ * scroll plus the visual viewport's offset inside it (`pageTop`).
+ */
+export function visibleAreaTop(
+  viewport: Pick<VisualViewport, "offsetTop"> & { pageTop?: number },
+  scrollY: number = window.scrollY,
+): number {
+  return Math.max(0, viewport.pageTop ?? viewport.offsetTop + scrollY);
+}
+
+/**
  * iOS Safari ignores `interactive-widget=resizes-content`: the on-screen
  * keyboard only shrinks the *visual* viewport and Safari then pans the page
  * to reveal the focused field, pushing a `100dvh` shell's header off screen.
@@ -70,7 +81,14 @@ export function useVisualViewportHeight() {
         }
 
         root.style.setProperty("--app-height", `${viewport.height}px`);
-        root.style.setProperty("--app-offset-top", `${viewport.offsetTop}px`);
+        // pageTop, not offsetTop: the shell is placed in the document, and
+        // iOS may scroll the layout viewport itself to reveal the caret
+        // (scrollY > 0). With offsetTop the shell then sat that much above
+        // the visible area, leaving a blank strip over the keyboard.
+        root.style.setProperty(
+          "--app-offset-top",
+          `${visibleAreaTop(viewport)}px`,
+        );
         // Lets CSS tighten the chat while the keyboard is up (index.css).
         root.dataset.keyboardOpen = "";
       });
@@ -78,12 +96,14 @@ export function useVisualViewportHeight() {
 
     viewport.addEventListener("resize", update);
     viewport.addEventListener("scroll", update);
+    window.addEventListener("scroll", update, { passive: true });
     update();
 
     return () => {
       cancelAnimationFrame(frame);
       viewport.removeEventListener("resize", update);
       viewport.removeEventListener("scroll", update);
+      window.removeEventListener("scroll", update);
       reset();
     };
   }, []);

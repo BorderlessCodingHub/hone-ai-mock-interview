@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { AppSidebar } from "./app-sidebar";
 import { AppTabBar } from "./app-tab-bar";
+import { LayoutDebugOverlay } from "./layout-debug-overlay";
 import { useVisualViewportHeight } from "./use-visual-viewport-height";
 
 export function AppShell({
@@ -54,6 +55,8 @@ export function AppShell({
       className="app-shell app-canvas manrope relative top-[var(--app-offset-top,0px)] flex h-[var(--app-height,100dvh)] min-h-0 overflow-hidden bg-paper-white pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] text-ink-black md:pt-[env(safe-area-inset-top)]"
     >
       <AppSidebar isOpen={sidebarOpen} onClose={closeSidebar} />
+      {/* ?debug=layout: on-device viewport / keyboard readout. */}
+      <LayoutDebugOverlay />
 
       <div
         className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
