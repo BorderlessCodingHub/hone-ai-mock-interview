@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import {
   buildClosingFeedbackPrompt,
+  CLOSING_ENDED_EARLY_HEADER,
   CLOSING_EVALUATE_HEADER,
   CLOSING_FEEDBACK_CTA,
   CLOSING_FORMAT_HEADER,
@@ -14,6 +15,7 @@ import {
   buildInterviewContextPrompt,
   buildInterviewerSystemPrompt,
   CONDUCT_SECTION_HEADER,
+  CURRENT_ACTION_SECTION_HEADER,
   FORMAT_SECTION_HEADER,
   INTERVIEW_CONTEXT_SECTION_HEADER,
   PRIOR_COVERAGE_SECTION_HEADER,
@@ -245,5 +247,58 @@ describe("createInterviewerNode", () => {
       failure,
     );
     expect(failure.message).toBe("OpenAI request failed after retries");
+  });
+
+  it("puts the per-turn action instruction in the trailing context on repeat", async () => {
+    const { invoke, model } = createMockModel("Let me rephrase.");
+    const node = createInterviewerNode({ model });
+    const state = {
+      ...baseState,
+      runReview: false,
+      candidateAction: "repeat" as const,
+    };
+
+    await node(state);
+
+    const messages = getChainInputMessages(invoke.mock.calls[0]?.[0]);
+    expect(messages.at(-1)?.content).toBe(
+      buildInterviewContextPrompt(state.turnCount, state.maxTurns, "repeat"),
+    );
+    expect(messages.at(-1)?.content).toContain(CURRENT_ACTION_SECTION_HEADER);
+    // The session-stable system prompt stays identical (prompt caching).
+    expect(getRenderedSystemContent(messages)).toBe(
+      buildInterviewerSystemPrompt({
+        level: state.level,
+        resumeSummary: state.resumeSummary,
+        interviewLocale: state.interviewLocale,
+      }),
+    );
+  });
+
+  it("uses the ended-early closing prompt when the candidate ends the interview", async () => {
+    const { invoke, model } = createMockModel("Thanks for your time.");
+    const node = createInterviewerNode({ model });
+    const state = {
+      ...baseState,
+      runReview: true,
+      candidateAction: "end" as const,
+    };
+
+    await node(state);
+
+    const systemContent = getRenderedSystemContent(
+      getChainInputMessages(invoke.mock.calls[0]?.[0]),
+    );
+    expect(systemContent).toBe(
+      buildClosingFeedbackPrompt({
+        level: state.level,
+        resumeSummary: state.resumeSummary,
+        maxTurns: state.maxTurns,
+        interviewLocale: state.interviewLocale,
+        endedEarly: true,
+        turnCount: state.turnCount,
+      }),
+    );
+    expect(systemContent).toContain(CLOSING_ENDED_EARLY_HEADER);
   });
 });

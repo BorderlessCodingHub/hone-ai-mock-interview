@@ -1,6 +1,7 @@
 import type { BaseMessage } from "@langchain/core/messages";
 import { Annotation, messagesStateReducer } from "@langchain/langgraph";
 
+import type { CandidateAction } from "@/modules/interview/constants/candidate-actions";
 import type {
   ActiveReviewTopicItem,
   RecentCoverageItem,
@@ -23,6 +24,7 @@ export const InterviewGraphStateAnnotation = Annotation.Root({
   interviewLocale: Annotation<InterviewLocale>,
   isFinished: Annotation<boolean>,
   runReview: Annotation<boolean>,
+  candidateAction: Annotation<CandidateAction>,
   recentCoverage: Annotation<RecentCoverageItem[]>(),
   activeReviewTopics: Annotation<ActiveReviewTopicItem[]>(),
 });
@@ -40,6 +42,7 @@ export type CreateInitialInterviewStateParams = {
   jobDescription?: string | null;
   isFinished?: boolean;
   runReview?: boolean;
+  candidateAction?: CandidateAction;
   recentCoverage?: RecentCoverageItem[];
   activeReviewTopics?: ActiveReviewTopicItem[];
 };
@@ -58,6 +61,7 @@ export function createInitialInterviewState(
     interviewLocale: params.interviewLocale,
     isFinished: params.isFinished ?? false,
     runReview: params.runReview ?? false,
+    candidateAction: params.candidateAction ?? "answer",
     recentCoverage: params.recentCoverage ?? [],
     activeReviewTopics: params.activeReviewTopics ?? [],
   };

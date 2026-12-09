@@ -34,6 +34,8 @@ export function createInterviewerNode(deps: InterviewerNodeDeps = {}) {
     state: InterviewGraphState,
     config?: RunnableConfig,
   ): Promise<Pick<InterviewGraphState, "messages">> {
+    // Older checkpoints predate candidateAction; treat them as answers.
+    const candidateAction = state.candidateAction ?? "answer";
     const promptTemplate = state.runReview
       ? buildClosingFeedbackChatPromptTemplate({
           level: state.level,
@@ -41,6 +43,8 @@ export function createInterviewerNode(deps: InterviewerNodeDeps = {}) {
           maxTurns: state.maxTurns,
           interviewLocale: state.interviewLocale,
           jobDescription: state.jobDescription,
+          endedEarly: candidateAction === "end",
+          turnCount: state.turnCount,
         })
       : buildInterviewerChatPromptTemplate({
           level: state.level,
@@ -51,6 +55,7 @@ export function createInterviewerNode(deps: InterviewerNodeDeps = {}) {
           jobDescription: state.jobDescription,
           recentCoverage: state.recentCoverage ?? [],
           activeReviewTopics: state.activeReviewTopics ?? [],
+          candidateAction,
         });
 
     const promptCacheKey = state.runReview

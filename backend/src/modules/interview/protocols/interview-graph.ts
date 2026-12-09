@@ -1,4 +1,5 @@
 import type { BaseCallbackHandler } from "@langchain/core/callbacks/base";
+import type { CandidateAction } from "@/modules/interview/constants/candidate-actions";
 import type {
   ActiveReviewTopicItem,
   RecentCoverageItem,
@@ -30,6 +31,8 @@ export type InterviewGraphInput = {
   interviewLocale: InterviewLocale;
   isFinished: boolean;
   runReview: boolean;
+  /** What the candidate did this turn. Defaults to "answer". */
+  candidateAction?: CandidateAction;
   recentCoverage?: RecentCoverageItem[];
   activeReviewTopics?: ActiveReviewTopicItem[];
   coveredAngles?: RecentCoverageItem[];

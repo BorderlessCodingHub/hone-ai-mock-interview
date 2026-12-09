@@ -84,6 +84,8 @@ export function buildInterviewGraph(
 
           runReview: input.runReview,
 
+          candidateAction: input.candidateAction ?? "answer",
+
           recentCoverage: input.recentCoverage ?? [],
 
           activeReviewTopics: input.activeReviewTopics ?? [],
