@@ -192,8 +192,15 @@ export function InterviewChatInput({
     if (isExpanded) {
       el.style.height = "";
     } else {
+      // Measuring collapses the field for a moment; hold the composer's
+      // height meanwhile, or the transcript above grows in that layout and
+      // its scroll is clamped (the chat jumps up on every keystroke).
+      const holder = el.parentElement;
+      const heldMinHeight = holder?.style.minHeight ?? "";
+      if (holder) holder.style.minHeight = `${holder.offsetHeight}px`;
       el.style.height = "0px";
       el.style.height = `${el.scrollHeight}px`;
+      if (holder) holder.style.minHeight = heldMinHeight;
     }
 
     const selection = pendingSelectionRef.current;
