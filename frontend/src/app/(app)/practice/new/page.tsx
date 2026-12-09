@@ -15,10 +15,11 @@ import {
   setStoredInterviewLevel,
   setStoredInterviewTurns,
 } from "@/features/interview/lib/interview-setup-storage";
-import { SessionQuotaHint } from "@/features/session-quota/session-quota-hint";
+import { SessionQuotaNotice } from "@/features/session-quota/session-quota-notice";
 import { interviewApi } from "@/lib/api/interview";
 import { useResume } from "@/lib/query/hooks/use-resume";
 import { useSessionQuota } from "@/lib/query/hooks/use-session-quota";
+import { useSessionsInfinite } from "@/lib/query/hooks/use-sessions-infinite";
 import { ApiError } from "@/lib/api/client";
 import { queryKeys } from "@/lib/query/keys";
 import { cn } from "@/lib/utils";
@@ -47,6 +48,8 @@ function turnOptions(): number[] {
   return options;
 }
 
+const NEW_SESSION_QUOTA_NOTICE_ID = "new-session-quota-notice";
+
 function NewSessionContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -72,6 +75,9 @@ function NewSessionContent() {
     dataUpdatedAt: quotaUpdatedAt,
   } = useSessionQuota();
   const quotaExhausted = isQuotaSuccess && quota?.practice.remaining === 0;
+  // Same list as /practice (shared cache): resuming never uses a slot.
+  const { sessions } = useSessionsInfinite();
+  const unfinishedSession = sessions.find((s) => !s.isFinished);
 
   function handleLevelChange(nextLevel: InterviewLevel) {
     setLevel(nextLevel);
@@ -244,15 +250,25 @@ function NewSessionContent() {
         </p>
       </div>
 
-      <SessionQuotaHint
+      <SessionQuotaNotice
+        id={NEW_SESSION_QUOTA_NOTICE_ID}
+        kind="practice"
         bucket={quota?.practice}
         isError={isQuotaError}
         isLoading={isQuotaLoading}
         dataUpdatedAt={quotaUpdatedAt}
+        continueAction={
+          unfinishedSession
+            ? { href: `/practice?sessionId=${unfinishedSession.id}` }
+            : null
+        }
       />
       <button
         type="button"
         onClick={handleStart}
+        aria-describedby={
+          quotaExhausted ? NEW_SESSION_QUOTA_NOTICE_ID : undefined
+        }
         disabled={
           isSubmitting ||
           resumeQuery.isLoading ||

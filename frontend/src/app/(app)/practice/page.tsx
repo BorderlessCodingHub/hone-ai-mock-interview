@@ -41,7 +41,7 @@ import { ApiError } from "@/lib/api/client";
 import { trackEvent } from "@/lib/analytics";
 import { EndedEarlyBadge } from "@/features/interview/ended-early-badge";
 import { InterviewChat } from "@/features/interview/interview-chat";
-import { SessionQuotaHint } from "@/features/session-quota/session-quota-hint";
+import { SessionQuotaNotice } from "@/features/session-quota/session-quota-notice";
 import { toDisplayTurns } from "@/features/interview/lib/display-turns";
 import { queryKeys } from "@/lib/query/keys";
 import { cn } from "@/lib/utils";
@@ -70,6 +70,8 @@ const LEVELS: { value: InterviewLevel; label: string }[] = [
   { value: "mid", label: "Mid Level" },
   { value: "senior", label: "Senior Level" },
 ];
+
+const PRACTICE_QUOTA_NOTICE_ID = "practice-quota-notice";
 
 function PracticeContent() {
   const { getAccessToken } = useAuth();
@@ -139,6 +141,8 @@ function PracticeContent() {
     dataUpdatedAt: quotaUpdatedAt,
   } = useSessionQuota();
   const quotaExhausted = isQuotaSuccess && quota?.practice.remaining === 0;
+  // Newest interview still in progress: resuming it never uses a slot.
+  const unfinishedSession = sessions.find((s) => !s.isFinished);
 
   const querySessionId = searchParams.get("sessionId");
 
@@ -509,14 +513,24 @@ function PracticeContent() {
             </div>
 
             {/* Start New Session CTA */}
-            <SessionQuotaHint
+            <SessionQuotaNotice
+              id={PRACTICE_QUOTA_NOTICE_ID}
+              kind="practice"
               bucket={quota?.practice}
               isError={isQuotaError}
               isLoading={isQuotaLoading}
               dataUpdatedAt={quotaUpdatedAt}
+              continueAction={
+                unfinishedSession
+                  ? { onClick: () => handleSelectSession(unfinishedSession.id) }
+                  : null
+              }
             />
             <button
               type="button"
+              aria-describedby={
+                quotaExhausted ? PRACTICE_QUOTA_NOTICE_ID : undefined
+              }
               disabled={
                 isCreatingSession ||
                 Boolean(resumesError) ||
