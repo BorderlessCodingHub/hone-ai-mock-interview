@@ -1,8 +1,14 @@
 import { env } from "@/config/env";
+import {
+  buildStreamTurnBody,
+  type InterviewTurnInput,
+} from "@/features/interview/lib/interview-actions";
 import type { InterviewLocale, StreamMeta } from "@/types/interview";
 
 import { ApiError } from "./client";
 import { readSseStream } from "./sse-stream";
+
+export type { InterviewTurnInput };
 
 export type StreamTurnCallbacks = {
   onToken: (chunk: string) => void;
@@ -12,7 +18,7 @@ export type StreamTurnCallbacks = {
 
 export async function streamInterviewTurn(
   sessionId: string,
-  content: string,
+  turn: InterviewTurnInput,
   interviewLocale: InterviewLocale,
   token: string,
   callbacks: StreamTurnCallbacks,
@@ -26,7 +32,7 @@ export async function streamInterviewTurn(
         "Content-Type": "application/json",
         Accept: "text/event-stream",
       },
-      body: JSON.stringify({ content, interviewLocale }),
+      body: JSON.stringify(buildStreamTurnBody(turn, interviewLocale)),
       credentials: "include",
       signal: callbacks.signal,
     },

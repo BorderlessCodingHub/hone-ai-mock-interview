@@ -9,7 +9,10 @@ import { useAuth } from "@/features/auth/session-provider";
 import { trackEvent } from "@/lib/analytics";
 import { useInterviewLocale } from "@/features/interview-locale/use-interview-locale";
 import { interviewApi } from "@/lib/api/interview";
-import { streamInterviewTurn } from "@/lib/api/interview-stream";
+import {
+  streamInterviewTurn,
+  type InterviewTurnInput,
+} from "@/lib/api/interview-stream";
 import { useInterviewSession } from "@/lib/query/hooks/use-interview-session";
 import { useSessionMessages } from "@/lib/query/hooks/use-session-messages";
 import { useSessions } from "@/lib/query/hooks/use-sessions";
@@ -17,6 +20,7 @@ import { queryKeys } from "@/lib/query/keys";
 import { ApiError } from "@/lib/api/client";
 import { cn } from "@/lib/utils";
 import type {
+  InterviewAction,
   ListMessagesResponse,
   ListSessionsResponse,
   SessionMessage,
@@ -24,6 +28,12 @@ import type {
   StreamMeta,
 } from "@/types/interview";
 
+import {
+  InterviewActionConfirm,
+  type ConfirmableAction,
+} from "./interview-action-confirm";
+import { InterviewActionsBar } from "./interview-actions-bar";
+import { getInterviewActionsCopy } from "./interview-actions-copy";
 import { InterviewChatInput } from "./interview-chat-input";
 import { InterviewCompletionBanner } from "./interview-completion-banner";
 import { InterviewCurrentQuestion } from "./interview-current-question";
@@ -33,6 +43,10 @@ import {
 } from "./interview-message-list";
 import { getCurrentQuestion } from "./lib/current-question";
 import { toDisplayTurns } from "./lib/display-turns";
+import {
+  getActionAvailability,
+  needsConfirmation,
+} from "./lib/interview-actions";
 import {
   getInterviewReadyMessage,
   getInterviewWelcomeText,
@@ -57,6 +71,15 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
   const sendMessageRef = useRef<(content: string) => Promise<boolean>>(
     async () => false,
   );
+  // The Repeat / Skip / End on its way (spinner on its chip until the
+  // interviewer starts replying), and the one waiting for confirmation.
+  const [workingAction, setWorkingAction] = useState<InterviewAction | null>(
+    null,
+  );
+  const [confirmAction, setConfirmAction] = useState<ConfirmableAction | null>(
+    null,
+  );
+  const actionCopy = getInterviewActionsCopy(locale);
   const [viewMode, setViewMode] = useState<"chat" | "review">("chat");
   const [isRetrying, setIsRetrying] = useState(false);
 
@@ -144,6 +167,9 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
                     turnCount: meta.turnCount,
                     maxTurns: meta.maxTurns,
                     isFinished: meta.isFinished,
+                    ...(meta.endedEarly != null
+                      ? { endedEarly: meta.endedEarly }
+                      : {}),
                     ...(meta.reviewGenerationStatus != null
                       ? {
                           reviewGenerationStatus: meta.reviewGenerationStatus,
@@ -166,6 +192,9 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
             turnCount: meta.turnCount,
             maxTurns: meta.maxTurns,
             isFinished: meta.isFinished,
+            ...(meta.endedEarly != null
+              ? { endedEarly: meta.endedEarly }
+              : {}),
             ...(meta.reviewGenerationStatus != null
               ? {
                   reviewGenerationStatus: meta.reviewGenerationStatus,
@@ -180,7 +209,7 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
   );
 
   const mergeStreamedMessages = useCallback(
-    (humanContent: string, aiContent: string, pendingId: string) => {
+    (human: InterviewTurnInput, aiContent: string, pendingId: string) => {
       queryClient.setQueryData<
         InfiniteData<ListMessagesResponse, string | undefined>
       >(queryKeys.sessionMessages(sessionId), (old) => {
@@ -197,8 +226,9 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
           {
             id: pendingId,
             role: "human",
-            content: humanContent,
+            content: human.content ?? "",
             createdAt: new Date().toISOString(),
+            kind: human.action ?? "answer",
           },
         ];
 
@@ -260,12 +290,13 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
   }, []);
 
   /**
-   * Streams one turn. Resolves to false when the turn was rejected before
-   * the interviewer got it (not signed in, or the server refused the
-   * request), so the caller can give the answer back to the composer.
+   * Streams one turn: an answer, or a Repeat / Skip / End action. Resolves
+   * to false when the turn was rejected before the interviewer got it (not
+   * signed in, or the server refused the request), so the caller can give
+   * the answer back to the composer.
    */
-  async function sendMessage(content: string): Promise<boolean> {
-    if (!content || !canSend) return false;
+  async function sendTurn(turn: InterviewTurnInput): Promise<boolean> {
+    if ((!turn.action && !turn.content) || !canSend) return false;
 
     const token = await getAccessToken();
     if (!token) {
@@ -277,8 +308,9 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
     setPendingHuman({
       id: pendingId,
       role: "human",
-      content,
+      content: turn.content ?? "",
       createdAt: new Date().toISOString(),
+      kind: turn.action ?? "answer",
     });
     setIsStreaming(true);
     setStreamingContent("");
@@ -286,11 +318,12 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
     abortRef.current = new AbortController();
 
     try {
-      await streamInterviewTurn(sessionId, content, locale, token, {
+      await streamInterviewTurn(sessionId, turn, locale, token, {
         signal: abortRef.current.signal,
         onToken: (chunk) => {
           streamingContentRef.current += chunk;
           setStreamingContent((prev) => prev + chunk);
+          setWorkingAction(null);
         },
         onMeta: (meta) => {
           updateSessionMeta(meta);
@@ -299,12 +332,16 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
               name: "interview_completed",
               properties: { turns: meta.maxTurns },
             });
-            toast.success("Interview finished. Review your feedback below.");
+            toast.success(
+              meta.endedEarly
+                ? actionCopy.endedToast
+                : "Interview finished. Review your feedback below.",
+            );
           }
         },
       });
 
-      mergeStreamedMessages(content, streamingContentRef.current, pendingId);
+      mergeStreamedMessages(turn, streamingContentRef.current, pendingId);
       setIsStreaming(false);
       setStreamingContent("");
       setPendingHuman(null);
@@ -325,8 +362,13 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
       setStreamingContent("");
       streamingContentRef.current = "";
       setPendingHuman(null);
+      setWorkingAction(null);
       abortRef.current = null;
     }
+  }
+
+  function sendMessage(content: string): Promise<boolean> {
+    return sendTurn({ content });
   }
 
   useEffect(() => {
@@ -356,6 +398,30 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
     void sendMessage(content).then((accepted) => {
       // Give a rejected answer back, unless a new one was started meanwhile.
       if (!accepted) setDraft((prev) => (prev.trim() ? prev : content));
+    });
+  }
+
+  /** Repeat / Skip / End: asks first when it cannot be undone. */
+  function handleAction(action: InterviewAction) {
+    if (action !== "repeat" && needsConfirmation(action, draft)) {
+      setConfirmAction(action);
+      return;
+    }
+    runAction(action);
+  }
+
+  function runAction(action: InterviewAction) {
+    setConfirmAction(null);
+    // A repeat keeps the draft (same question). Skip and End drop it: it
+    // answers the question being left. It comes back if the server refuses.
+    const savedDraft = draft;
+    if (action !== "repeat") setDraft("");
+    setIsEditorExpanded(false);
+    setWorkingAction(action);
+    void sendTurn({ action }).then((accepted) => {
+      if (!accepted && action !== "repeat") {
+        setDraft((prev) => (prev.trim() ? prev : savedDraft));
+      }
     });
   }
 
@@ -510,6 +576,30 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
             sttBlocked={isStreaming}
             isExpanded={isEditorOpen}
             onExpandedChange={setIsEditorExpanded}
+            renderToolbar={({ isVoicePending }) => {
+              const availability = getActionAvailability({
+                isCompleted,
+                isStreaming,
+                isVoicePending,
+                hasQuestion: currentQuestion !== null,
+              });
+              if (!availability.isVisible) return null;
+              return (
+                <InterviewActionsBar
+                  copy={actionCopy}
+                  isEnabled={availability.isEnabled}
+                  workingAction={workingAction}
+                  onAction={handleAction}
+                />
+              );
+            }}
+          />
+          <InterviewActionConfirm
+            action={confirmAction}
+            hasDraft={draft.trim() !== ""}
+            copy={actionCopy}
+            onConfirm={runAction}
+            onCancel={() => setConfirmAction(null)}
           />
         </div>
       ) : (

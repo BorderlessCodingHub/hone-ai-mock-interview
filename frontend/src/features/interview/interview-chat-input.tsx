@@ -55,6 +55,12 @@ type InterviewChatInputProps = {
    */
   isExpanded?: boolean;
   onExpandedChange?: (expanded: boolean) => void;
+  /**
+   * A row rendered just above the composer card (the interview's
+   * Repeat / Skip / End). Gets whether a voice answer still waits for a
+   * decision, since that state lives here.
+   */
+  renderToolbar?: (state: { isVoicePending: boolean }) => React.ReactNode;
 };
 
 /** Touch screens: the same media query as the `pointer-coarse` hints. */
@@ -90,6 +96,7 @@ export function InterviewChatInput({
   sttBlocked = false,
   isExpanded = false,
   onExpandedChange,
+  renderToolbar,
 }: InterviewChatInputProps) {
   const inputId = useId();
   const hintId = useId();
@@ -357,6 +364,7 @@ export function InterviewChatInput({
           {voiceStatus}
         </p>
       )}
+      {renderToolbar?.({ isVoicePending: hasSpeechToText && voice.isPending })}
       <div
         className={cn(
           "flex min-h-0 flex-col overflow-hidden rounded-3xl border border-border-hairline bg-paper-white shadow-(--shadow-subtle-3) transition-[border-color,box-shadow] has-[form_textarea:focus-visible]:border-jade/60 has-[form_textarea:focus-visible]:ring-3 has-[form_textarea:focus-visible]:ring-jade/15",
