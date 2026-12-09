@@ -1,10 +1,27 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  buildInterviewContextPrompt,
+  buildInterviewerSystemPrompt,
+  CANDIDATE_ACTIONS_SECTION_HEADER,
+  CURRENT_ACTION_SECTION_HEADER,
+} from "@/modules/interview/prompts/interviewer-system-prompt";
+import type { StructuredSummary } from "@/modules/resumes/validations/resume-schemas";
+
+import {
+  CANDIDATE_ACTION_MARKERS,
   countsAsTurn,
   describeEndedEarly,
   formatInterviewTranscript,
 } from "./candidate-actions";
+
+const resumeSummary: StructuredSummary = {
+  personal_info: { name: "Jane", title: "Engineer", about: "" },
+  skills: ["TypeScript"],
+  experiences: [],
+  projects: [],
+  certifications: [],
+};
 
 describe("countsAsTurn", () => {
   it("counts answers and skips, not repeats or ends", () => {
@@ -88,5 +105,44 @@ describe("formatInterviewTranscript", () => {
     expect(transcript.split("\n").at(-1)).toBe(
       `[note] ${describeEndedEarly(3, 6)}`,
     );
+  });
+});
+
+describe("interviewer prompt candidate actions", () => {
+  it("explains the action markers in the session-stable system prompt", () => {
+    const prompt = buildInterviewerSystemPrompt({
+      level: "mid",
+      resumeSummary,
+    });
+
+    expect(prompt).toContain(CANDIDATE_ACTIONS_SECTION_HEADER);
+    for (const marker of Object.values(CANDIDATE_ACTION_MARKERS)) {
+      expect(prompt).toContain(marker);
+    }
+  });
+
+  it("adds no per-turn action instruction for a normal answer", () => {
+    expect(buildInterviewContextPrompt(2, 6, "answer")).not.toContain(
+      CURRENT_ACTION_SECTION_HEADER,
+    );
+    expect(buildInterviewContextPrompt(2, 6)).not.toContain(
+      CURRENT_ACTION_SECTION_HEADER,
+    );
+  });
+
+  it("tells the model to restate the same question on repeat", () => {
+    const context = buildInterviewContextPrompt(2, 6, "repeat");
+
+    expect(context).toContain(CURRENT_ACTION_SECTION_HEADER);
+    expect(context).toContain("Restate the SAME question");
+    expect(context).toContain("do not ask a new or additional question");
+  });
+
+  it("tells the model to acknowledge neutrally and move on after a skip", () => {
+    const context = buildInterviewContextPrompt(2, 6, "skip");
+
+    expect(context).toContain("skip your last question");
+    expect(context).toContain("no feedback");
+    expect(context).toContain("ask your next question");
   });
 });

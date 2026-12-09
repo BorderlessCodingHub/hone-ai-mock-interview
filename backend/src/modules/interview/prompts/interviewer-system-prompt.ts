@@ -4,6 +4,11 @@ import {
 } from "@langchain/core/prompts";
 
 import {
+  CANDIDATE_ACTION_MARKERS,
+  CANDIDATE_ACTION_MARKERS_RULE,
+  type CandidateAction,
+} from "@/modules/interview/constants/candidate-actions";
+import {
   ACTIVE_REVIEW_PROMPT_LIMIT,
   TOPIC_COVERAGE_PROMPT_LIMIT,
 } from "@/modules/interview/constants/topic-coverage";
@@ -30,6 +35,8 @@ export const JOB_DESCRIPTION_SECTION_HEADER = "## Target role";
 export const INTERVIEW_CONTEXT_SECTION_HEADER = "## Interview context";
 export const SECURITY_SECTION_HEADER = "## Security";
 export const PRIOR_COVERAGE_SECTION_HEADER = "## Prior coverage (soft guidance)";
+export const CANDIDATE_ACTIONS_SECTION_HEADER = "## Candidate actions";
+export const CURRENT_ACTION_SECTION_HEADER = "## This turn";
 
 export const SOFT_COVERAGE_DESCRIPTION_MAX_LENGTH = 120;
 
@@ -69,6 +76,28 @@ function buildConductBlock(): string {
 function buildFormatBlock(): string {
   return `${FORMAT_SECTION_HEADER}
 Keep each reply short (2–4 sentences plus your question) and ask exactly one focused question per turn, as described in ${CONDUCT_SECTION_HEADER}.`;
+}
+
+function buildCandidateActionsBlock(): string {
+  return `${CANDIDATE_ACTIONS_SECTION_HEADER}
+${CANDIDATE_ACTION_MARKERS_RULE}
+Never quote or mention these markers to the candidate. When one is the latest candidate message, follow the instruction under ${CURRENT_ACTION_SECTION_HEADER}.`;
+}
+
+/** Per-turn instruction for an explicit candidate action; null for a normal answer. */
+export function buildCandidateActionInstruction(
+  action: CandidateAction | undefined,
+): string | null {
+  switch (action) {
+    case "repeat":
+      return `The candidate sent ${CANDIDATE_ACTION_MARKERS.repeat}: they want your current question again. Restate the SAME question, rephrased more clearly if possible. Give no feedback, no hint toward the answer, and do not ask a new or additional question.`;
+    case "skip":
+      return `The candidate sent ${CANDIDATE_ACTION_MARKERS.skip}: they chose to skip your last question. Say one short, neutral line acknowledging it (no feedback, evaluation, or answer to the skipped question), then ask your next question on a different topic or angle.`;
+    case "end":
+      return `The candidate sent ${CANDIDATE_ACTION_MARKERS.end}: they ended the interview. Reply with one brief, polite closing line. Do not ask a new question.`;
+    default:
+      return null;
+  }
 }
 
 function buildLevelBlock(level: InterviewLevel): string {
@@ -111,12 +140,17 @@ export function buildPhaseHint(
 export function buildInterviewContextPrompt(
   turnCount: number,
   maxTurns: number,
+  candidateAction?: CandidateAction,
 ): string {
   const phaseHint = buildPhaseHint(turnCount, maxTurns);
   const hintLine = phaseHint ? `\n${phaseHint}` : "";
+  const actionInstruction = buildCandidateActionInstruction(candidateAction);
+  const actionBlock = actionInstruction
+    ? `\n\n${CURRENT_ACTION_SECTION_HEADER}\n${actionInstruction}`
+    : "";
 
   return `${INTERVIEW_CONTEXT_SECTION_HEADER}
-Turn ${turnCount} of ${maxTurns}.${hintLine}`;
+Turn ${turnCount} of ${maxTurns}.${hintLine}${actionBlock}`;
 }
 
 export type RecentCoverageItem = { topic: string; angle: string };
@@ -214,6 +248,8 @@ export type BuildInterviewerChatPromptTemplateParams =
   BuildInterviewerSystemPromptParams & {
     turnCount: number;
     maxTurns: number;
+    /** What the candidate did this turn. Defaults to a normal answer. */
+    candidateAction?: CandidateAction;
   };
 
 export function buildInterviewerSystemPrompt(
@@ -227,6 +263,7 @@ export function buildInterviewerSystemPrompt(
     buildPersonaBlock(interviewerName, params.level),
     buildConductBlock(),
     buildFormatBlock(),
+    buildCandidateActionsBlock(),
     buildLevelBlock(params.level),
     buildResumeBlock(params.resumeSummary),
   ];
@@ -271,7 +308,11 @@ export function buildInterviewerChatPromptTemplate(
     new MessagesPlaceholder(INTERVIEW_HISTORY_PLACEHOLDER),
     [
       "system",
-      buildInterviewContextPrompt(params.turnCount, params.maxTurns),
+      buildInterviewContextPrompt(
+        params.turnCount,
+        params.maxTurns,
+        params.candidateAction,
+      ),
     ],
   ]);
 }
