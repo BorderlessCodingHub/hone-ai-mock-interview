@@ -74,6 +74,7 @@ export function InterviewCurrentQuestion({
   return (
     <section
       aria-labelledby={headingId}
+      data-pinned-question=""
       className="mb-2 shrink-0 rounded-2xl border border-border-hairline bg-paper-white px-4 py-2.5 shadow-(--shadow-subtle-3) sm:mb-4"
     >
       <div className="flex items-center justify-between gap-2">
@@ -107,6 +108,8 @@ export function InterviewCurrentQuestion({
       <div
         ref={bodyRef}
         id={bodyId}
+        data-pinned-question-body=""
+
         // Expanded text scrolls, so make it reachable by keyboard.
         tabIndex={isExpanded ? 0 : undefined}
         className={cn(

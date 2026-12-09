@@ -62,7 +62,7 @@ export function AppShell({
       >
         {/* Mobile top bar: compact, like a native app's navigation bar.
             Navigation itself lives in the bottom tab bar. */}
-        <div className="box-content flex h-12 shrink-0 items-center border-b border-border-hairline bg-paper-white px-4 pt-[env(safe-area-inset-top)] sm:px-6 md:hidden">
+        <div className="app-top-bar box-content flex h-12 shrink-0 items-center border-b border-border-hairline bg-paper-white px-4 pt-[env(safe-area-inset-top)] sm:px-6 md:hidden">
           <p className="instrument-serif text-2xl leading-none font-normal tracking-tight text-ink-black">
             Hone
           </p>

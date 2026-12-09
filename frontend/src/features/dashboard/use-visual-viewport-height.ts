@@ -27,6 +27,7 @@ export function useVisualViewportHeight() {
     const reset = () => {
       root.style.removeProperty("--app-height");
       root.style.removeProperty("--app-offset-top");
+      delete root.dataset.keyboardOpen;
     };
 
     const update = () => {
@@ -43,6 +44,8 @@ export function useVisualViewportHeight() {
 
         root.style.setProperty("--app-height", `${viewport.height}px`);
         root.style.setProperty("--app-offset-top", `${viewport.offsetTop}px`);
+        // Lets CSS tighten the chat while the keyboard is up (index.css).
+        root.dataset.keyboardOpen = "";
       });
     };
 

@@ -376,6 +376,9 @@ export function InterviewChatInput({
       // min-h-0 down to the field: when the pane is short (a phone with the
       // question card, a long draft and the transcript panel), the field
       // shrinks and scrolls instead of the composer sliding under the tab bar.
+      // Hooks for the phone-keyboard layout rules in index.css.
+      data-chat-composer=""
+      data-expanded={isExpanded ? "" : undefined}
       className={cn(
         "mt-2 flex min-h-0 flex-col sm:mt-4",
         isFinished && "max-md:hidden",

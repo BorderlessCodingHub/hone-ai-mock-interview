@@ -349,6 +349,10 @@ html:has(.app-shell) body {
 }
 
 .app-shell {
+  /* The shell's height follows --app-height (the area above an open iOS
+     keyboard); the canvas-wide `min-height: 100dvh` would hold it at the
+     full screen and leave the composer behind the keyboard. */
+  min-height: 0;
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
   /* Bottom inset that content resting on the shell's bottom edge clears. */
@@ -395,6 +399,62 @@ html:has(.app-shell) body {
     )
     .app-tab-bar {
     display: none;
+  }
+
+  /* With the keyboard up on a phone the chat is short. While typing an
+     answer, the decorative top bar folds away (its safe-area padding
+     stays), the pinned question shrinks to one line (its toggle still
+     opens it) and the answer field grows less, so the transcript keeps
+     room and the composer stays above the keyboard. Android shrinks the
+     layout viewport (max-height below); iOS only the visual one, flagged
+     by use-visual-viewport-height (data-keyboard-open). */
+  html[data-keyboard-open]
+    .app-shell:has([data-chat-composer] textarea:focus)
+    .app-top-bar {
+    height: 0;
+    border-bottom-width: 0;
+    overflow: hidden;
+  }
+
+  html[data-keyboard-open]
+    .app-shell:has([data-chat-composer] textarea:focus)
+    [data-pinned-question-body]:not([tabindex]) {
+    max-height: 1.5rem;
+  }
+
+  html[data-keyboard-open]
+    .app-shell:has([data-chat-composer] textarea:focus)
+    [data-pinned-question] {
+    padding-block: 0.375rem;
+  }
+
+  html[data-keyboard-open]
+    [data-chat-composer]:not([data-expanded])
+    form
+    textarea:focus {
+    max-height: calc(var(--app-height, 100dvh) * 0.28);
+  }
+
+  @media (max-height: 720px) {
+    .app-shell:has([data-chat-composer] textarea:focus) .app-top-bar {
+      height: 0;
+      border-bottom-width: 0;
+      overflow: hidden;
+    }
+
+    .app-shell:has([data-chat-composer] textarea:focus)
+      [data-pinned-question-body]:not([tabindex]) {
+      max-height: 1.5rem;
+    }
+
+    .app-shell:has([data-chat-composer] textarea:focus)
+      [data-pinned-question] {
+      padding-block: 0.375rem;
+    }
+
+    [data-chat-composer]:not([data-expanded]) form textarea:focus {
+      max-height: calc(var(--app-height, 100dvh) * 0.28);
+    }
   }
 
   .app-shell[data-tab-bar]:has(
