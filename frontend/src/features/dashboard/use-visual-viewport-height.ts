@@ -6,6 +6,30 @@ import { useEffect } from "react";
 const KEYBOARD_MIN_HEIGHT_PX = 120;
 
 /**
+ * Whether an on-screen keyboard covers part of the page: the visual viewport
+ * is much shorter than the layout viewport. The layout height is the larger
+ * of innerHeight and the root's clientHeight, so a browser whose innerHeight
+ * follows the keyboard (as some iOS WebViews may) is still detected. Android
+ * resizes both with the keyboard, so it reads as closed there, as intended.
+ * Pinch-zoom also shrinks the visual viewport; that is not a keyboard.
+ */
+export function isKeyboardOpen({
+  innerHeight,
+  clientHeight,
+  viewportHeight,
+  scale,
+}: {
+  innerHeight: number;
+  clientHeight: number;
+  viewportHeight: number;
+  scale: number;
+}): boolean {
+  if (scale > 1.01) return false;
+  const layoutHeight = Math.max(innerHeight, clientHeight);
+  return layoutHeight - viewportHeight > KEYBOARD_MIN_HEIGHT_PX;
+}
+
+/**
  * iOS Safari ignores `interactive-widget=resizes-content`: the on-screen
  * keyboard only shrinks the *visual* viewport and Safari then pans the page
  * to reveal the focused field, pushing a `100dvh` shell's header off screen.
@@ -33,11 +57,14 @@ export function useVisualViewportHeight() {
     const update = () => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
-        const keyboardOpen =
-          window.innerHeight - viewport.height > KEYBOARD_MIN_HEIGHT_PX;
+        const keyboardOpen = isKeyboardOpen({
+          innerHeight: window.innerHeight,
+          clientHeight: root.clientHeight,
+          viewportHeight: viewport.height,
+          scale: viewport.scale,
+        });
 
-        // Pinch-zoom also shrinks the visual viewport; leave that alone.
-        if (!keyboardOpen || viewport.scale > 1.01) {
+        if (!keyboardOpen) {
           reset();
           return;
         }

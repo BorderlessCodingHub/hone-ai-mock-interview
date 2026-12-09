@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 
 import { ComposerButton } from "@/features/interview/composer-button";
+import { getComposerEditorCopy } from "@/features/interview/composer-editor-copy";
 import {
   InterviewMicControl,
   isVoiceBarPhase,
@@ -25,10 +26,11 @@ import {
   enterSends,
   formatAnswer,
   indentSelection,
-  insertCodeFence,
   insertNewlineWithIndent,
+  isInCodeBlock,
   isInsideCodeFence,
   outdentSelection,
+  toggleCodeFence,
   type TextEdit,
 } from "@/features/interview/lib/code-answer";
 import {
@@ -134,7 +136,20 @@ export function InterviewChatInput({
   // Esc then Tab leaves the field: Tab indents inside code blocks, so
   // keyboard users need a way out.
   const tabReleasedRef = useRef(false);
-  const [isCaretInCode, setIsCaretInCode] = useState(false);
+  // Where the caret was in which draft, for the code-block hints and the
+  // </> toggle. Stale once the draft changes without the field (e.g. sent).
+  const [caret, setCaret] = useState<{ value: string; position: number }>({
+    value: "",
+    position: 0,
+  });
+  const caretPosition = caret.value === draft ? caret.position : null;
+  // Tab indents only between the fences.
+  const isCaretInCode =
+    caretPosition !== null && isInsideCodeFence(draft, caretPosition);
+  // The </> button leaves the block from its fence lines too.
+  const isCaretInBlock =
+    caretPosition !== null && isInCodeBlock(draft, caretPosition);
+  const editorCopy = getComposerEditorCopy(locale ?? "en");
   const hasSpeechToText = Boolean(locale && getAccessToken);
   const voice = useVoiceAnswer({ locale: locale ?? "en", getAccessToken });
   // Recording, a recorded clip or a transcription in progress: the voice
@@ -210,9 +225,26 @@ export function InterviewChatInput({
     }
   }, [draft, isExpanded]);
 
+  // Expanding or collapsing resizes the field under the caret: keep the
+  // caret's line in view (at the end of the draft, show the end).
+  useLayoutEffect(() => {
+    const el = textareaRef.current;
+    if (!el || document.activeElement !== el) return;
+    if (el.selectionEnd === el.value.length) el.scrollTop = el.scrollHeight;
+  }, [isExpanded]);
+
+  /**
+   * Toggles the full-height editor without the field ever losing focus, so
+   * a phone keyboard stays up (no close / reopen while the layout changes).
+   * The caret stays where it was; `preventScroll` keeps iOS from panning
+   * the page to "reveal" a field that is already on screen.
+   */
   function setExpanded(expanded: boolean) {
+    const el = textareaRef.current;
+    if (el && document.activeElement !== el) {
+      el.focus({ preventScroll: true });
+    }
     onExpandedChange?.(expanded);
-    textareaRef.current?.focus();
   }
 
   function submit() {
@@ -225,7 +257,7 @@ export function InterviewChatInput({
   }
 
   function syncCaret(el: HTMLTextAreaElement) {
-    setIsCaretInCode(isInsideCodeFence(el.value, el.selectionStart));
+    setCaret({ value: el.value, position: el.selectionStart });
     lastSelectionRef.current = {
       value: el.value,
       start: el.selectionStart,
@@ -281,6 +313,7 @@ export function InterviewChatInput({
       // Nothing to change (e.g. Shift+Tab on an unindented line): keep the
       // undo history clean and only move the caret.
       el.setSelectionRange(edit.selectionStart, edit.selectionEnd);
+      syncCaret(el);
       return;
     }
     el.setSelectionRange(edit.start, edit.end);
@@ -294,7 +327,7 @@ export function InterviewChatInput({
     }
     pendingSelectionRef.current = [edit.selectionStart, edit.selectionEnd];
     onDraftChange(expected);
-    setIsCaretInCode(isInsideCodeFence(expected, edit.selectionStart));
+    setCaret({ value: expected, position: edit.selectionStart });
   }
 
   function handleKeyDown(event: React.KeyboardEvent<HTMLTextAreaElement>) {
@@ -355,11 +388,16 @@ export function InterviewChatInput({
     }
   }
 
-  function insertCodeBlock() {
+  /**
+   * The </> toggle: inserts a block in prose; inside one, leaves it for a
+   * new line of text (on a phone there is no Esc or arrow keys to get out),
+   * or removes it when it is still empty. It never nests fences.
+   */
+  function toggleCodeBlock() {
     const el = textareaRef.current;
     if (!el) return;
     el.focus();
-    applyEdit(el, insertCodeFence(el.value, el.selectionStart, el.selectionEnd));
+    applyEdit(el, toggleCodeFence(el.value, el.selectionStart, el.selectionEnd));
   }
 
   return (
@@ -495,12 +533,23 @@ export function InterviewChatInput({
             {!isVoiceBar && (
               <>
                 <ComposerButton
-                  onClick={insertCodeBlock}
+                  variant={isCaretInBlock ? "active" : "ghost"}
+                  onClick={toggleCodeBlock}
                   // Keep the textarea focused (and the phone keyboard up).
                   onMouseDown={(e) => e.preventDefault()}
                   disabled={isInputDisabled}
-                  aria-label="Insert code block"
-                  title="Insert code block"
+                  aria-pressed={isCaretInBlock}
+                  aria-label={
+                    isCaretInBlock
+                      ? editorCopy.exitCodeBlock
+                      : editorCopy.insertCodeBlock
+                  }
+                  title={
+                    isCaretInBlock
+                      ? editorCopy.exitCodeBlock
+                      : editorCopy.insertCodeBlock
+                  }
+                  data-testid="composer-code-block"
                 >
                   <CodeXml className="size-4.5" aria-hidden />
                 </ComposerButton>
@@ -510,10 +559,13 @@ export function InterviewChatInput({
                     onClick={() => setExpanded(!isExpanded)}
                     onMouseDown={(e) => e.preventDefault()}
                     aria-pressed={isExpanded}
-                    aria-label="Expand editor"
+                    aria-label={editorCopy.expandEditor}
                     title={
-                      isExpanded ? "Collapse editor (Esc)" : "Expand editor"
+                      isExpanded
+                        ? `${editorCopy.collapseEditor} (Esc)`
+                        : editorCopy.expandEditor
                     }
+                    data-testid="composer-expand"
                   >
                     {isExpanded ? (
                       <Minimize2 className="size-4" aria-hidden />
@@ -552,8 +604,16 @@ export function InterviewChatInput({
                     Ctrl/⌘+Enter to send
                     {isCaretInCode && " · Tab indents · Esc then Tab to leave"}
                   </span>
-                  <span className="pointer-fine:hidden">
-                    Return adds a line
+                  <span
+                    className={cn(
+                      "pointer-fine:hidden",
+                      isCaretInBlock && "font-medium text-jade-deep",
+                    )}
+                    data-testid={isCaretInBlock ? "code-block-cue" : undefined}
+                  >
+                    {isCaretInBlock
+                      ? editorCopy.codeBlockCue
+                      : "Return adds a line"}
                   </span>
                 </span>
               )}
@@ -595,6 +655,7 @@ export function InterviewChatInput({
         The code button inserts a code block.
         {isCaretInCode &&
           " Inside a code block, Tab indents and Shift+Tab outdents. To leave the field with the keyboard, press Escape, then Tab."}
+        {isCaretInBlock && ` ${editorCopy.codeBlockCueLabel}`}
         {isExpanded && " The editor is expanded; press Escape to collapse it."}
         {sendBlockedHint && ` ${sendBlockedHint}.`}
       </p>

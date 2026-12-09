@@ -315,3 +315,88 @@ export function findCodeBlocks(value: string): CodeBlockRange[] {
   }
   return blocks;
 }
+
+/**
+ * The fenced block the caret is in, fence lines included (a caret on the
+ * opening or closing fence line counts), or null in prose.
+ */
+export function codeBlockAt(
+  value: string,
+  position: number,
+): CodeBlockRange | null {
+  return (
+    findCodeBlocks(value).find(
+      (block) => position >= block.start && position <= block.end,
+    ) ?? null
+  );
+}
+
+/** Whether the `</>` button acts as "exit code block" at this caret. */
+export function isInCodeBlock(value: string, position: number): boolean {
+  return codeBlockAt(value, position) !== null;
+}
+
+/**
+ * The `</>` button as a toggle, so it never nests fences:
+ * - in prose, inserts a block ({@link insertCodeFence});
+ * - in an empty block (only blank lines between the fences), removes the
+ *   block, so an accidental tap is undone by tapping again;
+ * - in a block with code, leaves it: the caret moves to a prose line right
+ *   after the closing fence (added when the block is still open).
+ */
+export function toggleCodeFence(
+  value: string,
+  selectionStart: number,
+  selectionEnd: number,
+): TextEdit {
+  const block = codeBlockAt(value, selectionStart);
+  if (!block) return insertCodeFence(value, selectionStart, selectionEnd);
+
+  const lines = value.slice(block.start, block.end).split("\n");
+  const body = lines.slice(1, block.closed ? -1 : undefined);
+  if (body.every((line) => !line.trim())) {
+    // The block and the line break that ends it.
+    const end = value[block.end] === "\n" ? block.end + 1 : block.end;
+    return {
+      start: block.start,
+      end,
+      text: "",
+      selectionStart: block.start,
+      selectionEnd: block.start,
+    };
+  }
+
+  if (!block.closed) {
+    const text = `${value.endsWith("\n") ? "" : "\n"}${block.fence}\n`;
+    const caret = value.length + text.length;
+    return {
+      start: value.length,
+      end: value.length,
+      text,
+      selectionStart: caret,
+      selectionEnd: caret,
+    };
+  }
+
+  // A closed block: reuse an empty line right after it, or add one.
+  const nextLineStart = block.end + 1;
+  const hasEmptyNextLine =
+    value[block.end] === "\n" &&
+    (nextLineStart === value.length || value[nextLineStart] === "\n");
+  if (hasEmptyNextLine) {
+    return {
+      start: nextLineStart,
+      end: nextLineStart,
+      text: "",
+      selectionStart: nextLineStart,
+      selectionEnd: nextLineStart,
+    };
+  }
+  return {
+    start: block.end,
+    end: block.end,
+    text: "\n",
+    selectionStart: nextLineStart,
+    selectionEnd: nextLineStart,
+  };
+}

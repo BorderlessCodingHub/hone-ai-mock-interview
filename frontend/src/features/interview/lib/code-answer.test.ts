@@ -9,8 +9,10 @@ import {
   indentSelection,
   insertCodeFence,
   insertNewlineWithIndent,
+  isInCodeBlock,
   isInsideCodeFence,
   outdentSelection,
+  toggleCodeFence,
   type TextEdit,
 } from "./code-answer";
 
@@ -313,5 +315,95 @@ describe("findCodeBlocks", () => {
 
   it("returns nothing for prose", () => {
     expect(findCodeBlocks("just `inline` code")).toEqual([]);
+  });
+});
+
+describe("isInCodeBlock", () => {
+  it("counts the fence lines and the lines between them", () => {
+    expect(isInCodeBlock(...caret("```|\ncode\n```"))).toBe(true);
+    expect(isInCodeBlock(...caret("```\nco|de\n```"))).toBe(true);
+    expect(isInCodeBlock(...caret("```\ncode\n```|"))).toBe(true);
+    expect(isInCodeBlock(...caret("```\ncode\n```\n|"))).toBe(false);
+    expect(isInCodeBlock(...caret("pro|se"))).toBe(false);
+  });
+
+  it("is true anywhere after an unclosed fence", () => {
+    expect(isInCodeBlock(...caret("a\n```\nx\n\n|"))).toBe(true);
+  });
+});
+
+describe("toggleCodeFence", () => {
+  const toggle = (marked: string) => {
+    const [value, position] = caret(marked);
+    return render(value, toggleCodeFence(value, position, position));
+  };
+
+  it("inserts a block in prose, like insertCodeFence", () => {
+    expect(toggle("My approach:|")).toBe("My approach:\n```\n[]\n```\n");
+  });
+
+  it("leaves a closed block onto a new prose line after the closing fence", () => {
+    expect(toggle("Intro:\n```\nconst a = 1;|\n```")).toBe(
+      "Intro:\n```\nconst a = 1;\n```\n[]",
+    );
+  });
+
+  it("reuses an empty line right after the block", () => {
+    expect(toggle("```\nco|de\n```\n")).toBe("```\ncode\n```\n[]");
+    expect(toggle("```\nco|de\n```\n\nmore")).toBe("```\ncode\n```\n[]\nmore");
+  });
+
+  it("adds a line when prose follows the block directly", () => {
+    expect(toggle("```\nco|de\n```\nafter")).toBe("```\ncode\n```\n[]\nafter");
+  });
+
+  it("leaves from the fence lines too", () => {
+    expect(toggle("```ts|\ncode\n```\n")).toBe("```ts\ncode\n```\n[]");
+    expect(toggle("```\ncode\n```|")).toBe("```\ncode\n```\n[]");
+  });
+
+  it("closes an unclosed block and puts the caret after it", () => {
+    expect(toggle("Look:\n```\nx = 1|")).toBe("Look:\n```\nx = 1\n```\n[]");
+    expect(toggle("```\nx = 1\n|")).toBe("```\nx = 1\n```\n[]");
+    expect(toggle("````\na\n```\n|")).toBe("````\na\n```\n````\n[]");
+  });
+
+  it("removes an empty block (an accidental tap)", () => {
+    expect(toggle("```\n|\n```\n")).toBe("[]");
+    expect(toggle("My approach:\n```\n  |\n```\nafter")).toBe(
+      "My approach:\n[]after",
+    );
+    expect(toggle("```|")).toBe("[]");
+  });
+
+  it("never nests fences, however often it is tapped", () => {
+    let value = "";
+    let position = 0;
+    for (let tap = 0; tap < 7; tap += 1) {
+      const edit = toggleCodeFence(value, position, position);
+      value = applyTextEdit(value, edit);
+      position = edit.selectionStart;
+      const fences = value.split("\n").filter((line) => line.startsWith("```"));
+      expect(fences.length).toBeLessThanOrEqual(2);
+    }
+    expect(value).toBe("```\n\n```\n");
+  });
+
+  it("enters, types, leaves and keeps typing prose", () => {
+    let value = "Answer: ";
+    let edit = toggleCodeFence(value, value.length, value.length);
+    value = applyTextEdit(value, edit);
+    const code = "return 1;";
+    value =
+      value.slice(0, edit.selectionStart) + code + value.slice(edit.selectionStart);
+    const inside = edit.selectionStart + code.length;
+    expect(isInsideCodeFence(value, inside)).toBe(true);
+
+    edit = toggleCodeFence(value, inside, inside);
+    value = applyTextEdit(value, edit);
+    expect(isInsideCodeFence(value, edit.selectionStart)).toBe(false);
+    expect(isInCodeBlock(value, edit.selectionStart)).toBe(false);
+    value = value.slice(0, edit.selectionStart) + "Done.";
+    expect(value).toBe("Answer: \n```\nreturn 1;\n```\nDone.");
   });
 });
