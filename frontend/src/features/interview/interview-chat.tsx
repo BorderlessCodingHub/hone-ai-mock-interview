@@ -40,6 +40,7 @@ import { getComposerStatusCopy } from "./composer-status-copy";
 import { useOnlineStatus } from "./use-online-status";
 import { usePersistedDraft } from "./use-persisted-draft";
 import { InterviewCompletionBanner } from "./interview-completion-banner";
+import { InterviewConnectionLost } from "./interview-connection-lost";
 import { InterviewCurrentQuestion } from "./interview-current-question";
 import {
   InterviewMessageList,
@@ -61,7 +62,12 @@ import {
   shouldRetrySameTurn,
   TURN_IN_PROGRESS_MESSAGE,
 } from "./lib/turn-errors";
-import { gateForConnection } from "./lib/connection-status";
+import {
+  createStallWatchdog,
+  gateForConnection,
+  replyWaitAttempts,
+} from "./lib/connection-status";
+
 import { resolveStoredDraft } from "./lib/draft-storage";
 import { createTurnGate, createTurnId } from "./lib/turn-gate";
 import { getUnansweredTurn } from "./lib/turn-recovery";
@@ -70,6 +76,17 @@ import {
   getInterviewWelcomeText,
 } from "./interview-ready-message";
 import { InterviewReviewPanel } from "./interview-review-panel";
+
+/** How long the "was my answer saved?" check may take after a drop. */
+const TURN_CHECK_TIMEOUT_MS = 10_000;
+
+type LostTurn = {
+
+  turn: InterviewTurnInput;
+  turnId: string;
+  /** The answer, when the server may not have it (it is not in the chat). */
+  pending: SessionMessage | null;
+};
 
 export function InterviewChat({ sessionId }: { sessionId: string }) {
   const { getAccessToken, fetchWithAuth } = useAuth();
@@ -103,6 +120,9 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
   const actionCopy = getInterviewActionsCopy(locale);
   const [viewMode, setViewMode] = useState<"chat" | "review">("chat");
   const [isRetrying, setIsRetrying] = useState(false);
+  // A turn whose reply could not be recovered automatically: the chat shows
+  // "Connection lost" with Resume (the same turn id) instead of "typing…".
+  const [lostTurn, setLostTurn] = useState<LostTurn | null>(null);
   const statusCopy = getComposerStatusCopy(locale);
   const persistedDraft = usePersistedDraft({
     scope: "interview",
@@ -154,6 +174,21 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
 
   if (pendingHuman && !displayMessages.some((m) => m.id === pendingHuman.id)) {
     displayMessages.push(pendingHuman);
+  }
+
+  // The lost turn's state on the server: once its reply is there (a
+  // refetch, another tab), the note goes away.
+  const lostTurnOnServer = lostTurn
+    ? getStoredTurn(serverMessages, lostTurn.turnId)
+    : null;
+  const showConnectionLost =
+    lostTurn !== null && !isStreaming && !lostTurnOnServer?.replySaved;
+  if (
+    showConnectionLost &&
+    lostTurn.pending &&
+    !lostTurnOnServer?.humanSaved
+  ) {
+    displayMessages.push(lostTurn.pending);
   }
 
   if (isStreaming) {
@@ -315,10 +350,22 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
   /** Whether the server kept this turn (after a drop, before giving text back). */
   const isTurnSaved = useCallback(
     async (turnId: string): Promise<boolean | undefined> => {
+      // A dead connection may never answer: give up after a while.
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const timeout = new Promise<undefined>((resolve) => {
+        timer = setTimeout(() => resolve(undefined), TURN_CHECK_TIMEOUT_MS);
+      });
       try {
-        return getStoredTurn(await fetchLatestMessages(), turnId).humanSaved;
+        return await Promise.race([
+          fetchLatestMessages().then(
+            (messages) => getStoredTurn(messages, turnId).humanSaved,
+          ),
+          timeout,
+        ]);
       } catch {
         return undefined;
+      } finally {
+        clearTimeout(timer);
       }
     },
     [fetchLatestMessages],
@@ -330,8 +377,11 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
    * up after a while; the chat is refetched either way.
    */
   const waitForReply = useCallback(
-    async (turnId: string | null): Promise<boolean> => {
-      for (let attempt = 0; attempt < REPLY_POLL_ATTEMPTS; attempt++) {
+    async (
+      turnId: string | null,
+      attempts: number = REPLY_POLL_ATTEMPTS,
+    ): Promise<boolean> => {
+      for (let attempt = 0; attempt < attempts; attempt++) {
         await new Promise((resolve) =>
           setTimeout(resolve, REPLY_POLL_INTERVAL_MS),
         );
@@ -401,6 +451,8 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
     // A turn is already on its way (double tap, Start racing the automatic
     // start): this one is a duplicate, drop it without giving text back.
     if (!gate.tryEnter()) return true;
+    // Any new turn (or the resumed one) replaces the "Connection lost" note.
+    setLostTurn(null);
 
     try {
       return await runTurn(
@@ -438,18 +490,37 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
     setIsStreaming(true);
 
     let retries = 0;
+    // No byte (token or heartbeat) for a while: the connection is gone
+    // even if the browser has not noticed. Stop waiting and offer Resume.
+    const watchdog = createStallWatchdog({
+      onStall: () => abortRef.current?.abort(),
+    });
+    // Shown with "Connection lost" when the answer may not be on the
+    // server yet (it is not in the chat then).
+    const pendingAnswer: SessionMessage | null = recovery
+      ? null
+      : {
+          id: `lost-${turnId}`,
+          role: "human",
+          content: turn.content ?? "",
+          createdAt: new Date().toISOString(),
+          kind: turn.action ?? "answer",
+          turnId,
+        };
 
     try {
       while (true) {
         setStreamingContent("");
         streamingContentRef.current = "";
         abortRef.current = new AbortController();
+        watchdog.start();
 
         try {
           await streamInterviewTurn(sessionId, turn, locale, token, {
             signal: abortRef.current.signal,
             // Same id on every attempt: a resend replays, never re-answers.
             turnId,
+            onActivity: watchdog.touch,
             onToken: (chunk) => {
               streamingContentRef.current += chunk;
               setStreamingContent((prev) => prev + chunk);
@@ -483,11 +554,15 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
           setPendingHuman(null);
           return true;
         } catch (err) {
-          const kind = classifyTurnError(err);
+          watchdog.stop();
+          // A stalled stream was aborted by the watchdog, not the user.
+          const kind = watchdog.stalled ? "interrupted" : classifyTurnError(err);
 
           if (kind === "aborted") return true;
 
-          if (shouldRetrySameTurn(kind, retries)) {
+          // After a long silence, a second wait would double it: go
+          // straight to Resume.
+          if (!watchdog.stalled && shouldRetrySameTurn(kind, retries)) {
             // The connection dropped: send the same turn again. The server
             // replays the reply if it finished, or says it is still on it.
             retries += 1;
@@ -499,7 +574,16 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
             // this one: keep the typing state and wait for its reply.
             const ownTurnRunning = retries > 0 || recovery;
             if (ownTurnRunning) {
-              if (await waitForReply(turnId)) persistedDraft.confirm(turnId);
+              // Not forever: after the stall timeout, offer Resume.
+              const landed = await waitForReply(
+                turnId,
+                replyWaitAttempts(REPLY_POLL_INTERVAL_MS),
+              );
+              if (landed) {
+                persistedDraft.confirm(turnId);
+              } else if (!unmountedRef.current) {
+                setLostTurn({ turn, turnId, pending: null });
+              }
               return !shouldRestoreDraft(kind, true);
             }
             // Another tab or tap is being answered: say so, give the
@@ -512,17 +596,33 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
             return !shouldRestoreDraft(kind, false);
           }
 
-          toast.error(getErrorMessage(err, "Stream failed"));
-
           if (kind === "interrupted") {
             const saved = await isTurnSaved(turnId);
-            return !shouldRestoreDraft(kind, saved);
+            if (shouldRestoreDraft(kind, saved)) {
+              // Never reached the server: the answer goes back to the
+              // composer, to send again.
+              toast.error(getErrorMessage(err, "Stream failed"));
+              return false;
+            }
+            // Saved, or unknown (no network to check): say so in the chat
+            // and let the candidate resume the same turn.
+            if (!unmountedRef.current) {
+              setLostTurn({
+                turn,
+                turnId,
+                pending: saved === true ? null : pendingAnswer,
+              });
+            }
+            return true;
           }
+
+          toast.error(getErrorMessage(err, "Stream failed"));
 
           return !shouldRestoreDraft(kind);
         }
       }
     } finally {
+      watchdog.stop();
       // Whatever happened, show what the server really has.
       resyncAfterTurn();
       setIsStreaming(false);
@@ -633,14 +733,41 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
     };
   });
 
+  /** Resume: the lost turn again, same turn id (replayed, never re-run). */
+  function resumeLostTurn() {
+    const lost = lostTurn;
+    if (!lost || !navigator.onLine) return;
+    const { humanSaved } = getStoredTurn(serverMessages, lost.turnId);
+    void sendTurn(lost.turn, {
+      turnId: lost.turnId,
+      // Already in the chat: do not show it twice.
+      recovery: humanSaved,
+    }).then((accepted) => {
+      // Refused before the server kept it: back into the composer.
+      const content = lost.turn.content;
+      if (!accepted && content) {
+        persistedDraft.release();
+        setDraft((prev) => (prev.trim() ? prev : content));
+      }
+    });
+  }
+  const resumeLostTurnRef = useRef(resumeLostTurn);
+  const lostTurnId = lostTurn?.turnId ?? null;
+  const unansweredTurnId = unansweredTurn?.message.turnId ?? null;
+  useEffect(() => {
+    resumeLostTurnRef.current = resumeLostTurn;
+  });
+
   useEffect(() => {
     if (!unansweredId) return;
     // Offline: the `online` event checks again.
     if (!navigator.onLine) return;
+    // Already shown as "Connection lost": Resume (or coming back) does it.
+    if (lostTurnId && unansweredTurnId === lostTurnId) return;
     if (recoveredForRef.current === unansweredId) return;
     recoveredForRef.current = unansweredId;
     recoverTurnRef.current();
-  }, [unansweredId, recoveryCheck]);
+  }, [unansweredId, unansweredTurnId, lostTurnId, recoveryCheck]);
 
   // Coming back to the tab or the network: refetch, and check again.
   useEffect(() => {
@@ -649,6 +776,8 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
       recoveredForRef.current = null;
       resyncAfterTurn();
       setRecoveryCheck((n) => n + 1);
+      // A lost reply is asked for again as soon as we are back.
+      resumeLostTurnRef.current();
     }
     document.addEventListener("visibilitychange", recheck);
     window.addEventListener("online", recheck);
@@ -834,6 +963,15 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
               isLoadingOlder={messagesQuery.isFetchingNextPage}
               onLoadOlder={() => void messagesQuery.fetchNextPage()}
               actionCopy={actionCopy}
+              footer={
+                showConnectionLost ? (
+                  <InterviewConnectionLost
+                    copy={statusCopy}
+                    onResume={resumeLostTurn}
+                    canResume={isOnline}
+                  />
+                ) : null
+              }
             />
           </div>
 

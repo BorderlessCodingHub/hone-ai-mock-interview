@@ -42,6 +42,8 @@ type InterviewMessageListProps = {
   onLoadOlder?: () => void;
   /** Text for the repeat / skip / end notes (the interview locale). */
   actionCopy?: InterviewActionsCopy;
+  /** Shown after the last message (e.g. a lost connection with Resume). */
+  footer?: React.ReactNode;
 };
 
 export function InterviewMessageList({
@@ -54,11 +56,13 @@ export function InterviewMessageList({
   isLoadingOlder = false,
   onLoadOlder,
   actionCopy = getInterviewActionsCopy("en"),
+  footer = null,
 }: InterviewMessageListProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
   const isLoadingOlderChangeRef = useRef(false);
   const prevScrollHeightRef = useRef<number | null>(null);
+  const hasFooter = footer !== null && footer !== false;
 
   function handleLoadOlder() {
     if (scrollRef.current) {
@@ -81,7 +85,7 @@ export function InterviewMessageList({
     }
 
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages]);
+  }, [messages, hasFooter]);
 
   return (
     <div
@@ -140,7 +144,10 @@ export function InterviewMessageList({
         );
       })}
 
+      {footer}
+
       <div ref={bottomRef} aria-hidden />
+
     </div>
   );
 }

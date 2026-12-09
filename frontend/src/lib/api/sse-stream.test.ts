@@ -126,4 +126,16 @@ describe("readSseStream", () => {
     expect(onError).toHaveBeenCalledWith("m", expect.objectContaining({ reviewSessionItemId: "i1" }));
     expect(onMeta).toHaveBeenCalledWith({ status: "pending_review" });
   });
+
+  it("reports activity for every chunk, heartbeats included", async () => {
+    const onActivity = vi.fn();
+
+    await readSseStream(sseResponse([": ping\n\n", token("a"), DONE]), {
+      onToken: vi.fn(),
+      onMeta: vi.fn(),
+      onActivity,
+    });
+
+    expect(onActivity).toHaveBeenCalledTimes(3);
+  });
 });

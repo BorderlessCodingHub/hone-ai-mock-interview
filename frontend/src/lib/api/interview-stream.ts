@@ -16,6 +16,8 @@ export type StreamTurnCallbacks = {
   signal?: AbortSignal;
   /** Id of this logical turn; reuse it when sending the same turn again. */
   turnId?: string;
+  /** Any bytes from the server, heartbeats included (stall detection). */
+  onActivity?: () => void;
 };
 
 export async function streamInterviewTurn(
@@ -54,6 +56,7 @@ export async function streamInterviewTurn(
   await readSseStream(res, {
     onToken: callbacks.onToken,
     onMeta: (data) => callbacks.onMeta(data as StreamMeta),
+    onActivity: callbacks.onActivity,
     signal: callbacks.signal,
   });
 }

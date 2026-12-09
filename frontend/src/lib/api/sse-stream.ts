@@ -37,6 +37,11 @@ export type SseStreamCallbacks = {
   /** When false, error events are reported via onError but do not abort the stream. */
   isFatalError?: (data: Record<string, unknown>) => boolean;
   signal?: AbortSignal;
+  /**
+   * Called for every chunk read, heartbeats (": ping") included: the
+   * connection is alive even while no token arrives.
+   */
+  onActivity?: () => void;
 };
 
 /** Builds the StreamError for an SSE `error` event payload. */
@@ -87,6 +92,7 @@ export async function readSseStream(
 
     const { done, value } = chunk;
     if (done) break;
+    callbacks.onActivity?.();
     buffer += decoder.decode(value, { stream: true });
 
     const blocks = buffer.split("\n\n");
