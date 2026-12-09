@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Response } from "express";
 
 import type {
@@ -1851,6 +1851,83 @@ describe("InterviewStreamService", () => {
         r.chunks.join("").includes('"turnCount":5,"maxTurns":5,"isFinished":true'),
       );
       expect(finishedMetas).toHaveLength(2);
+    });
+  });
+
+  describe("SSE heartbeat", () => {
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it("pings while the model is silent and stops when the turn ends", async () => {
+      vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+      vi.mocked(sessionRepository.findByIdAndUserId).mockResolvedValue(
+        baseSession,
+      );
+      vi.mocked(resumeRepository.findByIdAndUserId).mockResolvedValue({
+        id: "resume-1",
+        structuredSummary,
+      } as unknown as Awaited<ReturnType<ResumeRepository["findByIdAndUserId"]>>);
+      vi.mocked(messageRepository.createHuman).mockResolvedValue({} as never);
+      vi.mocked(messageRepository.createAi).mockResolvedValue({} as never);
+      let think: () => void = () => undefined;
+      let started = false;
+      vi.mocked(graph.streamMessages).mockImplementation(async function* () {
+        started = true;
+        // Reasoning: nothing to send for a while.
+        await new Promise<void>((r) => {
+          think = r;
+        });
+        yield { content: "Answer" };
+        return { content: "Answer" };
+      });
+
+      const res = createMockResponse();
+      const turn = service.streamTurn(
+        1,
+        baseSession.id,
+        { content: "Hello", interviewLocale: "en" },
+        res,
+      );
+      await vi.waitFor(() => expect(started).toBe(true));
+
+      vi.advanceTimersByTime(45_000);
+      const pings = res.chunks.filter((c) => c === ": ping\n\n");
+      expect(pings).toHaveLength(3);
+
+      think();
+      await turn;
+      const written = res.chunks.length;
+      vi.advanceTimersByTime(60_000);
+
+      expect(res.chunks).toHaveLength(written);
+      expect(res.chunks.join("")).toContain("data: [DONE]");
+    });
+
+    it("stops pinging when the model stream fails", async () => {
+      vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+      vi.mocked(sessionRepository.findByIdAndUserId).mockResolvedValue(
+        baseSession,
+      );
+      vi.mocked(resumeRepository.findByIdAndUserId).mockResolvedValue({
+        id: "resume-1",
+        structuredSummary,
+      } as unknown as Awaited<ReturnType<ResumeRepository["findByIdAndUserId"]>>);
+      vi.mocked(messageRepository.createHuman).mockResolvedValue({} as never);
+      vi.mocked(graph.streamMessages).mockImplementation(async function* () {
+        yield { content: "x" };
+        throw new Error("model failed");
+      });
+
+      const res = createMockResponse();
+      await service.streamTurn(
+        1,
+        baseSession.id,
+        { content: "Hello", interviewLocale: "en" },
+        res,
+      );
+
+      expect(vi.getTimerCount()).toBe(0);
     });
   });
 });

@@ -863,4 +863,39 @@ describe("ReviewSessionStreamService", () => {
       expect(turnLock.released).toEqual([lockKey]);
     });
   });
+
+  it("pings while the question is being generated and stops afterwards", async () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    vi.mocked(reviewSessionRepository.findByIdAndUserId).mockResolvedValue(
+      createSession(),
+    );
+    let think: () => void = () => undefined;
+    let started = false;
+    vi.mocked(questionGenerator.streamQuestion).mockImplementation(
+      async function* () {
+        started = true;
+        await new Promise<void>((r) => {
+          think = r;
+        });
+        yield { content: "Q?" };
+        return { content: "Q?" };
+      },
+    );
+
+    const res = createMockResponse();
+    const turn = service.streamTurn(
+      1,
+      "review-session-id",
+      { interviewLocale: "en" },
+      res,
+    );
+    await vi.waitFor(() => expect(started).toBe(true));
+    vi.advanceTimersByTime(15_000);
+    expect(res.chunks).toContain(": ping\n\n");
+
+    think();
+    await turn;
+    expect(vi.getTimerCount()).toBe(0);
+    vi.useRealTimers();
+  });
 });

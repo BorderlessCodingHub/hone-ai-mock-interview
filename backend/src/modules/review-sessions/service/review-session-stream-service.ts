@@ -24,7 +24,7 @@ import {
   type ITurnLock,
   type InterviewLocale,
 } from "@/shared";
-import { writeDone, writeEvent } from "@/shared/utils/sse";
+import { startHeartbeat, writeDone, writeEvent } from "@/shared/utils/sse";
 
 const SSE_HEADERS = {
   "Content-Type": "text/event-stream",
@@ -171,11 +171,14 @@ export class ReviewSessionStreamService {
 
     res.writeHead(200, SSE_HEADERS);
     res.flushHeaders();
+    // Keeps the stream alive while the model thinks or evaluates.
+    const stopHeartbeat = startHeartbeat(res);
 
     let aborted = false;
 
     const onClose = (): void => {
       aborted = true;
+      stopHeartbeat();
     };
 
     res.on("close", onClose);
@@ -279,6 +282,7 @@ export class ReviewSessionStreamService {
         closeWithError(err);
       }
     } finally {
+      stopHeartbeat();
       res.off("close", onClose);
     }
   }

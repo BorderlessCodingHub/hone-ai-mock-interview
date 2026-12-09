@@ -31,7 +31,12 @@ import {
   type ITurnLock,
   type InterviewLocale,
 } from "@/shared";
-import { type SseEvent, writeDone, writeEvent } from "@/shared/utils/sse";
+import {
+  type SseEvent,
+  startHeartbeat,
+  writeDone,
+  writeEvent,
+} from "@/shared/utils/sse";
 
 const SSE_HEADERS = {
   "Content-Type": "text/event-stream",
@@ -194,6 +199,7 @@ export class InterviewStreamService {
 
     res.writeHead(200, SSE_HEADERS);
     res.flushHeaders();
+    const stopHeartbeat = startHeartbeat(res);
 
     // A client that goes away (reload, lost signal) does not stop the turn:
     // the reply is still generated and saved, so it is there when the client
@@ -203,6 +209,7 @@ export class InterviewStreamService {
 
     const onClose = (): void => {
       aborted = true;
+      stopHeartbeat();
     };
 
     res.on("close", onClose);
@@ -349,6 +356,7 @@ export class InterviewStreamService {
     } catch (err) {
       closeWithError(err);
     } finally {
+      stopHeartbeat();
       res.off("close", onClose);
       await iterator.return?.(undefined);
     }
