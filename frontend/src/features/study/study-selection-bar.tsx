@@ -6,7 +6,10 @@ type StudySelectionBarProps = {
   onStart: () => void;
   isStarting?: boolean;
   quotaExhausted?: boolean;
+  /** Session-quota notice: beside Start while there is room, above the row at the limit. */
   quotaHint?: ReactNode;
+  /** Id of the notice at the limit, read with the disabled Start button. */
+  quotaNoticeId?: string;
 };
 
 export function StudySelectionBar({
@@ -15,6 +18,7 @@ export function StudySelectionBar({
   isStarting = false,
   quotaExhausted = false,
   quotaHint,
+  quotaNoticeId,
 }: StudySelectionBarProps) {
   const isDisabled = selectedCount === 0 || isStarting || quotaExhausted;
   // On phones the bar shares the screen with the tab bar; until something is
@@ -29,14 +33,18 @@ export function StudySelectionBar({
     <div
       className={`sticky -bottom-4 z-10 -mx-4 border-t border-border-hairline bg-paper-white px-4 py-2 pb-[max(0.5rem,var(--app-safe-bottom))] sm:-bottom-6 sm:-mx-6 sm:px-6 md:-bottom-8 md:-mx-10 md:px-10 md:py-3 md:pb-[max(0.75rem,var(--app-safe-bottom))] ${hideOnPhone ? "max-md:hidden" : ""}`}
     >
+      {quotaExhausted && quotaHint && (
+        <div className="mx-auto mb-2 max-w-xl sm:mr-0">{quotaHint}</div>
+      )}
       <div className="flex items-end justify-between gap-4">
         <p className="text-sm text-text-base">{selectedCount} selected</p>
         <div className="flex flex-col items-end gap-1.5">
-          {quotaHint}
+          {!quotaExhausted && quotaHint}
           <button
             type="button"
             onClick={onStart}
             disabled={isDisabled}
+            aria-describedby={quotaExhausted ? quotaNoticeId : undefined}
             aria-busy={isStarting}
             className="flex min-w-[5.5rem] cursor-pointer items-center justify-center gap-1.5 rounded-full bg-jade-deep px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-ink-black disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jade focus-visible:ring-offset-2"
           >

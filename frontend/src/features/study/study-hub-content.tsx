@@ -10,7 +10,7 @@ import { AlertTriangle, BookOpen, Loader2 } from "lucide-react";
 import { useAuth } from "@/features/auth/session-provider";
 import { InterviewLocaleSelector } from "@/features/interview-locale/interview-locale-selector";
 import { useInterviewLocale } from "@/features/interview-locale/use-interview-locale";
-import { SessionQuotaHint } from "@/features/session-quota/session-quota-hint";
+import { SessionQuotaNotice } from "@/features/session-quota/session-quota-notice";
 import { StudyItemCard } from "@/features/study/study-item-card";
 import { StudyResumeBanner } from "@/features/study/study-resume-banner";
 import { StudySelectionBar } from "@/features/study/study-selection-bar";
@@ -27,6 +27,7 @@ import { ApiError } from "@/lib/api/client";
 import { reviewSessionsApi } from "@/lib/api/review-sessions";
 import { useDeleteReviewItem } from "@/lib/query/hooks/use-delete-review-item";
 import { useDeleteWeakAnswer } from "@/lib/query/hooks/use-delete-weak-answer";
+import { useOpenReviewSessions } from "@/lib/query/hooks/use-open-review-sessions";
 import { useReviewItems } from "@/lib/query/hooks/use-review-items";
 import { useSessionQuota } from "@/lib/query/hooks/use-session-quota";
 import { useUpdateReviewItemStatus } from "@/lib/query/hooks/use-update-review-item-status";
@@ -39,6 +40,8 @@ import { AppErrorState, getErrorMessage } from "@/components/app/app-error-state
 const ALL_TABS: StudyTab[] = ["active", "learned", "insufficient"];
 
 const MAX_SELECTION = 10;
+
+const STUDY_QUOTA_NOTICE_ID = "study-quota-notice";
 
 function removeFromSelection(
   setSelectedIds: Dispatch<SetStateAction<Set<string>>>,
@@ -81,6 +84,11 @@ export function StudyHubContent() {
   const quotaQuery = useSessionQuota();
   const quotaExhausted =
     quotaQuery.isSuccess && quotaQuery.data?.study.remaining === 0;
+  // A review still in progress can be finished without using a slot.
+  const openReviews = useOpenReviewSessions();
+  const reviewInProgress = openReviews.data?.sessions.find(
+    (session) => session.status === "in_progress",
+  );
 
   const visibleItemIds = useMemo(
     () => new Set(items.map((item) => item.id)),
@@ -293,12 +301,21 @@ export function StudyHubContent() {
             onStart={() => void handleStartSession()}
             isStarting={isStarting}
             quotaExhausted={quotaExhausted}
+            quotaNoticeId={STUDY_QUOTA_NOTICE_ID}
             quotaHint={
-              <SessionQuotaHint
+              <SessionQuotaNotice
+                id={STUDY_QUOTA_NOTICE_ID}
+                kind="study"
+                variant="bar"
                 bucket={quotaQuery.data?.study}
                 isError={quotaQuery.isError}
                 isLoading={quotaQuery.isLoading}
                 dataUpdatedAt={quotaQuery.dataUpdatedAt}
+                continueAction={
+                  reviewInProgress
+                    ? { href: `/review-session/${reviewInProgress.id}` }
+                    : null
+                }
               />
             }
           />
