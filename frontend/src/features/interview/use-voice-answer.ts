@@ -36,6 +36,8 @@ export type VoiceAnswer = {
   phase: VoiceAnswerPhase;
   copy: SttCopy;
   elapsedMs: number;
+  /** The microphone stream while recording, for the listening indicator. */
+  stream: MediaStream | null;
   transcript: string | null;
   error: VoiceAnswerError | null;
   /**
@@ -209,6 +211,7 @@ export function useVoiceAnswer({
     phase,
     copy,
     elapsedMs: recorder.elapsedMs,
+    stream: recorder.stream,
     transcript,
     error,
     isPending:

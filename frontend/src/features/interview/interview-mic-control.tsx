@@ -3,7 +3,9 @@
 import type { Ref } from "react";
 import { Check, Loader2, Mic, Square, X } from "lucide-react";
 
+import { InterviewListeningBars } from "@/features/interview/interview-listening-bars";
 import type { VoiceAnswer } from "@/features/interview/use-voice-answer";
+import { cn } from "@/lib/utils";
 
 type InterviewMicControlProps = {
   voice: VoiceAnswer;
@@ -55,12 +57,16 @@ export function InterviewMicControl({
         type="button"
         onClick={voice.stop}
         aria-label={copy.stop}
-        className={buttonClassName}
+        className={cn(buttonClassName, "relative border-jade/60 bg-jade-pale")}
       >
+        {/* Listening: a soft ring pulses around the control while the
+            bars follow the microphone level. */}
+        <span className="voice-listening-ring" aria-hidden="true" />
         <span className="relative flex h-3 w-3" aria-hidden="true">
-          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-jade opacity-75" />
+          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-jade opacity-75 motion-reduce:animate-none" />
           <span className="relative inline-flex h-3 w-3 rounded-full bg-jade-deep" />
         </span>
+        <InterviewListeningBars stream={voice.stream} />
         <span className="tabular-nums" aria-hidden="true">
           {formatElapsedTime(voice.elapsedMs)}
         </span>
