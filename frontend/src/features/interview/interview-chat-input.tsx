@@ -8,6 +8,7 @@ import {
 import { CodeXml, Maximize2, Minimize2 } from "lucide-react";
 
 import { InterviewMicControl } from "@/features/interview/interview-mic-control";
+import { InterviewVoiceReview } from "@/features/interview/interview-voice-review";
 import {
   applyTextEdit,
   enterSends,
@@ -19,6 +20,11 @@ import {
   outdentSelection,
   type TextEdit,
 } from "@/features/interview/lib/code-answer";
+import {
+  insertTranscript,
+  type DraftSelection,
+} from "@/features/interview/lib/insert-transcript";
+import { useVoiceAnswer } from "@/features/interview/use-voice-answer";
 import { cn } from "@/lib/utils";
 
 type InterviewChatInputProps = {
@@ -30,8 +36,12 @@ type InterviewChatInputProps = {
   isStreaming: boolean;
   isFinished: boolean;
   locale?: "en" | "pt";
+  /**
+   * With `locale`, enables voice answers: each transcript is reviewed in a
+   * panel above the composer and only reaches the draft when used.
+   */
   getAccessToken?: () => Promise<string | null>;
-  onTranscript?: (text: string) => void;
+  /** Blocks typing and starting a recording (e.g. while the AI replies). */
   sttBlocked?: boolean;
   /**
    * Full-height editing: the parent hides the transcript while this is true
@@ -75,7 +85,6 @@ export function InterviewChatInput({
   isFinished,
   locale,
   getAccessToken,
-  onTranscript,
   sttBlocked = false,
   isExpanded = false,
   onExpandedChange,
@@ -83,14 +92,40 @@ export function InterviewChatInput({
   const inputId = useId();
   const hintId = useId();
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const micButtonRef = useRef<HTMLButtonElement>(null);
   const pendingSelectionRef = useRef<[number, number] | null>(null);
+  // The caret / selection the candidate left in the draft, for inserting a
+  // transcript there. Only valid while the draft still holds `value`.
+  const lastSelectionRef = useRef<
+    (DraftSelection & { value: string }) | null
+  >(null);
   // Esc then Tab leaves the field: Tab indents inside code blocks, so
   // keyboard users need a way out.
   const tabReleasedRef = useRef(false);
-  const [isSttBusy, setIsSttBusy] = useState(false);
   const [isCaretInCode, setIsCaretInCode] = useState(false);
-  const hasSpeechToText = Boolean(locale && getAccessToken && onTranscript);
-  const isInputDisabled = !canSend || isSttBusy || sttBlocked;
+  const hasSpeechToText = Boolean(locale && getAccessToken);
+  const voice = useVoiceAnswer({ locale: locale ?? "en", getAccessToken });
+  // Typing stays open while recording or reviewing a transcript.
+  const isInputDisabled = !canSend || sttBlocked;
+  // A transcript (or audio) still waiting for a decision holds Send, so it is
+  // never sent or dropped without the candidate choosing.
+  const sendBlockedHint = !voice.isPending
+    ? null
+    : voice.phase === "review"
+      ? voice.copy.sendAfterReview
+      : voice.phase === "error"
+        ? voice.copy.sendAfterError
+        : voice.copy.sendAfterRecording;
+  const voiceStatus =
+    voice.phase === "recording"
+      ? voice.copy.recording
+      : voice.phase === "recorded"
+        ? voice.copy.recorded
+        : voice.phase === "transcribing"
+          ? voice.copy.transcribing
+          : voice.phase === "review"
+            ? voice.copy.reviewReady
+            : "";
   const isCoarsePointer = useIsCoarsePointer();
   const isEnterSend = !isCoarsePointer && enterSends(draft);
   const canExpand = Boolean(onExpandedChange) && !isFinished;
@@ -128,7 +163,8 @@ export function InterviewChatInput({
 
   function submit() {
     const content = formatAnswer(draft);
-    if (isInputDisabled || !content) return;
+    if (isInputDisabled || voice.isPending || !content) return;
+    lastSelectionRef.current = null;
     onSubmit(content);
     // Back to the transcript to read the interviewer's reply.
     if (isExpanded) onExpandedChange?.(false);
@@ -136,6 +172,49 @@ export function InterviewChatInput({
 
   function syncCaret(el: HTMLTextAreaElement) {
     setIsCaretInCode(isInsideCodeFence(el.value, el.selectionStart));
+    lastSelectionRef.current = {
+      value: el.value,
+      start: el.selectionStart,
+      end: el.selectionEnd,
+    };
+  }
+
+  /**
+   * Adds an accepted transcript at the caret the candidate left in the draft
+   * (or at the end), outside any code block. On desktop it goes through the
+   * focused field so Ctrl+Z undoes it; on touch screens the field is not
+   * focused, so the keyboard does not pop up over the chat.
+   */
+  function insertAcceptedTranscript(text: string) {
+    const el = textareaRef.current;
+    const remembered = lastSelectionRef.current;
+    const selection = remembered?.value === draft ? remembered : null;
+    const edit = insertTranscript(draft, text, selection);
+
+    if (el && !isCoarsePointer && !el.disabled) {
+      el.focus();
+      applyEdit(el, edit);
+      return;
+    }
+    const next = applyTextEdit(draft, edit);
+    lastSelectionRef.current = {
+      value: next,
+      start: edit.selectionStart,
+      end: edit.selectionEnd,
+    };
+    onDraftChange(next);
+  }
+
+  /** After the review panel closes, keep keyboard focus in the composer. */
+  function focusAfterReview() {
+    requestAnimationFrame(() => {
+      if (document.activeElement === textareaRef.current) return;
+      if (isCoarsePointer || textareaRef.current?.disabled) {
+        micButtonRef.current?.focus();
+      } else {
+        textareaRef.current?.focus();
+      }
+    });
   }
 
   /**
@@ -239,6 +318,21 @@ export function InterviewChatInput({
         isExpanded && "flex min-h-0 flex-1 flex-col",
       )}
     >
+      {hasSpeechToText && (
+        <>
+          <InterviewVoiceReview
+            voice={voice}
+            onUse={insertAcceptedTranscript}
+            onClose={focusAfterReview}
+            canRecord={canSend && !isStreaming && !sttBlocked}
+          />
+          {/* Recording, transcribing and "ready to review" are announced
+              here; errors announce themselves (role="alert"). */}
+          <p className="sr-only" role="status" data-testid="voice-status">
+            {voiceStatus}
+          </p>
+        </>
+      )}
       <div className="flex items-center gap-2">
         <p
           className="min-w-0 flex-1 truncate text-xs text-text-base"
@@ -248,6 +342,10 @@ export function InterviewChatInput({
         >
           {isStreaming ? (
             "AI is responding…"
+          ) : sendBlockedHint ? (
+            <span aria-hidden className="font-medium text-jade-deep">
+              {sendBlockedHint}
+            </span>
           ) : isEnterSend ? (
             <span aria-hidden className="pointer-coarse:hidden">
               Enter to send · Shift+Enter for a new line
@@ -310,6 +408,7 @@ export function InterviewChatInput({
         {isCaretInCode &&
           " Inside a code block, Tab indents and Shift+Tab outdents. To leave the field with the keyboard, press Escape, then Tab."}
         {isExpanded && " The editor is expanded; press Escape to collapse it."}
+        {sendBlockedHint && ` ${sendBlockedHint}.`}
       </p>
 
       <form
@@ -347,12 +446,10 @@ export function InterviewChatInput({
                 "max-h-[calc(var(--app-height,100dvh)*0.4)]",
           )}
         />
-        {hasSpeechToText && locale && getAccessToken && onTranscript && (
+        {hasSpeechToText && (
           <InterviewMicControl
-            locale={locale}
-            getAccessToken={getAccessToken}
-            onTranscript={onTranscript}
-            onBusyChange={setIsSttBusy}
+            ref={micButtonRef}
+            voice={voice}
             isStartDisabled={!canSend || isStreaming || sttBlocked}
           />
         )}
@@ -362,7 +459,8 @@ export function InterviewChatInput({
           // brings the phone tab bar back and shifts the composer mid-tap, so
           // the tap could land outside the button.
           onMouseDown={(event) => event.preventDefault()}
-          disabled={isInputDisabled || !draft.trim()}
+          disabled={isInputDisabled || voice.isPending || !draft.trim()}
+          title={sendBlockedHint ?? undefined}
           className="flex min-h-11 min-w-18 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-jade-deep px-4 py-2.5 sm:min-w-22 text-sm font-semibold text-white transition-colors hover:bg-ink-black disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jade focus-visible:ring-offset-2"
         >
           Send
