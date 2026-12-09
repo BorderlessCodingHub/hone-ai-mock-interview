@@ -39,6 +39,7 @@ import type {
 import { getComposerStatusCopy } from "@/features/interview/composer-status-copy";
 import { classifyTurnError } from "@/features/interview/lib/turn-errors";
 import { createTurnGate, createTurnId } from "@/features/interview/lib/turn-gate";
+import { useOnlineStatus } from "@/features/interview/use-online-status";
 import { usePersistedDraft } from "@/features/interview/use-persisted-draft";
 
 import { isLastReviewAnswer } from "./lib/is-last-review-answer";
@@ -174,6 +175,7 @@ function ReviewSessionChatContent({ sessionId }: ReviewSessionChatProps) {
     (answer: string | undefined) => Promise<ReviewTurnOutcome>
   >(async () => "done");
   const statusCopy = getComposerStatusCopy(locale);
+  const isOnline = useOnlineStatus();
   const persistedDraft = usePersistedDraft({
     scope: "review",
     sessionId,
@@ -493,6 +495,8 @@ function ReviewSessionChatContent({ sessionId }: ReviewSessionChatProps) {
     if (session?.status !== "in_progress") return;
     if (messages.length > 0) return;
     if (isStreaming || isEvaluating || isRedirecting) return;
+    // Offline: start once the connection is back.
+    if (!isOnline) return;
     if (autoStartedForSessionRef.current === sessionId) return;
 
     autoStartedForSessionRef.current = sessionId;
@@ -505,15 +509,18 @@ function ReviewSessionChatContent({ sessionId }: ReviewSessionChatProps) {
     isEvaluating,
     isRedirecting,
     sessionId,
+    isOnline,
   ]);
 
   function handleStart() {
+    if (!isOnline) return;
     void sendTurn(undefined);
   }
 
   function handleSubmit(content: string) {
-    // Another turn is on its way: keep the answer where it is.
-    if (turnGateRef.current.isBusy) return;
+    // Another turn is on its way, or no connection: keep the answer where
+    // it is (and saved on the device).
+    if (turnGateRef.current.isBusy || !isOnline) return;
     // Saved on the device until the server has it (see usePersistedDraft).
     const sendId = createTurnId();
     persistedDraft.markSending(content, sendId);
@@ -695,6 +702,14 @@ function ReviewSessionChatContent({ sessionId }: ReviewSessionChatProps) {
           sttBlocked={isStreaming || isEvaluating}
           isExpanded={isEditorExpanded}
           onExpandedChange={setIsEditorExpanded}
+          offline={
+            isOnline
+              ? null
+              : {
+                  banner: statusCopy.offlineBanner,
+                  hint: statusCopy.offlineHint,
+                }
+          }
           restoredDraft={
             persistedDraft.isRestored
               ? {

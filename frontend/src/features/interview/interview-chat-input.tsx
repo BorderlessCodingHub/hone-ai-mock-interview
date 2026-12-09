@@ -6,7 +6,13 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { ArrowUp, CodeXml, Maximize2, Minimize2 } from "lucide-react";
+import {
+  ArrowUp,
+  CodeXml,
+  Maximize2,
+  Minimize2,
+  WifiOff,
+} from "lucide-react";
 
 import { ComposerButton } from "@/features/interview/composer-button";
 import {
@@ -71,6 +77,11 @@ type InterviewChatInputProps = {
     discardLabel: string;
     onDiscard: () => void;
   } | null;
+  /**
+   * No connection: a slim banner above the composer and Send held with
+   * `hint` as the reason. Typing (and the draft) stay open.
+   */
+  offline?: { banner: string; hint: string } | null;
 };
 
 /** Touch screens: the same media query as the `pointer-coarse` hints. */
@@ -108,6 +119,7 @@ export function InterviewChatInput({
   onExpandedChange,
   renderToolbar,
   restoredDraft = null,
+  offline = null,
 }: InterviewChatInputProps) {
   const inputId = useId();
   const hintId = useId();
@@ -132,7 +144,9 @@ export function InterviewChatInput({
   const isInputDisabled = !canSend || sttBlocked;
   // A transcript (or audio) still waiting for a decision holds Send, so it is
   // never sent or dropped without the candidate choosing.
-  const sendBlockedHint = !voice.isPending
+  const sendBlockedHint = offline
+    ? offline.hint
+    : !voice.isPending
     ? null
     : voice.phase === "review"
       ? voice.copy.sendAfterReview
@@ -196,7 +210,7 @@ export function InterviewChatInput({
 
   function submit() {
     const content = formatAnswer(draft);
-    if (isInputDisabled || voice.isPending || !content) return;
+    if (isInputDisabled || offline || voice.isPending || !content) return;
     lastSelectionRef.current = null;
     onSubmit(content);
     // Back to the transcript to read the interviewer's reply.
@@ -375,6 +389,19 @@ export function InterviewChatInput({
           {voiceStatus}
         </p>
       )}
+      {/* Always mounted so the offline message is announced when it
+          appears; slim, so it never pushes the field under the keyboard. */}
+      <div role="status" className="shrink-0">
+        {offline && (
+          <p
+            className="mb-1.5 flex items-center gap-2 rounded-xl bg-(--status-neutral-surface) px-3 py-1.5 text-xs leading-5 text-(--status-neutral-foreground)"
+            data-testid="offline-banner"
+          >
+            <WifiOff className="size-3.5 shrink-0" aria-hidden />
+            {offline.banner}
+          </p>
+        )}
+      </div>
       {renderToolbar?.({ isVoicePending: hasSpeechToText && voice.isPending })}
       {restoredDraft && (
         <div
@@ -535,7 +562,12 @@ export function InterviewChatInput({
               // first brings the phone tab bar back and shifts the composer
               // mid-tap, so the tap could land outside the button.
               onMouseDown={(event) => event.preventDefault()}
-              disabled={isInputDisabled || voice.isPending || !draft.trim()}
+              disabled={
+                isInputDisabled ||
+                Boolean(offline) ||
+                voice.isPending ||
+                !draft.trim()
+              }
               aria-label="Send"
               title={sendBlockedHint ?? "Send"}
               className="disabled:opacity-100"

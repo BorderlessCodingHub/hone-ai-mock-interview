@@ -37,6 +37,7 @@ import { InterviewActionsBar } from "./interview-actions-bar";
 import { getInterviewActionsCopy } from "./interview-actions-copy";
 import { InterviewChatInput } from "./interview-chat-input";
 import { getComposerStatusCopy } from "./composer-status-copy";
+import { useOnlineStatus } from "./use-online-status";
 import { usePersistedDraft } from "./use-persisted-draft";
 import { InterviewCompletionBanner } from "./interview-completion-banner";
 import { InterviewCurrentQuestion } from "./interview-current-question";
@@ -60,6 +61,7 @@ import {
   shouldRetrySameTurn,
   TURN_IN_PROGRESS_MESSAGE,
 } from "./lib/turn-errors";
+import { gateForConnection } from "./lib/connection-status";
 import { resolveStoredDraft } from "./lib/draft-storage";
 import { createTurnGate, createTurnId } from "./lib/turn-gate";
 import { getUnansweredTurn } from "./lib/turn-recovery";
@@ -129,6 +131,8 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
   const atTurnLimit = session != null && session.turnCount >= session.maxTurns;
   const isCompleted = isFinished || atTurnLimit;
   const canSend = !isCompleted && !isStreaming;
+  // Offline, typing stays open but Send / Repeat / Skip / End wait.
+  const isOnline = useOnlineStatus();
   const endedEarly = session?.endedEarly ?? false;
 
   const reviewGenerationStatus =
@@ -542,6 +546,8 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
     if (!messagesQuery.isSuccess) return;
     if (serverMessages.length > 0) return;
     if (isCompleted || isStreaming || pendingHuman) return;
+    // Offline: start once the connection is back.
+    if (!isOnline) return;
     if (autoStartedForSessionRef.current === sessionId) return;
 
     autoStartedForSessionRef.current = sessionId;
@@ -554,11 +560,13 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
     isCompleted,
     isStreaming,
     pendingHuman,
+    isOnline,
   ]);
 
   function handleSend(content: string) {
-    // Another turn is on its way: keep the answer where it is.
-    if (turnGateRef.current.isBusy) return;
+    // Another turn is on its way, or no connection: keep the answer where
+    // it is (and saved on the device).
+    if (turnGateRef.current.isBusy || !isOnline) return;
     const turnId = createTurnId();
     // Saved with its turn id until the server confirms it: a send that
     // never arrives (tab discarded, network gone) still has its text.
@@ -584,6 +592,7 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
 
   function runAction(action: InterviewAction) {
     setConfirmAction(null);
+    if (!isOnline) return;
     // A repeat keeps the draft (same question). Skip and End drop it: it
     // answers the question being left. It comes back if the server refuses.
     const savedDraft = draft;
@@ -626,6 +635,8 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
 
   useEffect(() => {
     if (!unansweredId) return;
+    // Offline: the `online` event checks again.
+    if (!navigator.onLine) return;
     if (recoveredForRef.current === unansweredId) return;
     recoveredForRef.current = unansweredId;
     recoverTurnRef.current();
@@ -682,6 +693,7 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
   }, [messagesData, getSendingTurnId, confirmDraft]);
 
   function handleStart() {
+    if (!isOnline) return;
     void sendMessage(getInterviewReadyMessage(locale));
   }
 
@@ -858,6 +870,14 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
                   }
                 : null
             }
+            offline={
+              !isOnline && !isCompleted
+                ? {
+                    banner: statusCopy.offlineBanner,
+                    hint: statusCopy.offlineHint,
+                  }
+                : null
+            }
             renderToolbar={({ isVoicePending }) => {
               const availability = getActionAvailability({
                 isCompleted,
@@ -869,10 +889,15 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
                   currentQuestion !== null || unansweredTurn !== null,
               });
               if (!availability.isVisible) return null;
+              const gate = gateForConnection({
+                isOnline,
+                canSend,
+                actionsEnabled: availability.isEnabled,
+              });
               return (
                 <InterviewActionsBar
                   copy={actionCopy}
-                  isEnabled={availability.isEnabled}
+                  isEnabled={gate.actionsEnabled}
                   workingAction={workingAction}
                   onAction={handleAction}
                 />

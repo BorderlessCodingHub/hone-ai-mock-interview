@@ -67,9 +67,12 @@ export function usePersistedDraft({
       if (document.visibilityState === "hidden") flush();
     };
     window.addEventListener("pagehide", flush);
+    // "Your draft is saved" shows when the connection drops: make it so.
+    window.addEventListener("offline", flush);
     document.addEventListener("visibilitychange", onVisibility);
     return () => {
       window.removeEventListener("pagehide", flush);
+      window.removeEventListener("offline", flush);
       document.removeEventListener("visibilitychange", onVisibility);
       flush();
     };
