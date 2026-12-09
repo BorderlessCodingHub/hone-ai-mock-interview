@@ -551,6 +551,7 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
               hasMoreOlder={messagesQuery.hasNextPage}
               isLoadingOlder={messagesQuery.isFetchingNextPage}
               onLoadOlder={() => void messagesQuery.fetchNextPage()}
+              actionCopy={actionCopy}
             />
           </div>
 

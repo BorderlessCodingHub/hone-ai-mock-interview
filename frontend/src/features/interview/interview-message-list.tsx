@@ -2,13 +2,22 @@
 
 import { useLayoutEffect, useRef } from "react";
 
-import type { SessionMessage } from "@/types/interview";
+import type {
+  InterviewMessageKind,
+  SessionMessage,
+} from "@/types/interview";
 
+import { InterviewActionChip } from "./interview-action-chip";
+import {
+  getInterviewActionsCopy,
+  type InterviewActionsCopy,
+} from "./interview-actions-copy";
 import { InterviewMessageBubble } from "./interview-message-bubble";
 import {
   getInterviewReadyMessage,
   getInterviewWelcomeText,
 } from "./interview-ready-message";
+import { getMessageAction } from "./lib/interview-actions";
 
 export type DisplayMessage =
   | SessionMessage
@@ -17,6 +26,7 @@ export type DisplayMessage =
       role: "human" | "ai";
       content: string;
       createdAt: string;
+      kind?: InterviewMessageKind;
       streaming?: boolean;
       typing?: boolean;
     };
@@ -30,6 +40,8 @@ type InterviewMessageListProps = {
   hasMoreOlder?: boolean;
   isLoadingOlder?: boolean;
   onLoadOlder?: () => void;
+  /** Text for the repeat / skip / end notes (the interview locale). */
+  actionCopy?: InterviewActionsCopy;
 };
 
 export function InterviewMessageList({
@@ -41,6 +53,7 @@ export function InterviewMessageList({
   hasMoreOlder = false,
   isLoadingOlder = false,
   onLoadOlder,
+  actionCopy = getInterviewActionsCopy("en"),
 }: InterviewMessageListProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -103,15 +116,29 @@ export function InterviewMessageList({
         </div>
       )}
 
-      {messages.map((msg) => (
-        <InterviewMessageBubble
-          key={msg.id}
-          role={msg.role}
-          content={msg.content}
-          isStreaming={"streaming" in msg && Boolean(msg.streaming)}
-          isTyping={"typing" in msg && Boolean(msg.typing)}
-        />
-      ))}
+      {messages.map((msg) => {
+        // Repeat / skip / end turns carry a marker, not an answer: show a
+        // system note instead of the candidate's bubble.
+        const action = getMessageAction(msg);
+        if (action) {
+          return (
+            <InterviewActionChip
+              key={msg.id}
+              action={action}
+              copy={actionCopy}
+            />
+          );
+        }
+        return (
+          <InterviewMessageBubble
+            key={msg.id}
+            role={msg.role}
+            content={msg.content}
+            isStreaming={"streaming" in msg && Boolean(msg.streaming)}
+            isTyping={"typing" in msg && Boolean(msg.typing)}
+          />
+        );
+      })}
 
       <div ref={bottomRef} aria-hidden />
     </div>
