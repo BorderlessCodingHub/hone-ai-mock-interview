@@ -26,6 +26,7 @@ import {
   TurnInProgressError,
   acquireTurnLockOrThrow,
   logStreamError,
+  toStreamErrorPayload,
   turnLockKeys,
   type ITurnLock,
   type InterviewLocale,
@@ -266,9 +267,8 @@ export class InterviewStreamService {
         return;
       }
 
-      const message =
-        err instanceof Error ? err.message : "Interview stream failed";
-      writeEvent(res, "error", { message });
+      // User-facing copy only; the raw error was logged above.
+      writeEvent(res, "error", toStreamErrorPayload(err));
       writeDone(res);
       res.end();
     };

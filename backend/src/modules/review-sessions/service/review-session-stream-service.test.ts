@@ -673,7 +673,9 @@ describe("ReviewSessionStreamService", () => {
     const output = res.chunks.join("");
     expect(output).toContain("event: error");
     expect(output).toContain('"reviewSessionItemId":"session-item-1"');
-    expect(output).toContain("OpenAI rate limit");
+    // Safe copy and a code; the raw provider text is only logged.
+    expect(output).not.toContain("OpenAI rate limit");
+    expect(output).toContain('"code":"stream_failed"');
     expect(output.indexOf('"status":"evaluating"')).toBeGreaterThanOrEqual(0);
     expect(output.indexOf('"status":"evaluating"')).toBeLessThan(
       output.indexOf('"status":"pending_review"'),

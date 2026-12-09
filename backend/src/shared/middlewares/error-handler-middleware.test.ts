@@ -30,6 +30,77 @@ describe("errorHandler", () => {
     vi.restoreAllMocks();
   });
 
+  it("answers 503 with user-facing copy when the database is unreachable", () => {
+    const res = createMockResponse();
+    const errorSpy = vi.spyOn(logger, "error").mockImplementation(() => {});
+    const err = Object.assign(
+      new Error("Timed out fetching a new connection from the connection pool"),
+      { name: "PrismaClientKnownRequestError", code: "P2024" },
+    );
+
+    errorHandler(err, { method: "POST", path: "/x" } as Request, res, vi.fn());
+
+    expect(res.status).toHaveBeenCalledWith(503);
+    expect(res.json).toHaveBeenCalledWith({
+      message: "Hone is temporarily unavailable. Please try again in a moment.",
+      code: "service_unavailable",
+    });
+    // The raw error is logged, not sent.
+    expect(errorSpy).toHaveBeenCalledWith(
+      "Timed out fetching a new connection from the connection pool",
+      expect.objectContaining({ statusCode: 503 }),
+    );
+  });
+
+  it("closes a started SSE stream with an error event instead of sending headers again", () => {
+    const chunks: string[] = [];
+    const res = {
+      headersSent: true,
+      writableEnded: false,
+      getHeader: vi.fn(() => "text/event-stream"),
+      write: vi.fn((chunk: string) => chunks.push(chunk)),
+      end: vi.fn(),
+      status: vi.fn(),
+      json: vi.fn(),
+      setHeader: vi.fn(),
+    } as unknown as Response;
+    vi.spyOn(logger, "error").mockImplementation(() => {});
+
+    errorHandler(
+      new Error("relation does not exist"),
+      { method: "POST", path: "/s" } as Request,
+      res,
+      vi.fn(),
+    );
+
+    expect(res.status).not.toHaveBeenCalled();
+    expect(res.setHeader).not.toHaveBeenCalled();
+    const output = chunks.join("");
+    expect(output).toContain("event: error");
+    expect(output).toContain('"code":"stream_failed"');
+    expect(output).not.toContain("relation does not exist");
+    expect(output).toContain("data: [DONE]");
+    expect(res.end).toHaveBeenCalled();
+  });
+
+  it("only ends a started non-SSE response", () => {
+    const res = {
+      headersSent: true,
+      writableEnded: false,
+      getHeader: vi.fn(() => "application/json"),
+      write: vi.fn(),
+      end: vi.fn(),
+      status: vi.fn(),
+    } as unknown as Response;
+    vi.spyOn(logger, "error").mockImplementation(() => {});
+
+    errorHandler(new Error("late"), {} as Request, res, vi.fn());
+
+    expect(res.write).not.toHaveBeenCalled();
+    expect(res.status).not.toHaveBeenCalled();
+    expect(res.end).toHaveBeenCalled();
+  });
+
   it("includes the error code when the HttpError has one", () => {
     const res = createMockResponse();
 

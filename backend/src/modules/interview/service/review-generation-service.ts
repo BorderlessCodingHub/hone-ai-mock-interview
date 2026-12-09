@@ -15,7 +15,9 @@ import type { StructuredSummary } from "@/modules/resumes/validations/resume-sch
 import {
   ConflictError,
   NotFoundError,
+  ServiceUnavailableError,
   TokenLimitExceededError,
+  logger,
 } from "@/shared";
 
 export type ReviewGenerationProcessResult =
@@ -191,7 +193,20 @@ export class ReviewGenerationService {
       );
     }
 
-    await this.reviewGenerationQueue.remove(sessionId);
+    try {
+      await this.reviewGenerationQueue.remove(sessionId);
+    } catch (err) {
+      // The queue (Redis) is unreachable: nothing was changed yet, so the
+      // user can simply try again.
+      logger.error("Could not clear the previous review generation job", {
+        sessionId,
+        message: err instanceof Error ? err.message : String(err),
+      });
+      throw new ServiceUnavailableError(
+        "We couldn't restart your review right now. Please try again in a moment.",
+        "service_unavailable",
+      );
+    }
     await this.enqueueForSession(sessionId);
 
     // Load the owner's rating too: the client replaces its cached session with

@@ -37,6 +37,11 @@ export const serverEnv = {
   OPENAI_MODEL_INTERVIEW: z.string().default("gpt-5"),
   OPENAI_MODEL_EXTRACTION: z.string().default("gpt-5-nano"),
   OPENAI_MODEL_REVIEW: z.string().default("gpt-5-nano"),
+  // Per-request limits for the interview / review models: how long one call
+  // may wait for OpenAI to answer, and how many times it is retried (the
+  // LangChain default is 6 retries with backoff, minutes in the worst case).
+  OPENAI_TIMEOUT_MS: z.coerce.number().int().min(1_000).default(120_000),
+  OPENAI_MAX_RETRIES: z.coerce.number().int().min(0).default(2),
 
   // AssemblyAI (speech-to-text)
   ASSEMBLYAI_API_KEY: z.string().min(1),

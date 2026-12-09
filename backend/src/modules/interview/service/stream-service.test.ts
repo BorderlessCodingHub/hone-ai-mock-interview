@@ -985,7 +985,17 @@ describe("InterviewStreamService", () => {
     const output = res.chunks.join("");
     expect(output).toContain("event: token");
     expect(output).toContain("event: error");
-    expect(output).toContain('"message":"OpenAI rate limit"');
+    // User-facing copy and a code, never the raw provider text.
+    expect(output).not.toContain("OpenAI rate limit");
+    const errorBlock = output
+      .split("\n\n")
+      .find((block) => block.startsWith("event: error"))!;
+    expect(JSON.parse(errorBlock.split("data: ")[1]!)).toEqual({
+      code: "stream_failed",
+      message:
+        "Something went wrong while generating the reply. Please try again.",
+      retryable: true,
+    });
     expect(output).toContain("data: [DONE]");
     expect(messageRepository.createAi).not.toHaveBeenCalled();
     expect(reviewGenerationQueue.add).not.toHaveBeenCalled();

@@ -60,8 +60,8 @@ export class GatewayTimeoutError extends HttpError {
 }
 
 export class ServiceUnavailableError extends HttpError {
-  constructor(message = "Service Unavailable") {
-    super(message, 503);
+  constructor(message = "Service Unavailable", code?: string) {
+    super(message, 503, code);
   }
 }
 

@@ -27,6 +27,9 @@ export {
 } from "./errors/http-errors";
 export { asyncHandler } from "./utils/async-handler";
 export { logStreamError } from "./utils/log-stream-error";
+export { toStreamErrorPayload } from "./utils/stream-error";
+export type { StreamErrorPayload } from "./utils/stream-error";
+export { isDatabaseUnavailableError } from "./errors/infrastructure-errors";
 export type { ITurnLock, TurnLockHandle } from "./turn-lock/turn-lock";
 export {
   acquireTurnLockOrThrow,

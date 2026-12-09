@@ -41,7 +41,7 @@ describe("create*Model", () => {
     chatOpenAIConstructorCalls.length = 0;
   });
 
-  it("createInterviewModel uses prompt cache retention and no generation overrides", () => {
+  it("createInterviewModel uses prompt cache retention, bounded requests and no generation overrides", () => {
     createInterviewModel();
 
     expect(chatOpenAIConstructorCalls).toHaveLength(1);
@@ -49,10 +49,11 @@ describe("create*Model", () => {
 
     expect(args.model).toBe("gpt-5");
     expect(args.promptCacheRetention).toBe("24h");
+    expect(args.timeout).toBe(120_000);
+    expect(args.maxRetries).toBe(2);
     expect(args).not.toHaveProperty("reasoning");
     expect(args).not.toHaveProperty("reasoningEffort");
     expect(args).not.toHaveProperty("verbosity");
-    expect(args).not.toHaveProperty("maxRetries");
     expect(args).not.toHaveProperty("temperature");
     expect(args).not.toHaveProperty("topP");
   });
@@ -71,17 +72,18 @@ describe("create*Model", () => {
     expect(args).not.toHaveProperty("topP");
   });
 
-  it("createReviewModel uses provider defaults (no generation overrides)", () => {
+  it("createReviewModel bounds each request (no generation overrides)", () => {
     createReviewModel();
 
     expect(chatOpenAIConstructorCalls).toHaveLength(1);
     const args = chatOpenAIConstructorCalls[0]!;
 
     expect(args.model).toBe("gpt-5-nano");
+    expect(args.timeout).toBe(120_000);
+    expect(args.maxRetries).toBe(2);
     expect(args).not.toHaveProperty("reasoning");
     expect(args).not.toHaveProperty("reasoningEffort");
     expect(args).not.toHaveProperty("verbosity");
-    expect(args).not.toHaveProperty("maxRetries");
     expect(args).not.toHaveProperty("temperature");
     expect(args).not.toHaveProperty("topP");
   });

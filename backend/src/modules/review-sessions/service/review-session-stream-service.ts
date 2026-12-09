@@ -19,6 +19,7 @@ import {
   logStreamError,
   logger,
   NotFoundError,
+  toStreamErrorPayload,
   turnLockKeys,
   type ITurnLock,
   type InterviewLocale,
@@ -196,9 +197,8 @@ export class ReviewSessionStreamService {
         return;
       }
 
-      const message =
-        err instanceof Error ? err.message : "Review session stream failed";
-      writeEvent(res, "error", { message });
+      // User-facing copy only; the raw error was logged above.
+      writeEvent(res, "error", toStreamErrorPayload(err));
       writeDone(res);
       res.end();
     };
@@ -414,14 +414,9 @@ export class ReviewSessionStreamService {
 
       await this.reviewSessionRepository.saveSuggestions(item.id, null);
 
-      const message =
-        result.reason instanceof Error
-          ? result.reason.message
-          : "Evaluation failed";
-
       if (!isAborted()) {
         writeEvent(res, "error", {
-          message,
+          ...toStreamErrorPayload(result.reason),
           reviewSessionItemId: item.id,
         });
       }
@@ -456,7 +451,7 @@ export class ReviewSessionStreamService {
         sessionId,
         err: new Error("Review session not found after evaluation"),
       });
-      closeWithErrorOnResponse(res, "Review session not found after evaluation");
+      closeWithErrorOnResponse(res);
       return;
     }
 
@@ -488,11 +483,11 @@ function toSuggestion(evaluation: ReviewSessionEvaluationOutput) {
   };
 }
 
-function closeWithErrorOnResponse(res: Response, message: string): void {
+function closeWithErrorOnResponse(res: Response): void {
   if (res.writableEnded) {
     return;
   }
-  writeEvent(res, "error", { message });
+  writeEvent(res, "error", toStreamErrorPayload(null));
   writeDone(res);
   res.end();
 }

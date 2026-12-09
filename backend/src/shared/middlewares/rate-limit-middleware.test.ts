@@ -3,6 +3,7 @@ import { MemoryStore, type Store } from "express-rate-limit";
 import request from "supertest";
 import { describe, expect, it, vi } from "vitest";
 
+import { logger } from "../logger";
 import { errorHandler } from "./error-handler-middleware";
 
 vi.mock("@/config/env", () => ({
@@ -77,7 +78,8 @@ describe("makeAiRateLimiter", () => {
     await request(app).get("/test?userId=2").expect(200);
   });
 
-  it("returns 500 via errorHandler when store.increment rejects", async () => {
+  it("lets the request through and logs when store.increment rejects", async () => {
+    const errorSpy = vi.spyOn(logger, "error").mockImplementation(() => {});
     const failingStore: Store = {
       increment: () => Promise.reject(new Error("store down")),
       decrement: () => {},
@@ -95,9 +97,14 @@ describe("makeAiRateLimiter", () => {
     });
     app.use(errorHandler);
 
-    const response = await request(app).get("/test").expect(500);
+    const response = await request(app).get("/test").expect(200);
 
-    expect(response.body).toEqual({ message: "Internal Server Error" });
+    expect(response.body).toEqual({ ok: true });
+    expect(errorSpy).toHaveBeenCalledWith(
+      expect.stringContaining("error from store"),
+      { error: "store down" },
+    );
+    errorSpy.mockRestore();
   });
 
   it("returns 500 when req.userId is missing (no IP fallback)", async () => {

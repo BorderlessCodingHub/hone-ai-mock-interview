@@ -1,8 +1,18 @@
-import type { ErrorRequestHandler } from "express";
+import type { ErrorRequestHandler, Response } from "express";
 import multer from "multer";
 
-import { BadRequestError, HttpError } from "../errors/http-errors";
+import {
+  BadRequestError,
+  HttpError,
+  ServiceUnavailableError,
+} from "../errors/http-errors";
+import {
+  isDatabaseUnavailableError,
+  SERVICE_UNAVAILABLE_MESSAGE,
+} from "../errors/infrastructure-errors";
 import { logger } from "../logger";
+import { toStreamErrorPayload } from "../utils/stream-error";
+import { writeDone, writeEvent } from "../utils/sse";
 
 function isHttpErrorLike(err: unknown): err is HttpError {
   return (
@@ -36,10 +46,48 @@ function toHttpError(err: unknown): HttpError | null {
     return new BadRequestError(err.message);
   }
 
+  if (isDatabaseUnavailableError(err)) {
+    return new ServiceUnavailableError(
+      SERVICE_UNAVAILABLE_MESSAGE,
+      "service_unavailable",
+    );
+  }
+
   return null;
 }
 
+/**
+ * An error after the response started (an SSE stream already sent its 200)
+ * can no longer become a JSON error. Close the stream cleanly instead: an
+ * SSE error event the client understands, then [DONE]. Writing new headers
+ * here would throw ERR_HTTP_HEADERS_SENT and drop the socket.
+ */
+function endStartedResponse(err: unknown, res: Response): void {
+  if (res.writableEnded) return;
+
+  const contentType = String(res.getHeader?.("Content-Type") ?? "");
+  if (contentType.includes("text/event-stream")) {
+    writeEvent(res, "error", toStreamErrorPayload(err));
+    writeDone(res);
+  }
+  res.end();
+}
+
 export const errorHandler: ErrorRequestHandler = (err, req, res, _next) => {
+  if (res.headersSent) {
+    logger.error(
+      err instanceof Error ? err.message : "Error after response started",
+      {
+        method: req.method,
+        path: req.path,
+        headersSent: true,
+        stack: err instanceof Error ? err.stack : undefined,
+      },
+    );
+    endStartedResponse(err, res);
+    return;
+  }
+
   const httpError = toHttpError(err);
   const isHttpError = httpError !== null;
   const statusCode = isHttpError ? httpError.statusCode : 500;
@@ -51,6 +99,7 @@ export const errorHandler: ErrorRequestHandler = (err, req, res, _next) => {
   };
 
   if (statusCode >= 500) {
+    // The raw error (e.g. Prisma's), not the copy sent to the client.
     const logMessage =
       err instanceof Error ? err.message : "Internal Server Error";
     const stack = err instanceof Error ? err.stack : undefined;

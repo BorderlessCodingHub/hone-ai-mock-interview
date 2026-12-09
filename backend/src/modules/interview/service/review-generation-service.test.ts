@@ -7,7 +7,12 @@ import type { SessionRepository } from "@/modules/interview/repository/session-r
 import type { ReviewMergeService } from "@/modules/interview/service/review-merge-service";
 import type { ResumeRepository } from "@/modules/resumes/repository/resume-repository";
 import type { TokenUsageService } from "@/modules/token-usage/service/token-usage-service";
-import { ConflictError, NotFoundError, TokenLimitExceededError } from "@/shared";
+import {
+  ConflictError,
+  NotFoundError,
+  TokenLimitExceededError,
+  logger,
+} from "@/shared";
 
 import { ReviewGenerationService } from "./review-generation-service";
 
@@ -510,6 +515,25 @@ describe("ReviewGenerationService", () => {
         reviewGenerationError: null,
         feedback: { rating: "up", comment: null, updatedAt: ratedAt },
       });
+    });
+
+    it("answers 503 service_unavailable when the queue cannot be reached", async () => {
+      vi.mocked(sessionRepository.findByIdAndUserId).mockResolvedValue({
+        ...baseSession,
+        reviewGenerationStatus: "failed",
+      });
+      vi.mocked(reviewGenerationQueue.remove).mockRejectedValue(
+        new Error("Connection is closed."),
+      );
+      const logSpy = vi.spyOn(logger, "error").mockImplementation(() => {});
+
+      await expect(service.retry(1, baseSession.id)).rejects.toMatchObject({
+        statusCode: 503,
+        code: "service_unavailable",
+      });
+      expect(reviewGenerationQueue.add).not.toHaveBeenCalled();
+      expect(sessionRepository.markReviewGenerationPending).not.toHaveBeenCalled();
+      logSpy.mockRestore();
     });
 
     it("throws ConflictError when status is ready", async () => {

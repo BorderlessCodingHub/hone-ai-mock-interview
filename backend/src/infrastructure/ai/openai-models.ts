@@ -19,12 +19,25 @@ function createBaseOpenAIModel(model: string): ChatOpenAI {
   });
 }
 
+/**
+ * Bounds each OpenAI call so a hung request fails (and the user sees a
+ * clear error) instead of hanging the turn through LangChain's default
+ * 6 retries with backoff.
+ */
+function requestLimits(): { timeout: number; maxRetries: number } {
+  return {
+    timeout: env.OPENAI_TIMEOUT_MS,
+    maxRetries: env.OPENAI_MAX_RETRIES,
+  };
+}
+
 export function createInterviewModel(): ChatOpenAI {
   return new ChatOpenAI({
     model: env.OPENAI_MODEL_INTERVIEW,
     apiKey: env.OPENAI_API_KEY,
     // Extended retention for multi-turn sessions that may pause (pre-gpt-5.6 models).
     promptCacheRetention: "24h",
+    ...requestLimits(),
   });
 }
 
@@ -33,5 +46,9 @@ export function createExtractionModel(): ChatOpenAI {
 }
 
 export function createReviewModel(): ChatOpenAI {
-  return createBaseOpenAIModel(env.OPENAI_MODEL_REVIEW);
+  return new ChatOpenAI({
+    model: env.OPENAI_MODEL_REVIEW,
+    apiKey: env.OPENAI_API_KEY,
+    ...requestLimits(),
+  });
 }

@@ -1,6 +1,20 @@
 import { env } from "@/config/env";
 import type { Request, RequestHandler } from "express";
-import rateLimit, { type Store } from "express-rate-limit";
+import rateLimit, { type Logger, type Store } from "express-rate-limit";
+
+import { logger } from "../logger";
+
+function describe(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+/** Routes express-rate-limit's own logs (e.g. store failures) to our logger. */
+const rateLimitLogger: Logger = {
+  error: (error, message) =>
+    logger.error(message ?? "Rate limiter error", { error: describe(error) }),
+  warn: (error, message) =>
+    logger.warn(message ?? "Rate limiter warning", { error: describe(error) }),
+};
 
 export const authRateLimiter = rateLimit({
   windowMs: env.RATE_LIMIT_WINDOW_MS,
@@ -26,5 +40,9 @@ export function makeAiRateLimiter(store: Store): RequestHandler {
     legacyHeaders: false,
     keyGenerator: aiRateLimitKeyGenerator,
     store,
+    // A broken counter store (Redis down) must not turn every AI request
+    // into a 500: the request goes through unlimited and the error is logged.
+    passOnStoreError: true,
+    logger: rateLimitLogger,
   });
 }
