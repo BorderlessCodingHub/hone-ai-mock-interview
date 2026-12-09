@@ -1,3 +1,4 @@
+import { makeTurnLock } from "@/factories/shared/turn-lock-factory";
 import { makeTokenUsageService } from "@/factories/token-usage/token-usage-service-factory";
 import { createReviewSessionEvaluationNode } from "@/infrastructure/ai/langgraph/nodes/review-session-evaluation-node";
 import { createReviewSessionQuestionNode } from "@/infrastructure/ai/langgraph/nodes/review-session-question-node";
@@ -20,5 +21,6 @@ export function makeReviewSessionStreamService(): ReviewSessionStreamService {
     createReviewSessionQuestionNode(),
     evaluator,
     makeTokenUsageService(),
+    makeTurnLock(),
   );
 }

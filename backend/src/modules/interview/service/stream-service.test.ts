@@ -19,7 +19,9 @@ import {
   ConflictError,
   NotFoundError,
   TokenLimitExceededError,
+  TurnInProgressError,
 } from "@/shared";
+import { FakeTurnLock } from "@/test/helpers/fake-turn-lock";
 
 import type { SoftCoveragePromptLoader } from "./soft-coverage-prompt-loader";
 import { InterviewStreamService } from "./stream-service";
@@ -117,7 +119,10 @@ describe("InterviewStreamService", () => {
   let reviewRepository: ReviewRepository;
   let service: InterviewStreamService;
 
+  let turnLock: FakeTurnLock;
+
   beforeEach(() => {
+    turnLock = new FakeTurnLock();
     sessionRepository = {
       findByIdAndUserId: vi.fn(),
       incrementTurnCount: vi.fn(),
@@ -180,6 +185,7 @@ describe("InterviewStreamService", () => {
       softCoveragePromptLoader,
       tokenUsageService,
       reviewRepository,
+      turnLock,
     );
   });
 
@@ -1171,6 +1177,177 @@ describe("InterviewStreamService", () => {
       expect(res.writeHead).not.toHaveBeenCalled();
       expect(messageRepository.createHuman).not.toHaveBeenCalled();
       expect(sessionRepository.markFinished).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("per-session turn lock", () => {
+    const lockKey = `interview:turn:${baseSession.id}`;
+
+    function arrangeTurn(
+      makeStream: () => AsyncGenerator<
+        InterviewGraphStreamToken,
+        InterviewGraphStreamCompletion | undefined
+      >,
+    ) {
+      vi.mocked(sessionRepository.findByIdAndUserId).mockResolvedValue(
+        baseSession,
+      );
+      vi.mocked(resumeRepository.findByIdAndUserId).mockResolvedValue({
+        id: "resume-1",
+        structuredSummary,
+      } as unknown as Awaited<ReturnType<ResumeRepository["findByIdAndUserId"]>>);
+      vi.mocked(graph.streamMessages).mockImplementation(makeStream);
+      vi.mocked(sessionRepository.incrementTurnCount).mockResolvedValue({
+        ...baseSession,
+        turnCount: 1,
+      });
+      vi.mocked(messageRepository.createHuman).mockResolvedValue({} as never);
+      vi.mocked(messageRepository.createAi).mockResolvedValue({} as never);
+    }
+
+    it("acquires the lock and releases it after a successful turn", async () => {
+      arrangeTurn(async function* () {
+        yield { content: "Hi" };
+        return { content: "Hi" };
+      });
+
+      await service.streamTurn(
+        1,
+        baseSession.id,
+        { content: "Hello", interviewLocale: "en" },
+        createMockResponse(),
+      );
+
+      expect(turnLock.acquired).toEqual([lockKey]);
+      expect(turnLock.released).toEqual([lockKey]);
+      expect(turnLock.held.size).toBe(0);
+    });
+
+    it("releases the lock when the turn is rejected before SSE", async () => {
+      vi.mocked(sessionRepository.findByIdAndUserId).mockResolvedValue({
+        ...baseSession,
+        isFinished: true,
+      });
+
+      await expect(
+        service.streamTurn(
+          1,
+          baseSession.id,
+          { content: "Hello", interviewLocale: "en" },
+          createMockResponse(),
+        ),
+      ).rejects.toBeInstanceOf(ConflictError);
+
+      expect(turnLock.released).toEqual([lockKey]);
+      expect(turnLock.held.size).toBe(0);
+    });
+
+    it("releases the lock when the model stream fails", async () => {
+      arrangeTurn(async function* () {
+        yield { content: "Hi" };
+        throw new Error("boom");
+      });
+
+      const res = createMockResponse();
+      await service.streamTurn(
+        1,
+        baseSession.id,
+        { content: "Hello", interviewLocale: "en" },
+        res,
+      );
+
+      expect(res.chunks.join("")).toContain("event: error");
+      expect(turnLock.held.size).toBe(0);
+    });
+
+    it("releases the lock when the client disconnects", async () => {
+      let resume: () => void = () => undefined;
+      arrangeTurn(async function* () {
+        yield { content: "Partial" };
+        await new Promise<void>((r) => {
+          resume = r;
+        });
+        yield { content: "More" };
+        return { content: "Partial More" };
+      });
+
+      const res = createMockResponse();
+      const pending = service.streamTurn(
+        1,
+        baseSession.id,
+        { content: "Hello", interviewLocale: "en" },
+        res,
+      );
+      await vi.waitFor(() => {
+        expect(res.chunks.join("")).toContain("Partial");
+      });
+      res.emitClose();
+      resume();
+      await pending;
+
+      expect(turnLock.held.size).toBe(0);
+    });
+
+    it("refuses a concurrent turn with 409 turn_in_progress before SSE and without saving it", async () => {
+      let resume: () => void = () => undefined;
+      arrangeTurn(async function* () {
+        yield { content: "Hi" };
+        await new Promise<void>((r) => {
+          resume = r;
+        });
+        return { content: "Hi" };
+      });
+
+      const first = createMockResponse();
+      const firstTurn = service.streamTurn(
+        1,
+        baseSession.id,
+        { content: "Hello", interviewLocale: "en" },
+        first,
+      );
+      await vi.waitFor(() => {
+        expect(first.chunks.join("")).toContain("event: token");
+      });
+
+      const second = createMockResponse();
+      const rejection = await service
+        .streamTurn(
+          1,
+          baseSession.id,
+          { content: "Hello", interviewLocale: "en" },
+          second,
+        )
+        .catch((err: unknown) => err);
+
+      expect(rejection).toBeInstanceOf(TurnInProgressError);
+      expect(rejection).toMatchObject({
+        statusCode: 409,
+        code: "turn_in_progress",
+        message: "A reply is already in progress for this interview",
+      });
+      expect(second.writeHead).not.toHaveBeenCalled();
+      expect(messageRepository.createHuman).toHaveBeenCalledTimes(1);
+
+      resume();
+      await firstTurn;
+      expect(turnLock.held.size).toBe(0);
+    });
+
+    it("refuses repeat / skip / end while a turn is running", async () => {
+      await turnLock.acquire(lockKey);
+
+      for (const action of ["repeat", "skip", "end"] as const) {
+        await expect(
+          service.streamTurn(
+            1,
+            baseSession.id,
+            { action, interviewLocale: "en" },
+            createMockResponse(),
+          ),
+        ).rejects.toBeInstanceOf(TurnInProgressError);
+      }
+      expect(sessionRepository.findByIdAndUserId).not.toHaveBeenCalled();
+      expect(messageRepository.createHuman).not.toHaveBeenCalled();
     });
   });
 });

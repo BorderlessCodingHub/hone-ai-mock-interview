@@ -1,10 +1,15 @@
 export class HttpError extends Error {
   readonly statusCode: number;
+  /** Stable, machine-readable reason sent to the client next to `message`. */
+  readonly code?: string;
 
-  constructor(message: string, statusCode: number) {
+  constructor(message: string, statusCode: number, code?: string) {
     super(message);
     this.name = this.constructor.name;
     this.statusCode = statusCode;
+    if (code !== undefined) {
+      this.code = code;
+    }
   }
 }
 
@@ -27,8 +32,18 @@ export class NotFoundError extends HttpError {
 }
 
 export class ConflictError extends HttpError {
-  constructor(message = "Conflict") {
-    super(message, 409);
+  constructor(message = "Conflict", code?: string) {
+    super(message, 409, code);
+  }
+}
+
+/**
+ * Another turn of the same session is still being answered (double tap, a
+ * second tab, or a resend while the first reply is still streaming).
+ */
+export class TurnInProgressError extends ConflictError {
+  constructor(message = "A reply is already in progress for this interview") {
+    super(message, "turn_in_progress");
   }
 }
 

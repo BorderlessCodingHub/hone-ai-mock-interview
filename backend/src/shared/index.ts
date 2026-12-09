@@ -18,6 +18,7 @@ export {
   UnauthorizedError,
   NotFoundError,
   ConflictError,
+  TurnInProgressError,
   BadGatewayError,
   GatewayTimeoutError,
   ServiceUnavailableError,
@@ -26,6 +27,11 @@ export {
 } from "./errors/http-errors";
 export { asyncHandler } from "./utils/async-handler";
 export { logStreamError } from "./utils/log-stream-error";
+export type { ITurnLock, TurnLockHandle } from "./turn-lock/turn-lock";
+export {
+  acquireTurnLockOrThrow,
+  turnLockKeys,
+} from "./turn-lock/turn-lock";
 export { setupProcessErrorHandlers } from "./setup-process-error-handlers";
 export { logger } from "./logger";
 export { errorHandler } from "./middlewares/error-handler-middleware";

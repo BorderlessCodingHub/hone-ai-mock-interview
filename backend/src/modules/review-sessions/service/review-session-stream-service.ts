@@ -15,9 +15,12 @@ import type { ReviewSessionEvaluationOutput } from "@/modules/review-sessions/va
 import {
   BadRequestError,
   ConflictError,
+  acquireTurnLockOrThrow,
   logStreamError,
   logger,
   NotFoundError,
+  turnLockKeys,
+  type ITurnLock,
   type InterviewLocale,
 } from "@/shared";
 import { writeDone, writeEvent } from "@/shared/utils/sse";
@@ -61,18 +64,50 @@ function toReportItem(item: ReviewSessionItemRecord): ReviewSessionStreamReportI
   };
 }
 
+type ReviewSessionStreamBody = {
+  answer?: string;
+  interviewLocale: InterviewLocale;
+};
+
 export class ReviewSessionStreamService {
   constructor(
     private readonly reviewSessionRepository: ReviewSessionRepository,
     private readonly questionGenerator: IReviewSessionQuestionGenerator,
     private readonly evaluator: IReviewSessionEvaluator,
     private readonly tokenUsageService: TokenUsageService,
+    private readonly turnLock: ITurnLock,
   ) {}
 
+  /**
+   * One study turn over SSE. Like interview turns, the turns of a review
+   * session never overlap: a second request while one is running fails with
+   * 409 turn_in_progress before anything is saved.
+   */
   async streamTurn(
     userId: number,
     sessionId: string,
-    body: { answer?: string; interviewLocale: InterviewLocale },
+    body: ReviewSessionStreamBody,
+    res: Response,
+  ): Promise<void> {
+    // Taken before the session is read so the answer lands on the question
+    // the previous turn left pending.
+    const lock = await acquireTurnLockOrThrow(
+      this.turnLock,
+      turnLockKeys.reviewSession(sessionId),
+      "A reply is already in progress for this study session",
+    );
+
+    try {
+      await this.runTurn(userId, sessionId, body, res);
+    } finally {
+      await lock.release();
+    }
+  }
+
+  private async runTurn(
+    userId: number,
+    sessionId: string,
+    body: ReviewSessionStreamBody,
     res: Response,
   ): Promise<void> {
     const { answer, interviewLocale } = body;

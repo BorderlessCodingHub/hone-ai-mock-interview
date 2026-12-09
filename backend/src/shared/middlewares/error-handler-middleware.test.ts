@@ -7,6 +7,7 @@ import {
   NotFoundError,
   SessionQuotaExceededError,
   TokenLimitExceededError,
+  TurnInProgressError,
 } from "../errors/http-errors";
 import { logger } from "../logger";
 import { errorHandler } from "./error-handler-middleware";
@@ -27,6 +28,18 @@ function createMockResponse() {
 describe("errorHandler", () => {
   afterEach(() => {
     vi.restoreAllMocks();
+  });
+
+  it("includes the error code when the HttpError has one", () => {
+    const res = createMockResponse();
+
+    errorHandler(new TurnInProgressError(), {} as Request, res, vi.fn());
+
+    expect(res.status).toHaveBeenCalledWith(409);
+    expect(res.json).toHaveBeenCalledWith({
+      message: "A reply is already in progress for this interview",
+      code: "turn_in_progress",
+    });
   });
 
   it("maps HttpError to its status code and message", () => {

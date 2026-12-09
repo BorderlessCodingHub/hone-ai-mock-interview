@@ -59,15 +59,21 @@ export const errorHandler: ErrorRequestHandler = (err, req, res, _next) => {
     logger.warn(message, { ...requestMeta, statusCode });
   }
 
+  const code =
+    isHttpError && typeof httpError.code === "string"
+      ? httpError.code
+      : undefined;
+  const body = code !== undefined ? { message, code } : { message };
+
   const retryAfterSeconds = isHttpError
     ? getRetryAfterSeconds(httpError as { retryAfterSeconds?: unknown })
     : undefined;
 
   if (retryAfterSeconds !== undefined) {
     res.setHeader("Retry-After", String(retryAfterSeconds));
-    res.status(statusCode).json({ message, retryAfterSeconds });
+    res.status(statusCode).json({ ...body, retryAfterSeconds });
     return;
   }
 
-  res.status(statusCode).json({ message });
+  res.status(statusCode).json(body);
 };

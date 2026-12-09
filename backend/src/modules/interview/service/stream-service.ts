@@ -22,7 +22,10 @@ import {
   BadRequestError,
   ConflictError,
   NotFoundError,
+  acquireTurnLockOrThrow,
   logStreamError,
+  turnLockKeys,
+  type ITurnLock,
   type InterviewLocale,
 } from "@/shared";
 import { writeDone, writeEvent } from "@/shared/utils/sse";
@@ -32,6 +35,12 @@ const SSE_HEADERS = {
   "Cache-Control": "no-cache",
   Connection: "keep-alive",
 } as const;
+
+type StreamTurnBody = {
+  content?: string;
+  interviewLocale: InterviewLocale;
+  action?: CandidateAction;
+};
 
 export class InterviewStreamService {
   constructor(
@@ -45,24 +54,49 @@ export class InterviewStreamService {
     private readonly softCoveragePromptLoader: SoftCoveragePromptLoader,
     private readonly tokenUsageService: TokenUsageService,
     private readonly reviewRepository: ReviewRepository,
+    private readonly turnLock: ITurnLock,
   ) {}
 
+  /**
+   * Answers one candidate turn over SSE. Turns of a session never overlap:
+   * the per-session lock is taken before anything is persisted or streamed,
+   * and a second request while it is held fails with 409 turn_in_progress.
+   */
   async streamTurn(
     userId: number,
     sessionId: string,
-    body: {
-      content?: string;
-      interviewLocale: InterviewLocale;
-      action?: CandidateAction;
-    },
+    body: StreamTurnBody,
     res: Response,
   ): Promise<void> {
-    const { interviewLocale } = body;
     const action = body.action ?? "answer";
 
     if (action === "answer" && !body.content) {
       throw new BadRequestError("Message content is required");
     }
+
+    // Taken before the session is read, so every check below sees the state
+    // the previous turn left, never one it is still changing. Session ids
+    // are unguessable UUIDs; a lock on someone else's id is released at once.
+    const lock = await acquireTurnLockOrThrow(
+      this.turnLock,
+      turnLockKeys.interview(sessionId),
+    );
+
+    try {
+      await this.runTurn(userId, sessionId, body, res);
+    } finally {
+      await lock.release();
+    }
+  }
+
+  private async runTurn(
+    userId: number,
+    sessionId: string,
+    body: StreamTurnBody,
+    res: Response,
+  ): Promise<void> {
+    const { interviewLocale } = body;
+    const action = body.action ?? "answer";
 
     // Non-answer actions are stored and sent to the model as a canonical
     // marker (never as candidate-authored text); any `content` is ignored.

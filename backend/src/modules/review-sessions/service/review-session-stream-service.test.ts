@@ -14,6 +14,7 @@ import {
   ConflictError,
   NotFoundError,
 } from "@/shared";
+import { FakeTurnLock } from "@/test/helpers/fake-turn-lock";
 
 import { ReviewSessionStreamService } from "./review-session-stream-service";
 
@@ -133,7 +134,10 @@ describe("ReviewSessionStreamService", () => {
   let tokenUsageService: TokenUsageService;
   let service: ReviewSessionStreamService;
 
+  let turnLock: FakeTurnLock;
+
   beforeEach(() => {
+    turnLock = new FakeTurnLock();
     reviewSessionRepository = {
       findByIdAndUserId: vi.fn(),
       appendTurn: vi.fn(),
@@ -160,6 +164,7 @@ describe("ReviewSessionStreamService", () => {
       questionGenerator,
       evaluator,
       tokenUsageService,
+      turnLock,
     );
   });
 
@@ -812,5 +817,48 @@ describe("ReviewSessionStreamService", () => {
       "en",
     );
     expect(res.chunks.join("")).not.toContain('"status":"pending_review"');
+  });
+
+  describe("per-session turn lock", () => {
+    const lockKey = "review-session:turn:review-session-id";
+
+    it("refuses an answer with 409 turn_in_progress while a turn is running, without saving it", async () => {
+      await turnLock.acquire(lockKey);
+
+      const res = createMockResponse();
+      await expect(
+        service.streamTurn(
+          1,
+          "review-session-id",
+          { answer: "My answer", interviewLocale: "en" },
+          res,
+        ),
+      ).rejects.toMatchObject({ statusCode: 409, code: "turn_in_progress" });
+
+      expect(res.writeHead).not.toHaveBeenCalled();
+      expect(reviewSessionRepository.appendTurn).not.toHaveBeenCalled();
+    });
+
+    it("releases the lock after a turn, even a failed one", async () => {
+      vi.mocked(reviewSessionRepository.findByIdAndUserId).mockResolvedValue(
+        createSession(),
+      );
+      vi.mocked(questionGenerator.streamQuestion).mockImplementation(
+        async function* () {
+          yield { content: "Q" };
+          throw new Error("model failed");
+        },
+      );
+
+      await service.streamTurn(
+        1,
+        "review-session-id",
+        { interviewLocale: "en" },
+        createMockResponse(),
+      );
+
+      expect(turnLock.acquired).toEqual([lockKey]);
+      expect(turnLock.released).toEqual([lockKey]);
+    });
   });
 });

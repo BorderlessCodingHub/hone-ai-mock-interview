@@ -1,3 +1,4 @@
+import { makeTurnLock } from "@/factories/shared/turn-lock-factory";
 import { makeTokenUsageService } from "@/factories/token-usage/token-usage-service-factory";
 import { add as addCoverageExtractionJob } from "@/infrastructure/queue/coverage-extraction-queue";
 import * as reviewGenerationQueue from "@/infrastructure/queue/review-generation-queue";
@@ -27,5 +28,6 @@ export function makeInterviewStreamService(): InterviewStreamService {
     ),
     makeTokenUsageService(),
     new ReviewRepository(),
+    makeTurnLock(),
   );
 }
