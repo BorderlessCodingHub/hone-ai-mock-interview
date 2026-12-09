@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useQueryClient, type InfiniteData } from "@tanstack/react-query";
+import { Flag } from "lucide-react";
 import { toast } from "sonner";
 
 import { AppErrorState, getErrorMessage } from "@/components/app/app-error-state";
@@ -103,6 +104,7 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
   const atTurnLimit = session != null && session.turnCount >= session.maxTurns;
   const isCompleted = isFinished || atTurnLimit;
   const canSend = !isCompleted && !isStreaming;
+  const endedEarly = session?.endedEarly ?? false;
 
   const reviewGenerationStatus =
     sessionDetailQuery.data?.reviewGenerationStatus ??
@@ -471,12 +473,26 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
           <h2 className="instrument-serif shrink-0 text-2xl leading-tight text-ink-black max-sm:sr-only">
             Mock interview
           </h2>
-          {displayTurns && (
-            <p className="shrink-0 text-xs text-text-base">
-              Turn {displayTurns.turnCount} / {displayTurns.maxTurns}
-              {isCompleted && " · Finished"}
-            </p>
-          )}
+          {displayTurns &&
+            (isCompleted && endedEarly ? (
+              <p
+                className="inline-flex shrink-0 items-center gap-1.5 text-xs text-text-base"
+                data-testid="interview-ended-early-status"
+              >
+                <Flag className="size-3.5 text-text-soft" aria-hidden />
+                {/* The end action leaves the turn count as is, so the
+                    same "Turn X / Y" numbers read "X of Y questions". */}
+                {actionCopy.endedEarlyStatus(
+                  displayTurns.turnCount,
+                  displayTurns.maxTurns,
+                )}
+              </p>
+            ) : (
+              <p className="shrink-0 text-xs text-text-base">
+                Turn {displayTurns.turnCount} / {displayTurns.maxTurns}
+                {isCompleted && " · Finished"}
+              </p>
+            ))}
 
           {isCompleted && (
             <div
@@ -561,6 +577,7 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
                 sessionId={sessionId}
                 feedback={sessionFeedback}
                 onViewReview={() => openReview("banner")}
+                title={endedEarly ? actionCopy.endedBanner : undefined}
               />
             </div>
           )}
@@ -609,6 +626,8 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
             sessionId={sessionId}
             messages={serverMessages}
             reviewGenerationStatus={reviewGenerationStatus}
+            endedEarly={endedEarly}
+            actionCopy={actionCopy}
             onRetryReviewGeneration={handleRetryReviewGeneration}
             isRetrying={isRetrying}
           />

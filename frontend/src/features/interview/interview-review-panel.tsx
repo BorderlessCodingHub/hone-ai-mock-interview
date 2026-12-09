@@ -11,12 +11,21 @@ import { AppCard } from "@/components/app/app-card";
 import { AppErrorState } from "@/components/app/app-error-state";
 import { cn } from "@/lib/utils";
 
+import { EndedEarlyBadge, SkippedCountBadge } from "./ended-early-badge";
+import {
+  getInterviewActionsCopy,
+  type InterviewActionsCopy,
+} from "./interview-actions-copy";
 import { markdownClassName } from "./interview-message-bubble";
+import { countSkippedQuestions } from "./lib/interview-actions";
 
 type InterviewReviewPanelProps = {
   sessionId: string;
   messages: SessionMessage[];
   reviewGenerationStatus?: ReviewGenerationStatus;
+  /** The candidate ended the interview before its last question. */
+  endedEarly?: boolean;
+  actionCopy?: InterviewActionsCopy;
   onRetryReviewGeneration?: () => void | Promise<void>;
   isRetrying?: boolean;
 };
@@ -34,9 +43,12 @@ export function InterviewReviewPanel({
   sessionId,
   messages,
   reviewGenerationStatus,
+  endedEarly = false,
+  actionCopy = getInterviewActionsCopy("en"),
   onRetryReviewGeneration,
   isRetrying = false,
 }: InterviewReviewPanelProps) {
+  const skippedCount = countSkippedQuestions(messages);
   const { data, isLoading, error, refetch, isFetching } = useReviewItems();
   const sessionItems =
     data?.reviewItems.filter((item) => item.sessionId === sessionId) ?? [];
@@ -57,6 +69,16 @@ export function InterviewReviewPanel({
           <p className="text-xs text-text-base">
             Closing feedback and topics to study from this session.
           </p>
+          {(endedEarly || skippedCount > 0) && (
+            <div className="mt-2 flex flex-wrap items-center gap-1.5">
+              {endedEarly && <EndedEarlyBadge label={actionCopy.endedEarly} />}
+              {skippedCount > 0 && (
+                <SkippedCountBadge
+                  label={actionCopy.skippedCount(skippedCount)}
+                />
+              )}
+            </div>
+          )}
         </div>
         <Link
           href="/study"
