@@ -35,6 +35,11 @@ export type SessionSummary = {
    * so a response from a backend that predates the field still type-checks.
    */
   feedback?: SessionFeedbackSummary | null;
+  /**
+   * True when the candidate ended the interview before the last question.
+   * Optional: sessions from a backend that predates it read as `false`.
+   */
+  endedEarly?: boolean;
 };
 
 export type SessionFeedbackSummary = {
@@ -43,11 +48,23 @@ export type SessionFeedbackSummary = {
   updatedAt: string;
 };
 
+/**
+ * What a candidate turn was: an answer, or one of the interview actions.
+ * For `repeat` / `skip` / `end` the human message content is only a marker
+ * for the model, never shown as is.
+ */
+export type InterviewMessageKind = "answer" | "repeat" | "skip" | "end";
+
+/** The interview actions a candidate can take besides answering. */
+export type InterviewAction = Exclude<InterviewMessageKind, "answer">;
+
 export type SessionMessage = {
   id: string;
   role: "human" | "ai";
   content: string;
   createdAt: string;
+  /** Missing on messages from before the field existed: read as `answer`. */
+  kind?: InterviewMessageKind;
 };
 
 export type ListSessionsResponse = {
@@ -72,6 +89,8 @@ export type StreamMeta = {
   isFinished: boolean;
   /** Present on final turn only */
   reviewGenerationStatus?: "pending" | "failed";
+  /** True when this turn ended the interview early (the `end` action). */
+  endedEarly?: boolean;
 };
 
 export type FeedbackRating = "up" | "down";
