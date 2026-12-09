@@ -1,4 +1,9 @@
 import {
+  CANDIDATE_ACTION_MARKERS_RULE,
+  describeEndedEarly,
+  respondedQuestionCount,
+} from "@/modules/interview/constants/candidate-actions";
+import {
   buildJobDescriptionBlock,
   createInterviewChatPromptTemplate,
 } from "@/modules/interview/prompts/interviewer-system-prompt";
@@ -19,6 +24,8 @@ export const CLOSING_LEVEL_HEADER = "## Level";
 export const CLOSING_RESUME_HEADER = "## Candidate résumé (background only)";
 export const CLOSING_FORMAT_HEADER = "## Format";
 export const CLOSING_SECURITY_HEADER = "## Security";
+export const CLOSING_CANDIDATE_ACTIONS_HEADER = "## Skipped questions and actions";
+export const CLOSING_ENDED_EARLY_HEADER = "## Interview ended early";
 
 /** Portuguese CTA — prefer `getClosingFeedbackCopy(locale).cta`. */
 export const CLOSING_FEEDBACK_CTA = getClosingFeedbackCopy("pt").cta;
@@ -118,6 +125,23 @@ Do not count the following as strengths, even when true:
 These behaviors may be mentioned only when relevant to explaining why a technical area couldn't be assessed (e.g. "the candidate acknowledged not knowing X, so this area could not be evaluated") — never as a standalone strength bullet.`;
 }
 
+function buildCandidateActionsBlock(): string {
+  return `${CLOSING_CANDIDATE_ACTIONS_HEADER}
+${CANDIDATE_ACTION_MARKERS_RULE}
+Never quote these markers. Mention each skipped question neutrally as not answered, by its topic (e.g. "Skipped: <question topic>"), in the section about what to work on — not as an incorrect answer and not as a strength.`;
+}
+
+function buildEndedEarlyBlock(turnCount: number, maxTurns: number): string {
+  const nothingAnswered =
+    respondedQuestionCount(turnCount) === 0
+      ? "\nNo interview question was answered: keep the feedback to a few sentences saying there was not enough to evaluate, and skip the two bullet sections."
+      : "";
+
+  return `${CLOSING_ENDED_EARLY_HEADER}
+${describeEndedEarly(turnCount, maxTurns)}
+Start with one brief, neutral closing line acknowledging that the candidate chose to end the interview, then give feedback only on what was actually covered. Do not penalise the unasked questions.${nothingAnswered}`;
+}
+
 function buildLevelBlock(level: InterviewLevel): string {
   return `${CLOSING_LEVEL_HEADER}
 ${level} — ${CLOSING_LEVEL_INSTRUCTION[level]}`;
@@ -215,6 +239,10 @@ export type BuildClosingFeedbackPromptParams = {
   maxTurns: number;
   interviewLocale?: InterviewLocale;
   jobDescription?: string | null;
+  /** True when the candidate ended the interview before the planned last turn. */
+  endedEarly?: boolean;
+  /** Stored turn count when the session ends; required to describe an early end. */
+  turnCount?: number;
 };
 
 export function buildClosingFeedbackPrompt(
@@ -226,6 +254,7 @@ export function buildClosingFeedbackPrompt(
   const sections = [
     buildRoleBlock(params.level),
     buildEvaluateBlock(),
+    buildCandidateActionsBlock(),
     buildLevelBlock(params.level),
     buildResumeBlock(params.resumeSummary),
   ];
@@ -235,8 +264,21 @@ export function buildClosingFeedbackPrompt(
     sections.push(buildTargetRoleEvaluateBlock());
   }
 
+  // An early end sizes the feedback to the questions actually reached.
+  const endedEarlyTurnCount = params.endedEarly
+    ? (params.turnCount ?? params.maxTurns)
+    : undefined;
+  const budgetMaxTurns =
+    endedEarlyTurnCount !== undefined
+      ? respondedQuestionCount(endedEarlyTurnCount) + 1
+      : params.maxTurns;
+
+  if (endedEarlyTurnCount !== undefined) {
+    sections.push(buildEndedEarlyBlock(endedEarlyTurnCount, params.maxTurns));
+  }
+
   sections.push(
-    buildFormatBlock(copy, interviewLocale, params.maxTurns),
+    buildFormatBlock(copy, interviewLocale, budgetMaxTurns),
     buildSecurityBlock(hasJobDescription),
     buildInterviewLocalePromptBlock(interviewLocale),
   );

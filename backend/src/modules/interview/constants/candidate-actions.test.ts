@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  buildClosingFeedbackPrompt,
+  CLOSING_CANDIDATE_ACTIONS_HEADER,
+  CLOSING_ENDED_EARLY_HEADER,
+} from "@/modules/interview/prompts/closing-feedback-prompt";
+import {
   buildInterviewContextPrompt,
   buildInterviewerSystemPrompt,
   CANDIDATE_ACTIONS_SECTION_HEADER,
@@ -144,5 +149,50 @@ describe("interviewer prompt candidate actions", () => {
     expect(context).toContain("skip your last question");
     expect(context).toContain("no feedback");
     expect(context).toContain("ask your next question");
+  });
+});
+
+describe("closing feedback prompt candidate actions", () => {
+  const baseParams = {
+    level: "mid" as const,
+    resumeSummary,
+    maxTurns: 6,
+    interviewLocale: "en" as const,
+  };
+
+  it("always explains skipped questions as not answered", () => {
+    const prompt = buildClosingFeedbackPrompt(baseParams);
+
+    expect(prompt).toContain(CLOSING_CANDIDATE_ACTIONS_HEADER);
+    expect(prompt).toContain(CANDIDATE_ACTION_MARKERS.skip);
+    expect(prompt).toContain("Skipped: <question topic>");
+    expect(prompt).toContain("NOT ANSWERED");
+    expect(prompt).not.toContain(CLOSING_ENDED_EARLY_HEADER);
+  });
+
+  it("describes an early end with answered vs planned questions", () => {
+    const prompt = buildClosingFeedbackPrompt({
+      ...baseParams,
+      endedEarly: true,
+      turnCount: 3,
+    });
+
+    expect(prompt).toContain(CLOSING_ENDED_EARLY_HEADER);
+    expect(prompt).toContain(
+      "The candidate ended the interview after 2 of 5 planned questions",
+    );
+    expect(prompt).toContain("Do not penalise the unasked questions");
+    // Word budget follows the questions actually reached, not the plan.
+    expect(prompt).toContain("This session had 2 candidate turns.");
+  });
+
+  it("asks for a short note when the candidate ended before answering anything", () => {
+    const prompt = buildClosingFeedbackPrompt({
+      ...baseParams,
+      endedEarly: true,
+      turnCount: 1,
+    });
+
+    expect(prompt).toContain("No interview question was answered");
   });
 });
