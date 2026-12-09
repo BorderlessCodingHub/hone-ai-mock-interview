@@ -1,4 +1,5 @@
 import {
+  useEffect,
   useId,
   useLayoutEffect,
   useRef,
@@ -105,6 +106,8 @@ export function InterviewChatInput({
   const [isCaretInCode, setIsCaretInCode] = useState(false);
   const hasSpeechToText = Boolean(locale && getAccessToken);
   const voice = useVoiceAnswer({ locale: locale ?? "en", getAccessToken });
+  const isVoicePanelOpen =
+    hasSpeechToText && (voice.phase === "review" || voice.phase === "error");
   // Typing stays open while recording or reviewing a transcript.
   const isInputDisabled = !canSend || sttBlocked;
   // A transcript (or audio) still waiting for a decision holds Send, so it is
@@ -127,6 +130,16 @@ export function InterviewChatInput({
             ? voice.copy.reviewReady
             : "";
   const isCoarsePointer = useIsCoarsePointer();
+
+  // On touch screens the candidate speaks rather than types while
+  // recording: close the keyboard once the mic is on, which also leaves room
+  // for the transcript panel. (The tap itself keeps focus, see onMouseDown.)
+  useEffect(() => {
+    if (voice.phase !== "recording" || !isCoarsePointer) return;
+    if (document.activeElement === textareaRef.current) {
+      textareaRef.current?.blur();
+    }
+  }, [voice.phase, isCoarsePointer]);
   const isEnterSend = !isCoarsePointer && enterSends(draft);
   const canExpand = Boolean(onExpandedChange) && !isFinished;
   const placeholder = canSend
@@ -312,6 +325,20 @@ export function InterviewChatInput({
     // A finished interview's composer is permanently disabled; on phones it
     // only steals height from the transcript, so it is hidden there.
     <div
+      // Tapping a composer button (mic, stop, transcribe, the transcript
+      // panel's actions) while typing in the answer or the transcript edit
+      // box must not blur that field first: on phones that brings the tab
+      // bar back and moves the button mid-tap, so the tap is lost.
+      onMouseDown={(event) => {
+        const active = document.activeElement;
+        if (
+          active instanceof HTMLTextAreaElement &&
+          event.currentTarget.contains(active) &&
+          (event.target as Element).closest("button")
+        ) {
+          event.preventDefault();
+        }
+      }}
       className={cn(
         "mt-2 space-y-1.5 sm:mt-4",
         isFinished && "max-md:hidden",
@@ -442,8 +469,13 @@ export function InterviewChatInput({
             "min-h-11 min-w-0 flex-1 resize-none overflow-y-auto rounded-2xl border border-border-hairline bg-paper-white px-4 py-2.5 text-base text-ink-black [font-variant-ligatures:none] [tab-size:2] placeholder:text-text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jade focus-visible:ring-offset-2 disabled:opacity-50 md:text-sm",
             isExpanded
               ? "self-stretch"
-              : // --app-height is the area above an open iOS keyboard.
-                "max-h-[calc(var(--app-height,100dvh)*0.4)]",
+              : // --app-height is the area above an open iOS keyboard. The
+                // transcript panel takes room above the field, so the field
+                // grows less while it is open: on a phone the composer would
+                // otherwise slide under the tab bar.
+                isVoicePanelOpen
+                ? "max-h-[calc(var(--app-height,100dvh)*0.2)]"
+                : "max-h-[calc(var(--app-height,100dvh)*0.4)]",
           )}
         />
         {hasSpeechToText && (
