@@ -59,6 +59,7 @@ import {
   TURN_IN_PROGRESS_MESSAGE,
 } from "./lib/turn-errors";
 import { createTurnGate, createTurnId } from "./lib/turn-gate";
+import { getUnansweredTurn } from "./lib/turn-recovery";
 import {
   getInterviewReadyMessage,
   getInterviewWelcomeText,
@@ -225,7 +226,12 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
   );
 
   const mergeStreamedMessages = useCallback(
-    (human: InterviewTurnInput, aiContent: string, pendingId: string) => {
+    (
+      human: InterviewTurnInput,
+      aiContent: string,
+      pendingId: string,
+      options: { includeHuman?: boolean } = {},
+    ) => {
       queryClient.setQueryData<
         InfiniteData<ListMessagesResponse, string | undefined>
       >(queryKeys.sessionMessages(sessionId), (old) => {
@@ -237,16 +243,18 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
           (m) => m.id !== pendingId,
         );
 
-        const next: SessionMessage[] = [
-          ...withoutCurrentPending,
-          {
+        const next: SessionMessage[] = [...withoutCurrentPending];
+
+        // A recovered turn's answer is already in the list.
+        if (options.includeHuman !== false) {
+          next.push({
             id: pendingId,
             role: "human",
             content: human.content ?? "",
             createdAt: new Date().toISOString(),
             kind: human.action ?? "answer",
-          },
-        ];
+          });
+        }
 
         if (aiContent) {
           next.push({
@@ -365,9 +373,13 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
    * signed in, or the server refused the request), so the caller can give
    * the answer back to the composer.
    */
+  /**
+   * `recovery`: resend a saved answer that has no reply yet (same turn id),
+   * e.g. after a reload mid-reply. Its answer is already on screen.
+   */
   async function sendTurn(
     turn: InterviewTurnInput,
-    options: { turnId?: string } = {},
+    options: { turnId?: string; recovery?: boolean } = {},
   ): Promise<boolean> {
     if ((!turn.action && !turn.content) || !canSend) return false;
 
@@ -377,7 +389,11 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
     if (!gate.tryEnter()) return true;
 
     try {
-      return await runTurn(turn, options.turnId ?? createTurnId());
+      return await runTurn(
+        turn,
+        options.turnId ?? createTurnId(),
+        options.recovery ?? false,
+      );
     } finally {
       gate.leave();
     }
@@ -386,6 +402,7 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
   async function runTurn(
     turn: InterviewTurnInput,
     turnId: string,
+    recovery: boolean,
   ): Promise<boolean> {
     const token = await getAccessToken();
     if (!token) {
@@ -394,14 +411,16 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
     }
 
     const pendingId = `pending-human-${Date.now()}`;
-    setPendingHuman({
-      id: pendingId,
-      role: "human",
-      content: turn.content ?? "",
-      createdAt: new Date().toISOString(),
-      kind: turn.action ?? "answer",
-      turnId,
-    });
+    if (!recovery) {
+      setPendingHuman({
+        id: pendingId,
+        role: "human",
+        content: turn.content ?? "",
+        createdAt: new Date().toISOString(),
+        kind: turn.action ?? "answer",
+        turnId,
+      });
+    }
     setIsStreaming(true);
 
     let retries = 0;
@@ -440,7 +459,9 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
             },
           });
 
-          mergeStreamedMessages(turn, streamingContentRef.current, pendingId);
+          mergeStreamedMessages(turn, streamingContentRef.current, pendingId, {
+            includeHuman: !recovery,
+          });
           setIsStreaming(false);
           setStreamingContent("");
           setPendingHuman(null);
@@ -458,16 +479,21 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
           }
 
           if (kind === "turn_in_progress") {
+            // After our own resend (or a recovery), the running turn is
+            // this one: keep the typing state and wait for its reply.
+            const ownTurnRunning = retries > 0 || recovery;
+            if (ownTurnRunning) {
+              await waitForReply(turnId);
+              return !shouldRestoreDraft(kind, true);
+            }
+            // Another tab or tap is being answered: say so, give the
+            // answer back now (it was not saved) and catch up with that
+            // reply in the background.
             toast.info(TURN_IN_PROGRESS_MESSAGE, {
               id: `turn-in-progress-${sessionId}`,
             });
-            // After our own resend, the running turn is this one: wait for
-            // its reply. Otherwise another tab or tap is answering; wait
-            // for that reply so this chat catches up, and give the answer
-            // back (it was not saved).
-            const ownTurnRunning = retries > 0;
-            await waitForReply(ownTurnRunning ? turnId : null);
-            return !shouldRestoreDraft(kind, ownTurnRunning);
+            void waitForReply(null).then(resyncAfterTurn);
+            return !shouldRestoreDraft(kind, false);
           }
 
           toast.error(getErrorMessage(err, "Stream failed"));
@@ -549,6 +575,52 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
       }
     });
   }
+
+  // A saved answer with no reply (reload mid-reply, a lost connection, a
+  // failed run): resend the same turn once. The server replays the reply,
+  // says it is still writing it (we then wait for it), or writes it now.
+  const unansweredTurn = messagesQuery.isSuccess
+    ? getUnansweredTurn({
+        messages: serverMessages,
+        isFinished,
+        isBusy: isStreaming || pendingHuman !== null,
+      })
+    : null;
+  const unansweredId = unansweredTurn?.message.id ?? null;
+  const recoveredForRef = useRef<string | null>(null);
+  const [recoveryCheck, setRecoveryCheck] = useState(0);
+  const recoverTurnRef = useRef<() => void>(() => {});
+
+  useEffect(() => {
+    recoverTurnRef.current = () => {
+      const resend = unansweredTurn?.resend;
+      if (!resend) return;
+      void sendTurn(resend.turn, { turnId: resend.turnId, recovery: true });
+    };
+  });
+
+  useEffect(() => {
+    if (!unansweredId) return;
+    if (recoveredForRef.current === unansweredId) return;
+    recoveredForRef.current = unansweredId;
+    recoverTurnRef.current();
+  }, [unansweredId, recoveryCheck]);
+
+  // Coming back to the tab or the network: refetch, and check again.
+  useEffect(() => {
+    function recheck() {
+      if (document.visibilityState !== "visible") return;
+      recoveredForRef.current = null;
+      resyncAfterTurn();
+      setRecoveryCheck((n) => n + 1);
+    }
+    document.addEventListener("visibilitychange", recheck);
+    window.addEventListener("online", recheck);
+    return () => {
+      document.removeEventListener("visibilitychange", recheck);
+      window.removeEventListener("online", recheck);
+    };
+  }, [resyncAfterTurn]);
 
   function handleStart() {
     void sendMessage(getInterviewReadyMessage(locale));
@@ -722,7 +794,10 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
                 isCompleted,
                 isStreaming,
                 isVoicePending,
-                hasQuestion: currentQuestion !== null,
+                // Also usable when the last answer has no reply, so the
+                // candidate is never stuck (Repeat asks the question again).
+                hasQuestion:
+                  currentQuestion !== null || unansweredTurn !== null,
               });
               if (!availability.isVisible) return null;
               return (
