@@ -6,9 +6,13 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { CodeXml, Maximize2, Minimize2 } from "lucide-react";
+import { ArrowUp, CodeXml, Maximize2, Minimize2 } from "lucide-react";
 
-import { InterviewMicControl } from "@/features/interview/interview-mic-control";
+import { ComposerButton } from "@/features/interview/composer-button";
+import {
+  InterviewMicControl,
+  isVoiceBarPhase,
+} from "@/features/interview/interview-mic-control";
 import { InterviewVoiceReview } from "@/features/interview/interview-voice-review";
 import {
   applyTextEdit,
@@ -74,9 +78,6 @@ function useIsCoarsePointer() {
   );
 }
 
-const toolButtonClassName =
-  "flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jade focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 md:size-8";
-
 export function InterviewChatInput({
   draft,
   onDraftChange,
@@ -106,8 +107,9 @@ export function InterviewChatInput({
   const [isCaretInCode, setIsCaretInCode] = useState(false);
   const hasSpeechToText = Boolean(locale && getAccessToken);
   const voice = useVoiceAnswer({ locale: locale ?? "en", getAccessToken });
-  const isVoicePanelOpen =
-    hasSpeechToText && (voice.phase === "review" || voice.phase === "error");
+  // Recording, a recorded clip or a transcription in progress: the voice
+  // controls take the composer's action row.
+  const isVoiceBar = hasSpeechToText && isVoiceBarPhase(voice.phase);
   // Typing stays open while recording or reviewing a transcript.
   const isInputDisabled = !canSend || sttBlocked;
   // A transcript (or audio) still waiting for a decision holds Send, so it is
@@ -339,93 +341,168 @@ export function InterviewChatInput({
           event.preventDefault();
         }
       }}
+      // min-h-0 down to the field: when the pane is short (a phone with the
+      // question card, a long draft and the transcript panel), the field
+      // shrinks and scrolls instead of the composer sliding under the tab bar.
       className={cn(
-        "mt-2 space-y-1.5 sm:mt-4",
+        "mt-2 flex min-h-0 flex-col sm:mt-4",
         isFinished && "max-md:hidden",
-        isExpanded && "flex min-h-0 flex-1 flex-col",
+        isExpanded && "flex-1",
       )}
     >
       {hasSpeechToText && (
-        <>
+        // Recording, transcribing and "ready to review" are announced here;
+        // errors announce themselves (role="alert").
+        <p className="sr-only" role="status" data-testid="voice-status">
+          {voiceStatus}
+        </p>
+      )}
+      <div
+        className={cn(
+          "flex min-h-0 flex-col overflow-hidden rounded-3xl border border-border-hairline bg-paper-white shadow-(--shadow-subtle-3) transition-[border-color,box-shadow] has-[form_textarea:focus-visible]:border-jade/60 has-[form_textarea:focus-visible]:ring-3 has-[form_textarea:focus-visible]:ring-jade/15",
+          isExpanded && "flex-1",
+        )}
+      >
+        {hasSpeechToText && (
           <InterviewVoiceReview
             voice={voice}
             onUse={insertAcceptedTranscript}
             onClose={focusAfterReview}
             canRecord={canSend && !isStreaming && !sttBlocked}
           />
-          {/* Recording, transcribing and "ready to review" are announced
-              here; errors announce themselves (role="alert"). */}
-          <p className="sr-only" role="status" data-testid="voice-status">
-            {voiceStatus}
-          </p>
-        </>
-      )}
-      <div className="flex items-center gap-2">
-        <p
-          className="min-w-0 flex-1 truncate text-xs text-text-base"
-          // Always a live region so "AI is responding…" is announced; the
-          // key hints are aria-hidden (the textarea describes them).
-          role="status"
-        >
-          {isStreaming ? (
-            "AI is responding…"
-          ) : sendBlockedHint ? (
-            <span aria-hidden className="font-medium text-jade-deep">
-              {sendBlockedHint}
-            </span>
-          ) : isEnterSend ? (
-            <span aria-hidden className="pointer-coarse:hidden">
-              Enter to send · Shift+Enter for a new line
-            </span>
-          ) : (
-            <span aria-hidden>
-              <span className="pointer-coarse:hidden">
-                Ctrl/⌘+Enter to send
-                {isCaretInCode && " · Tab indents · Esc then Tab to leave"}
-              </span>
-              <span className="pointer-fine:hidden">
-                Enter adds a line · tap Send
-              </span>
-            </span>
-          )}
-        </p>
-        <button
-          type="button"
-          onClick={insertCodeBlock}
-          // Keep the textarea focused (and the phone keyboard up).
-          onMouseDown={(e) => e.preventDefault()}
-          disabled={isInputDisabled}
-          aria-label="Insert code block"
-          title="Insert code block"
-          className={cn(
-            toolButtonClassName,
-            "border-border-hairline bg-paper-white text-text-base hover:text-ink-black",
-          )}
-        >
-          <CodeXml className="size-5 md:size-4" aria-hidden />
-        </button>
-        {canExpand && (
-          <button
-            type="button"
-            onClick={() => setExpanded(!isExpanded)}
-            onMouseDown={(e) => e.preventDefault()}
-            aria-pressed={isExpanded}
-            aria-label="Expand editor"
-            title={isExpanded ? "Collapse editor (Esc)" : "Expand editor"}
-            className={cn(
-              toolButtonClassName,
-              isExpanded
-                ? "border-jade-deep bg-jade-pale text-jade-deep"
-                : "border-border-hairline bg-paper-white text-text-base hover:text-ink-black",
-            )}
-          >
-            {isExpanded ? (
-              <Minimize2 className="size-5 md:size-4" aria-hidden />
-            ) : (
-              <Maximize2 className="size-5 md:size-4" aria-hidden />
-            )}
-          </button>
         )}
+
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            submit();
+          }}
+          className={cn("flex min-h-0 flex-col", isExpanded && "flex-1")}
+        >
+          <label htmlFor={inputId} className="sr-only">
+            Interview response
+          </label>
+          <textarea
+            ref={textareaRef}
+            id={inputId}
+            rows={1}
+            value={draft}
+            onChange={(e) => {
+              onDraftChange(e.target.value);
+              syncCaret(e.target);
+            }}
+            onSelect={(e) => syncCaret(e.currentTarget)}
+            onKeyDown={handleKeyDown}
+            placeholder={placeholder}
+            disabled={isInputDisabled}
+            aria-busy={isStreaming}
+            aria-describedby={hintId}
+            enterKeyHint={isEnterSend ? "send" : "enter"}
+            className={cn(
+              // 16px on phones keeps iOS from zooming in. The card shows the
+              // focus state (border + ring) around the whole composer.
+              "block min-h-11 w-full resize-none overflow-y-auto bg-transparent px-4 pt-3 pb-1 text-base leading-6 text-ink-black [font-variant-ligatures:none] [tab-size:2] placeholder:text-text-soft focus-visible:outline-none disabled:opacity-50 md:text-sm",
+              isExpanded
+                ? "min-h-0 flex-1"
+                : // --app-height is the area above an open iOS keyboard.
+                  "max-h-[calc(var(--app-height,100dvh)*0.4)]",
+            )}
+          />
+
+          {/* One compact row under the field: tools and the hint on the
+              left, mic and Send on the right. While a clip is recorded or
+              transcribed, the voice controls take the row. */}
+          <div className="flex shrink-0 items-center gap-0.5 px-1.5 pb-1">
+            {!isVoiceBar && (
+              <>
+                <ComposerButton
+                  onClick={insertCodeBlock}
+                  // Keep the textarea focused (and the phone keyboard up).
+                  onMouseDown={(e) => e.preventDefault()}
+                  disabled={isInputDisabled}
+                  aria-label="Insert code block"
+                  title="Insert code block"
+                >
+                  <CodeXml className="size-4.5" aria-hidden />
+                </ComposerButton>
+                {canExpand && (
+                  <ComposerButton
+                    variant={isExpanded ? "active" : "ghost"}
+                    onClick={() => setExpanded(!isExpanded)}
+                    onMouseDown={(e) => e.preventDefault()}
+                    aria-pressed={isExpanded}
+                    aria-label="Expand editor"
+                    title={
+                      isExpanded ? "Collapse editor (Esc)" : "Expand editor"
+                    }
+                  >
+                    {isExpanded ? (
+                      <Minimize2 className="size-4" aria-hidden />
+                    ) : (
+                      <Maximize2 className="size-4" aria-hidden />
+                    )}
+                  </ComposerButton>
+                )}
+              </>
+            )}
+            <p
+              className={
+                // While recording, the voice controls say it themselves; the
+                // hint stays for screen readers (and in Send's title).
+                isVoiceBar
+                  ? "sr-only"
+                  : "line-clamp-2 min-w-0 flex-1 px-1.5 text-xs leading-tight text-text-soft"
+              }
+              // Always a live region so "AI is responding…" is announced; the
+              // key hints are aria-hidden (the textarea describes them).
+              role="status"
+            >
+              {isStreaming ? (
+                "AI is responding…"
+              ) : sendBlockedHint ? (
+                <span aria-hidden className="font-medium text-jade-deep">
+                  {sendBlockedHint}
+                </span>
+              ) : isEnterSend ? (
+                <span aria-hidden className="pointer-coarse:hidden">
+                  Enter to send · Shift+Enter for a new line
+                </span>
+              ) : (
+                <span aria-hidden>
+                  <span className="pointer-coarse:hidden">
+                    Ctrl/⌘+Enter to send
+                    {isCaretInCode && " · Tab indents · Esc then Tab to leave"}
+                  </span>
+                  <span className="pointer-fine:hidden">
+                    Return adds a line
+                  </span>
+                </span>
+              )}
+            </p>
+            {hasSpeechToText && (
+              <InterviewMicControl
+                ref={micButtonRef}
+                voice={voice}
+                isStartDisabled={!canSend || isStreaming || sttBlocked}
+              />
+            )}
+            <ComposerButton
+              type="submit"
+              variant="primary"
+              // Keep focus in the textarea while tapping Send. Blurring it
+              // first brings the phone tab bar back and shifts the composer
+              // mid-tap, so the tap could land outside the button.
+              onMouseDown={(event) => event.preventDefault()}
+              disabled={isInputDisabled || voice.isPending || !draft.trim()}
+              aria-label="Send"
+              title={sendBlockedHint ?? "Send"}
+              className="disabled:opacity-100"
+              visualClassName="group-disabled:bg-mist-gray group-disabled:text-smoke-gray"
+            >
+              <ArrowUp className="size-5" strokeWidth={2.25} aria-hidden />
+            </ComposerButton>
+          </div>
+        </form>
       </div>
       <p id={hintId} className="sr-only">
         {isEnterSend
@@ -437,67 +514,6 @@ export function InterviewChatInput({
         {isExpanded && " The editor is expanded; press Escape to collapse it."}
         {sendBlockedHint && ` ${sendBlockedHint}.`}
       </p>
-
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          submit();
-        }}
-        className={cn("flex items-end gap-2", isExpanded && "min-h-0 flex-1")}
-      >
-        <label htmlFor={inputId} className="sr-only">
-          Interview response
-        </label>
-        <textarea
-          ref={textareaRef}
-          id={inputId}
-          rows={1}
-          value={draft}
-          onChange={(e) => {
-            onDraftChange(e.target.value);
-            syncCaret(e.target);
-          }}
-          onSelect={(e) => syncCaret(e.currentTarget)}
-          onKeyDown={handleKeyDown}
-          placeholder={placeholder}
-          disabled={isInputDisabled}
-          aria-busy={isStreaming}
-          aria-describedby={hintId}
-          enterKeyHint={isEnterSend ? "send" : "enter"}
-          className={cn(
-            // 16px on phones keeps iOS from zooming in.
-            "min-h-11 min-w-0 flex-1 resize-none overflow-y-auto rounded-2xl border border-border-hairline bg-paper-white px-4 py-2.5 text-base text-ink-black [font-variant-ligatures:none] [tab-size:2] placeholder:text-text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jade focus-visible:ring-offset-2 disabled:opacity-50 md:text-sm",
-            isExpanded
-              ? "self-stretch"
-              : // --app-height is the area above an open iOS keyboard. The
-                // transcript panel takes room above the field, so the field
-                // grows less while it is open: on a phone the composer would
-                // otherwise slide under the tab bar.
-                isVoicePanelOpen
-                ? "max-h-[calc(var(--app-height,100dvh)*0.2)]"
-                : "max-h-[calc(var(--app-height,100dvh)*0.4)]",
-          )}
-        />
-        {hasSpeechToText && (
-          <InterviewMicControl
-            ref={micButtonRef}
-            voice={voice}
-            isStartDisabled={!canSend || isStreaming || sttBlocked}
-          />
-        )}
-        <button
-          type="submit"
-          // Keep focus in the textarea while tapping Send. Blurring it first
-          // brings the phone tab bar back and shifts the composer mid-tap, so
-          // the tap could land outside the button.
-          onMouseDown={(event) => event.preventDefault()}
-          disabled={isInputDisabled || voice.isPending || !draft.trim()}
-          title={sendBlockedHint ?? undefined}
-          className="flex min-h-11 min-w-18 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-jade-deep px-4 py-2.5 sm:min-w-22 text-sm font-semibold text-white transition-colors hover:bg-ink-black disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jade focus-visible:ring-offset-2"
-        >
-          Send
-        </button>
-      </form>
     </div>
   );
 }

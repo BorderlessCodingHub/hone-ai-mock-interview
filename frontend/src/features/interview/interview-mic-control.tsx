@@ -3,9 +3,9 @@
 import type { Ref } from "react";
 import { Check, Loader2, Mic, Square, X } from "lucide-react";
 
+import { ComposerButton } from "@/features/interview/composer-button";
 import { InterviewListeningBars } from "@/features/interview/interview-listening-bars";
 import type { VoiceAnswer } from "@/features/interview/use-voice-answer";
-import { cn } from "@/lib/utils";
 
 type InterviewMicControlProps = {
   voice: VoiceAnswer;
@@ -22,13 +22,18 @@ function formatElapsedTime(elapsedMs: number) {
   return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
 }
 
-const buttonClassName =
-  "inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-border-hairline bg-paper-white px-3 py-2.5 text-sm font-semibold text-ink-black transition-colors hover:bg-mist-gray disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jade focus-visible:ring-offset-2";
+/** Whether the mic control takes over the composer's action row. */
+export function isVoiceBarPhase(phase: VoiceAnswer["phase"]) {
+  return (
+    phase === "recording" || phase === "recorded" || phase === "transcribing"
+  );
+}
 
 /**
- * The composer's mic: record, stop, then transcribe or discard. The
- * transcript is reviewed in `InterviewVoiceReview`; nothing reaches the
- * draft from here.
+ * The composer's mic: record, stop, then transcribe or discard. While a
+ * clip is in progress it fills the composer's action row (see
+ * `isVoiceBarPhase`). The transcript is reviewed in `InterviewVoiceReview`;
+ * nothing reaches the draft from here.
  */
 export function InterviewMicControl({
   voice,
@@ -39,61 +44,92 @@ export function InterviewMicControl({
 
   if (phase === "transcribing") {
     return (
-      <button
-        type="button"
-        onClick={voice.cancelTranscription}
-        aria-label={`${copy.transcribing} ${copy.cancel}`}
-        className={buttonClassName}
-      >
-        <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-        {copy.cancel}
-      </button>
+      <div className="flex min-w-0 flex-1 items-center gap-2 pl-2">
+        <Loader2
+          className="size-4 shrink-0 animate-spin text-jade-deep motion-reduce:animate-none"
+          aria-hidden="true"
+        />
+        <span
+          className="min-w-0 flex-1 truncate text-sm text-text-base"
+          aria-hidden="true"
+        >
+          {copy.transcribing}
+        </span>
+        <ComposerButton
+          pill
+          variant="soft"
+          onClick={voice.cancelTranscription}
+          aria-label={`${copy.transcribing} ${copy.cancel}`}
+        >
+          {copy.cancel}
+        </ComposerButton>
+      </div>
     );
   }
 
   if (phase === "recording") {
     return (
-      <button
-        type="button"
-        onClick={voice.stop}
-        aria-label={copy.stop}
-        className={cn(buttonClassName, "relative border-jade/60 bg-jade-pale")}
+      <div
+        className="flex min-w-0 flex-1 items-center gap-1 pl-1.5"
+        data-testid="voice-recording-bar"
       >
-        {/* Listening: a soft ring pulses around the control while the
-            bars follow the microphone level. */}
-        <span className="voice-listening-ring" aria-hidden="true" />
-        <span className="relative flex h-3 w-3" aria-hidden="true">
-          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-jade opacity-75 motion-reduce:animate-none" />
-          <span className="relative inline-flex h-3 w-3 rounded-full bg-jade-deep" />
+        {/* Listening: a soft ring pulses around the dot while the
+            waveform follows the microphone level. */}
+        <span
+          className="relative flex size-7 shrink-0 items-center justify-center rounded-full bg-jade-pale"
+          aria-hidden="true"
+        >
+          <span className="voice-listening-ring" aria-hidden="true" />
+          <span className="size-2.5 rounded-full bg-jade-deep" />
         </span>
         <InterviewListeningBars stream={voice.stream} />
-        <span className="tabular-nums" aria-hidden="true">
+        <span
+          className="shrink-0 pl-1 text-sm font-medium text-ink-black tabular-nums"
+          aria-hidden="true"
+          data-testid="voice-timer"
+        >
           {formatElapsedTime(voice.elapsedMs)}
         </span>
-        <Square className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
-      </button>
+        <ComposerButton
+          onClick={voice.discard}
+          aria-label={copy.discard}
+          title={copy.discard}
+        >
+          <X className="size-4.5" aria-hidden="true" />
+        </ComposerButton>
+        <ComposerButton
+          variant="ink"
+          onClick={voice.stop}
+          aria-label={copy.stop}
+          title={copy.stop}
+        >
+          <Square className="size-3.5 fill-current" aria-hidden="true" />
+        </ComposerButton>
+      </div>
     );
   }
 
   if (phase === "recorded") {
     return (
-      <div className="flex items-center gap-1">
-        <button
-          type="button"
-          onClick={voice.transcribe}
-          className={buttonClassName}
+      <div className="flex min-w-0 flex-1 items-center gap-1 pl-2">
+        <Mic className="size-4 shrink-0 text-jade-deep" aria-hidden="true" />
+        <span
+          className="min-w-0 flex-1 truncate text-sm text-text-base tabular-nums"
+          aria-hidden="true"
         >
-          <Check className="h-4 w-4" aria-hidden="true" />
-          {copy.transcribe}
-        </button>
-        <button
-          type="button"
+          {formatElapsedTime(voice.elapsedMs)}
+        </span>
+        <ComposerButton
           onClick={voice.discard}
-          className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-full border border-border-hairline bg-paper-white text-ink-black transition-colors hover:bg-mist-gray focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jade focus-visible:ring-offset-2"
           aria-label={copy.discard}
+          title={copy.discard}
         >
-          <X className="h-4 w-4" aria-hidden="true" />
-        </button>
+          <X className="size-4.5" aria-hidden="true" />
+        </ComposerButton>
+        <ComposerButton pill variant="primary" onClick={voice.transcribe}>
+          <Check className="size-4" aria-hidden="true" />
+          {copy.transcribe}
+        </ComposerButton>
       </div>
     );
   }
@@ -101,16 +137,14 @@ export function InterviewMicControl({
   // Idle, or a transcript / error waiting in the review panel, which has its
   // own Re-record: one recording at a time.
   return (
-    <button
+    <ComposerButton
       ref={ref}
-      type="button"
       onClick={voice.start}
       disabled={isStartDisabled || phase !== "idle"}
       aria-label={copy.record}
       title={copy.record}
-      className={buttonClassName}
     >
-      <Mic className="h-4 w-4" aria-hidden="true" />
-    </button>
+      <Mic className="size-5" aria-hidden="true" />
+    </ComposerButton>
   );
 }

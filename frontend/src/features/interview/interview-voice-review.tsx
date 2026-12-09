@@ -3,8 +3,8 @@
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import { AlertCircle, Check, Mic, Pencil, RotateCcw, X } from "lucide-react";
 
+import { ComposerButton } from "@/features/interview/composer-button";
 import type { VoiceAnswer } from "@/features/interview/use-voice-answer";
-import { cn } from "@/lib/utils";
 
 type InterviewVoiceReviewProps = {
   voice: VoiceAnswer;
@@ -15,16 +15,12 @@ type InterviewVoiceReviewProps = {
   canRecord: boolean;
 };
 
-const actionClassName =
-  "inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-full border px-3 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jade focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 md:min-h-8";
-const secondaryClassName = cn(
-  actionClassName,
-  "border-border-hairline bg-paper-white text-ink-black hover:bg-mist-gray",
-);
-const primaryClassName = cn(
-  actionClassName,
-  "border-jade-deep bg-jade-deep text-white hover:bg-ink-black",
-);
+// The panel is the top region of the composer card: a tinted strip above
+// the answer field, one header line and one row of actions.
+const panelClassName =
+  "shrink-0 border-b border-jade/20 bg-jade-pale/70 px-3 pt-2.5 sm:px-4";
+// Secondary actions are icons on phones, icon + label from `sm:` up.
+const secondaryVisual = "max-sm:w-9 max-sm:px-0 font-medium";
 
 /**
  * The transcript of a voice answer, held apart from the draft until the
@@ -82,19 +78,17 @@ export function InterviewVoiceReview({
           }
           close(voice.discard);
         }}
-        className="shrink-0 rounded-2xl border border-jade/40 bg-jade-pale/60 p-3"
+        className={panelClassName}
       >
-        <div className="flex items-start gap-2">
-          <Mic
-            className="mt-0.5 size-4 shrink-0 text-jade-deep"
-            aria-hidden
-          />
-          <div className="min-w-0 flex-1">
-            <p id={titleId} className="text-sm font-semibold text-ink-black">
-              {copy.reviewTitle}
-            </p>
-            <p className="text-xs text-text-base">{copy.reviewHint}</p>
-          </div>
+        <div className="flex min-w-0 items-center gap-1.5 text-xs">
+          <Mic className="size-3.5 shrink-0 text-jade-deep" aria-hidden />
+          <p id={titleId} className="shrink-0 font-semibold text-jade-deep">
+            {copy.reviewTitle}
+          </p>
+          <p className="min-w-0 truncate text-text-base">
+            <span aria-hidden>· </span>
+            {copy.reviewHint}
+          </p>
         </div>
 
         {isEditing ? (
@@ -119,61 +113,68 @@ export function InterviewVoiceReview({
                   accept();
                 }
               }}
-              className="mt-2 block max-h-[calc(var(--app-height,100dvh)*0.25)] w-full resize-none overflow-y-auto rounded-xl border border-border-hairline bg-paper-white px-3 py-2 text-base text-ink-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jade focus-visible:ring-offset-2 md:text-sm"
+              className="mt-1.5 block max-h-30 w-full resize-none overflow-y-auto rounded-xl border border-jade/30 bg-paper-white px-3 py-2 text-base leading-6 text-ink-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jade md:text-sm"
             />
           </>
         ) : (
           <p
             data-testid="voice-review-text"
-            className="mt-2 max-h-[calc(var(--app-height,100dvh)*0.2)] overflow-y-auto whitespace-pre-wrap break-words rounded-xl bg-paper-white px-3 py-2 text-sm text-ink-black"
+            // About five lines, then it scrolls.
+            className="mt-1 max-h-30 overflow-y-auto overscroll-contain whitespace-pre-wrap break-words text-sm leading-6 text-ink-black"
           >
             {transcript}
           </p>
         )}
 
-        <div className="mt-2 flex flex-wrap items-center gap-1.5">
-          <button
+        <div className="-mx-1.5 mt-0.5 flex items-center">
+          <ComposerButton
             ref={useButtonRef}
-            type="button"
+            pill
+            variant="primary"
             onClick={() => accept()}
             disabled={!text}
             aria-label={copy.useLabel}
-            className={primaryClassName}
           >
             <Check className="size-4" aria-hidden />
             {copy.use}
-          </button>
+          </ComposerButton>
+          <span className="flex-1" />
           {!isEditing && (
-            <button
-              type="button"
+            <ComposerButton
+              pill
               onClick={() => setIsEditing(true)}
               aria-label={copy.editLabel}
-              className={secondaryClassName}
+              title={copy.editLabel}
+              visualClassName={secondaryVisual}
             >
               <Pencil className="size-4" aria-hidden />
-              {copy.edit}
-            </button>
+              <span className="hidden sm:inline">{copy.edit}</span>
+            </ComposerButton>
           )}
-          <button
-            type="button"
+          <ComposerButton
+            pill
             onClick={() => {
               setIsEditing(false);
               voice.recordAgain();
             }}
             disabled={!canRecord}
-            className={secondaryClassName}
+            aria-label={copy.reRecord}
+            title={copy.reRecord}
+            visualClassName={secondaryVisual}
           >
             <RotateCcw className="size-4" aria-hidden />
-            {copy.reRecord}
-          </button>
-          <button
-            type="button"
+            <span className="hidden sm:inline">{copy.reRecord}</span>
+          </ComposerButton>
+          <ComposerButton
+            pill
             onClick={() => close(voice.discard)}
-            className={cn(secondaryClassName, "hover:text-red-700")}
+            aria-label={copy.discard}
+            title={copy.discard}
+            visualClassName={`${secondaryVisual} group-hover:text-red-700`}
           >
-            <X className="size-4" aria-hidden />
-            {copy.discard}
-          </button>
+            <X className="size-4.5" aria-hidden />
+            <span className="hidden sm:inline">{copy.discard}</span>
+          </ComposerButton>
         </div>
       </section>
     );
@@ -191,54 +192,50 @@ export function InterviewVoiceReview({
           voice.discard();
           onClose();
         }}
-        className="shrink-0 rounded-2xl border border-border-hairline bg-jade-pale/60 p-3"
+        className={panelClassName}
       >
-        <div className="flex items-start gap-2">
+        <div className="flex min-w-0 items-start gap-1.5">
           <AlertCircle
-            className="mt-0.5 size-4 shrink-0 text-jade-deep"
+            className="mt-0.5 size-3.5 shrink-0 text-jade-deep"
             aria-hidden
           />
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-semibold text-ink-black">
-              {copy.errorTitle}
-            </p>
-            <p className="text-sm text-text-base">{error.message}</p>
-          </div>
+          <p className="min-w-0 text-sm text-ink-black">
+            <span className="font-semibold">{copy.errorTitle}</span>
+            <span aria-hidden> · </span>
+            <span className="text-text-base">{error.message}</span>
+          </p>
         </div>
-        <div className="mt-2 flex flex-wrap items-center gap-1.5">
+        <div className="-mx-1.5 mt-0.5 flex items-center">
           {error.canRetry ? (
-            <button
-              type="button"
-              onClick={voice.transcribe}
-              className={primaryClassName}
-            >
+            <ComposerButton pill variant="primary" onClick={voice.transcribe}>
               <RotateCcw className="size-4" aria-hidden />
               {copy.retry}
-            </button>
+            </ComposerButton>
           ) : (
             error.canRecordAgain && (
-              <button
-                type="button"
+              <ComposerButton
+                pill
+                variant="primary"
                 onClick={voice.recordAgain}
                 disabled={!canRecord}
-                className={primaryClassName}
               >
                 <Mic className="size-4" aria-hidden />
                 {copy.reRecord}
-              </button>
+              </ComposerButton>
             )
           )}
-          <button
-            type="button"
+          <span className="flex-1" />
+          <ComposerButton
+            pill
             onClick={() => {
               voice.discard();
               onClose();
             }}
-            className={secondaryClassName}
+            visualClassName="font-medium"
           >
             <X className="size-4" aria-hidden />
             {copy.dismiss}
-          </button>
+          </ComposerButton>
         </div>
       </section>
     );

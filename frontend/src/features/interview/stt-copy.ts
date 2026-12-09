@@ -50,7 +50,7 @@ const sttCopy: Record<InterviewLocale, SttCopy> = {
     recording: "Recording…",
     recorded: "Recording ready. Transcribe it or discard it.",
     reviewTitle: "Voice transcript",
-    reviewHint: "Not in your answer yet. Check it, then use it.",
+    reviewHint: "Not in your answer yet",
     reviewReady:
       "Transcript ready to review. Use it, edit it, re-record or discard it.",
     use: "Use",
@@ -82,7 +82,7 @@ const sttCopy: Record<InterviewLocale, SttCopy> = {
     recording: "Gravando…",
     recorded: "Gravação pronta. Transcreva ou descarte.",
     reviewTitle: "Transcrição de voz",
-    reviewHint: "Ainda não está na sua resposta. Confira e depois use.",
+    reviewHint: "Ainda não está na sua resposta",
     reviewReady:
       "Transcrição pronta para revisão. Use, edite, grave de novo ou descarte.",
     use: "Usar",

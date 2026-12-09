@@ -4,7 +4,15 @@ import { useEffect, useRef } from "react";
 
 import { levelsFromFrequencyData } from "@/features/interview/lib/audio-levels";
 
-const BAR_COUNT = 5;
+// A waveform across the composer's free width; the levels are mirrored
+// from the centre (low frequencies) outwards.
+const BAR_COUNT = 31;
+const HALF = Math.ceil(BAR_COUNT / 2);
+
+/** Distance of each bar from the centre, i.e. its frequency band. */
+const BAR_BAND = Array.from({ length: BAR_COUNT }, (_, index) =>
+  Math.abs(index - (HALF - 1)),
+);
 
 type AudioContextConstructor = typeof AudioContext;
 
@@ -18,10 +26,10 @@ function getAudioContext(): AudioContextConstructor | undefined {
 }
 
 /**
- * Small "listening" bars shown while recording. They follow the microphone
- * level (an AnalyserNode on the recording stream); when levels are not
- * available they fall back to a gentle idle animation in CSS, and with
- * reduced motion they stay still. Purely decorative: the composer's live
+ * The "listening" waveform shown while recording. Its bars follow the
+ * microphone level (an AnalyserNode on the recording stream); when levels
+ * are not available they fall back to a gentle idle animation in CSS, and
+ * with reduced motion they stay still. Purely decorative: the composer's live
  * region announces "Recording…".
  */
 export function InterviewListeningBars({
@@ -67,8 +75,10 @@ export function InterviewListeningBars({
     container.dataset.live = "true";
     let frame = requestAnimationFrame(function tick() {
       analyser.getByteFrequencyData(data);
-      levelsFromFrequencyData(data, bars.length).forEach((level, index) => {
-        bars[index]?.style.setProperty("transform", `scaleY(${level})`);
+      const levels = levelsFromFrequencyData(data, HALF);
+      bars.forEach((bar, index) => {
+        const level = levels[BAR_BAND[index] ?? 0] ?? 0;
+        bar.style.setProperty("transform", `scaleY(${level})`);
       });
       frame = requestAnimationFrame(tick);
     });
@@ -89,8 +99,12 @@ export function InterviewListeningBars({
       data-testid="voice-listening"
       className="voice-listening-bars"
     >
-      {Array.from({ length: BAR_COUNT }, (_, index) => (
-        <span key={index} />
+      {BAR_BAND.map((band, index) => (
+        <span
+          key={index}
+          // The idle loop ripples out from the centre.
+          style={{ animationDelay: `${(-band * 0.09).toFixed(2)}s` }}
+        />
       ))}
     </span>
   );
