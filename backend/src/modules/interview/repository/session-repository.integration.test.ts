@@ -391,4 +391,108 @@ describe("SessionRepository (integration)", () => {
       await prisma.topicCoverage.findUnique({ where: { id: coverage.id } }),
     ).toMatchObject({ id: coverage.id, sessionId: null });
   });
+
+  describe("completeTurn", () => {
+    async function seedSession(overrides: { turnCount: number; maxTurns: number }) {
+      const { user, resumeId } = await seedUserAndResume();
+      const session = await repository.create({
+        userId: user.id,
+        resumeId,
+        resumeName: "CV.pdf",
+        level: "mid",
+        interviewLocale: "en",
+        maxTurns: overrides.maxTurns,
+      });
+      await prisma.interviewSession.update({
+        where: { id: session.id },
+        data: { turnCount: overrides.turnCount },
+      });
+      return { user, session };
+    }
+
+    it("saves the reply and counts the turn in one go", async () => {
+      const { user, session } = await seedSession({ turnCount: 1, maxTurns: 5 });
+
+      const result = await repository.completeTurn({
+        sessionId: session.id,
+        userId: user.id,
+        aiContent: "Next question",
+        turnId: "4b0f6f0e-8a43-4e0b-a1a9-0d1b2c3d4e5f",
+        consumesTurn: true,
+        endedEarly: false,
+        interviewLocale: "en",
+      });
+
+      expect(result.finishedNow).toBe(false);
+      expect(result.session.turnCount).toBe(2);
+      const ai = await prisma.interviewMessage.findFirst({
+        where: { sessionId: session.id, role: "ai" },
+      });
+      expect(ai).toMatchObject({
+        content: "Next question",
+        turnId: "4b0f6f0e-8a43-4e0b-a1a9-0d1b2c3d4e5f",
+      });
+    });
+
+    it("finishes on the last turn and never counts past the limit", async () => {
+      const { user, session } = await seedSession({ turnCount: 4, maxTurns: 5 });
+      const params = {
+        sessionId: session.id,
+        userId: user.id,
+        aiContent: "Bye",
+        consumesTurn: true,
+        endedEarly: false,
+        interviewLocale: "pt" as const,
+      };
+
+      const first = await repository.completeTurn(params);
+      const second = await repository.completeTurn(params);
+
+      expect(first).toMatchObject({
+        finishedNow: true,
+        session: {
+          turnCount: 5,
+          isFinished: true,
+          interviewLocale: "pt",
+          reviewGenerationStatus: "pending",
+        },
+      });
+      expect(second.finishedNow).toBe(false);
+      expect(second.session.turnCount).toBe(5);
+    });
+
+    it("finishes a session stranded at its limit on the next reply", async () => {
+      const { user, session } = await seedSession({ turnCount: 5, maxTurns: 5 });
+
+      const result = await repository.completeTurn({
+        sessionId: session.id,
+        userId: user.id,
+        aiContent: "Repeat",
+        consumesTurn: false,
+        endedEarly: false,
+        interviewLocale: "en",
+      });
+
+      expect(result.finishedNow).toBe(true);
+      expect(result.session).toMatchObject({ turnCount: 5, isFinished: true });
+    });
+
+    it("ends early without counting the turn", async () => {
+      const { user, session } = await seedSession({ turnCount: 2, maxTurns: 5 });
+
+      const result = await repository.completeTurn({
+        sessionId: session.id,
+        userId: user.id,
+        aiContent: "Ending",
+        consumesTurn: false,
+        endedEarly: true,
+        interviewLocale: "en",
+      });
+
+      expect(result).toMatchObject({
+        finishedNow: true,
+        session: { turnCount: 2, isFinished: true, endedEarly: true },
+      });
+    });
+  });
 });

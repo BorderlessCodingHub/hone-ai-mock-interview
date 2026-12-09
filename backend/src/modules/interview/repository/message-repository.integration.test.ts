@@ -240,4 +240,50 @@ describe("MessageRepository (integration)", () => {
 
     expect(page).toEqual([]);
   });
+
+  it("findTurn returns both messages of a turn by its turn id", async () => {
+    const { user, session } = await seedSession();
+    const repository = new MessageRepository();
+    const turnId = "0e7b5c1d-1f2a-4b3c-8d4e-5f6a7b8c9d0e";
+
+    await repository.createHuman({
+      sessionId: session.id,
+      userId: user.id,
+      content: "My answer",
+      turnId,
+    });
+    expect(await repository.findTurn(session.id, turnId)).toMatchObject({
+      human: { content: "My answer", turnId },
+      ai: null,
+    });
+
+    await repository.createAi({
+      sessionId: session.id,
+      userId: user.id,
+      content: "Reply",
+      turnId,
+    });
+    expect(await repository.findTurn(session.id, turnId)).toMatchObject({
+      human: { content: "My answer" },
+      ai: { content: "Reply" },
+    });
+  });
+
+  it("rejects a second candidate message with the same turn id", async () => {
+    const { user, session } = await seedSession();
+    const repository = new MessageRepository();
+    const turnId = "0e7b5c1d-1f2a-4b3c-8d4e-5f6a7b8c9d0f";
+    const params = {
+      sessionId: session.id,
+      userId: user.id,
+      content: "Same",
+      turnId,
+    };
+
+    await repository.createHuman(params);
+
+    await expect(repository.createHuman(params)).rejects.toMatchObject({
+      code: "P2002",
+    });
+  });
 });

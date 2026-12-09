@@ -24,6 +24,7 @@ import {
 import { FakeTurnLock } from "@/test/helpers/fake-turn-lock";
 
 import type { SoftCoveragePromptLoader } from "./soft-coverage-prompt-loader";
+import type { InterviewSession } from "../../../../prisma/generated/client";
 import { InterviewStreamService } from "./stream-service";
 
 const structuredSummary = {
@@ -132,6 +133,7 @@ describe("InterviewStreamService", () => {
       incrementTurnCount: vi.fn(),
       markFinished: vi.fn(),
       markReviewGenerationFailed: vi.fn(),
+      completeTurn: vi.fn(),
     } as unknown as SessionRepository;
 
     messageRepository = {
@@ -179,6 +181,59 @@ describe("InterviewStreamService", () => {
     reviewRepository = {
       listByUserId: vi.fn().mockResolvedValue([]),
     } as unknown as ReviewRepository;
+
+    // Stand-in for SessionRepository.completeTurn (one DB transaction, checked
+    // against Postgres in its integration test). Its effects are reported
+    // through the createAi / incrementTurnCount / markFinished mocks, so the
+    // tests read as "the transaction saved the reply, counted the turn, ...".
+    vi.mocked(sessionRepository.completeTurn).mockImplementation(
+      async (params) => {
+        const read = vi.mocked(sessionRepository.findByIdAndUserId).mock
+          .results.at(-1)?.value as Promise<typeof baseSession> | undefined;
+        const before = (await read) ?? baseSession;
+
+        await messageRepository.createAi({
+          sessionId: params.sessionId,
+          userId: params.userId,
+          content: params.aiContent,
+          ...(params.turnId ? { turnId: params.turnId } : {}),
+        });
+
+        let current: InterviewSession = before as InterviewSession;
+        if (
+          params.consumesTurn &&
+          !before.isFinished &&
+          before.turnCount < before.maxTurns
+        ) {
+          current =
+            (await sessionRepository.incrementTurnCount(params.sessionId)) ??
+            ({ ...before, turnCount: before.turnCount + 1 } as InterviewSession);
+        }
+
+        const shouldFinish =
+          !current.isFinished &&
+          (params.endedEarly || current.turnCount >= current.maxTurns);
+        if (!shouldFinish) {
+          return { session: current, finishedNow: false };
+        }
+
+        const finished =
+          (await sessionRepository.markFinished(
+            params.sessionId,
+            params.interviewLocale,
+            { endedEarly: params.endedEarly },
+          )) ?? current;
+        return {
+          session: {
+            ...finished,
+            turnCount: current.turnCount,
+            isFinished: true,
+            endedEarly: params.endedEarly,
+          },
+          finishedNow: true,
+        };
+      },
+    );
 
     service = new InterviewStreamService(
       sessionRepository,
@@ -659,7 +714,7 @@ describe("InterviewStreamService", () => {
     expect(output).toContain('"isFinished":true');
   });
 
-  it("does not persist partial AI message when client disconnects", async () => {
+  it("saves nothing when the model ends without a reply after the client left", async () => {
     let resumeSecondChunk: () => void = () => undefined;
 
     vi.mocked(sessionRepository.findByIdAndUserId).mockResolvedValue(
@@ -1535,6 +1590,257 @@ describe("InterviewStreamService", () => {
         ),
       ).rejects.toBeInstanceOf(TurnInProgressError);
       expect(graph.streamMessages).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("abort-safe, atomic bookkeeping", () => {
+    function arrangeOpenSession(session: InterviewSessionRow = baseSession) {
+      vi.mocked(sessionRepository.findByIdAndUserId).mockResolvedValue(session);
+      vi.mocked(resumeRepository.findByIdAndUserId).mockResolvedValue({
+        id: "resume-1",
+        structuredSummary,
+      } as unknown as Awaited<ReturnType<ResumeRepository["findByIdAndUserId"]>>);
+      vi.mocked(messageRepository.createHuman).mockResolvedValue({} as never);
+      vi.mocked(messageRepository.createAi).mockResolvedValue({} as never);
+    }
+
+    it("saves the candidate message before the stream opens", async () => {
+      arrangeOpenSession();
+      vi.mocked(messageRepository.createHuman).mockRejectedValue(
+        new Error("connection pool timeout"),
+      );
+
+      const res = createMockResponse();
+      await expect(
+        service.streamTurn(
+          1,
+          baseSession.id,
+          { content: "Hello", interviewLocale: "en" },
+          res,
+        ),
+      ).rejects.toThrow("connection pool timeout");
+
+      expect(res.writeHead).not.toHaveBeenCalled();
+      expect(graph.streamMessages).not.toHaveBeenCalled();
+      expect(turnLock.held.size).toBe(0);
+    });
+
+    it("finishes and saves the reply when the client disconnects mid-stream", async () => {
+      arrangeOpenSession();
+      let resume: () => void = () => undefined;
+      vi.mocked(graph.streamMessages).mockImplementation(async function* () {
+        yield { content: "Partial " };
+        await new Promise<void>((r) => {
+          resume = r;
+        });
+        yield { content: "reply" };
+        return { content: "Partial reply" };
+      });
+
+      const res = createMockResponse();
+      const pending = service.streamTurn(
+        1,
+        baseSession.id,
+        { content: "Hello", interviewLocale: "en" },
+        res,
+      );
+      await vi.waitFor(() => {
+        expect(res.chunks.join("")).toContain("Partial");
+      });
+      res.emitClose();
+      resume();
+      await pending;
+
+      expect(messageRepository.createAi).toHaveBeenCalledWith({
+        sessionId: baseSession.id,
+        userId: 1,
+        content: "Partial reply",
+      });
+      expect(sessionRepository.incrementTurnCount).toHaveBeenCalledTimes(1);
+      expect(tokenUsageService.recordUsage).toHaveBeenCalled();
+      const output = res.chunks.join("");
+      expect(output).not.toContain('"content":"reply"');
+      expect(output).not.toContain("event: meta");
+      expect(turnLock.held.size).toBe(0);
+    });
+
+    it("still finishes the interview on a final turn the client left", async () => {
+      arrangeOpenSession({ ...baseSession, turnCount: 4, maxTurns: 5 });
+      vi.mocked(graph.streamMessages).mockImplementation(async function* () {
+        yield { content: "Thanks" };
+        return { content: "Thanks" };
+      });
+
+      const res = createMockResponse();
+      vi.mocked(res.write).mockImplementation((chunk: string) => {
+        res.chunks.push(chunk);
+        // The client goes away as soon as the first token arrives.
+        if (chunk.includes("Thanks")) res.emitClose();
+        return true;
+      });
+
+      await service.streamTurn(
+        1,
+        baseSession.id,
+        { content: "Last answer", interviewLocale: "en" },
+        res,
+      );
+
+      expect(sessionRepository.markFinished).toHaveBeenCalledTimes(1);
+      expect(reviewGenerationQueue.add).toHaveBeenCalledWith({
+        sessionId: baseSession.id,
+      });
+    });
+  });
+
+  describe("last-question double send", () => {
+    /** A stateful stand-in for the session row behind completeTurn. */
+    function useStatefulSession(initial: InterviewSessionRow) {
+      const row = { ...initial };
+      vi.mocked(sessionRepository.findByIdAndUserId).mockImplementation(
+        async () => ({ ...row }) as never,
+      );
+      vi.mocked(sessionRepository.completeTurn).mockImplementation(
+        async (params) => {
+          await messageRepository.createAi({
+            sessionId: params.sessionId,
+            userId: params.userId,
+            content: params.aiContent,
+          });
+          // Same rules as the SQL: conditional increment, finish from the
+          // updated row.
+          if (
+            params.consumesTurn &&
+            !row.isFinished &&
+            row.turnCount < row.maxTurns
+          ) {
+            row.turnCount += 1;
+          }
+          const finishedNow =
+            !row.isFinished &&
+            (params.endedEarly || row.turnCount >= row.maxTurns);
+          if (finishedNow) {
+            row.isFinished = true;
+            row.reviewGenerationStatus = "pending";
+          }
+          return { session: { ...row } as never, finishedNow };
+        },
+      );
+      vi.mocked(resumeRepository.findByIdAndUserId).mockResolvedValue({
+        id: "resume-1",
+        structuredSummary,
+      } as unknown as Awaited<ReturnType<ResumeRepository["findByIdAndUserId"]>>);
+      vi.mocked(messageRepository.createHuman).mockResolvedValue({} as never);
+      vi.mocked(messageRepository.createAi).mockResolvedValue({} as never);
+      return row;
+    }
+
+    function slowReply() {
+      let resume: () => void = () => undefined;
+      vi.mocked(graph.streamMessages).mockImplementation(async function* () {
+        yield { content: "Closing feedback" };
+        await new Promise<void>((r) => {
+          resume = r;
+        });
+        return { content: "Closing feedback" };
+      });
+      return () => resume();
+    }
+
+    it("answers the last question once: the second tap gets 409 and the session ends at its limit", async () => {
+      const row = useStatefulSession({
+        ...baseSession,
+        turnCount: 4,
+        maxTurns: 5,
+      });
+      const finishReply = slowReply();
+
+      const first = createMockResponse();
+      const firstTurn = service.streamTurn(
+        1,
+        baseSession.id,
+        { content: "Final answer", interviewLocale: "en" },
+        first,
+      );
+      await vi.waitFor(() => {
+        expect(first.chunks.join("")).toContain("Closing feedback");
+      });
+
+      await expect(
+        service.streamTurn(
+          1,
+          baseSession.id,
+          { content: "Final answer", interviewLocale: "en" },
+          createMockResponse(),
+        ),
+      ).rejects.toMatchObject({ code: "turn_in_progress" });
+
+      finishReply();
+      await firstTurn;
+
+      // A late resend after the end is refused, not answered.
+      await expect(
+        service.streamTurn(
+          1,
+          baseSession.id,
+          { content: "Final answer", interviewLocale: "en" },
+          createMockResponse(),
+        ),
+      ).rejects.toBeInstanceOf(ConflictError);
+
+      expect(row).toMatchObject({ turnCount: 5, isFinished: true });
+      expect(messageRepository.createHuman).toHaveBeenCalledTimes(1);
+      expect(graph.streamMessages).toHaveBeenCalledTimes(1);
+      expect(reviewGenerationQueue.add).toHaveBeenCalledTimes(1);
+      const metas = first.chunks.filter((c) => c.includes('"isFinished":true'));
+      expect(metas).toHaveLength(1);
+    });
+
+    it("never passes the turn limit or strands the session, even if both taps get past the lock", async () => {
+      const row = useStatefulSession({
+        ...baseSession,
+        turnCount: 4,
+        maxTurns: 5,
+      });
+      // Redis down: the lock fails open and both requests run.
+      const openLock = { acquire: async () => ({ release: async () => {} }) };
+      const unlocked = new InterviewStreamService(
+        sessionRepository,
+        messageRepository,
+        resumeRepository,
+        graph,
+        reviewGenerationQueue,
+        weakAnswerQueue,
+        coverageExtractionQueue,
+        softCoveragePromptLoader,
+        tokenUsageService,
+        reviewRepository,
+        openLock,
+      );
+      const finishReplies: (() => void)[] = [];
+      vi.mocked(graph.streamMessages).mockImplementation(async function* () {
+        yield { content: "Closing" };
+        await new Promise<void>((r) => finishReplies.push(r));
+        return { content: "Closing" };
+      });
+
+      const a = createMockResponse();
+      const b = createMockResponse();
+      const turns = [
+        unlocked.streamTurn(1, baseSession.id, { content: "x", interviewLocale: "en" }, a),
+        unlocked.streamTurn(1, baseSession.id, { content: "x", interviewLocale: "en" }, b),
+      ];
+      await vi.waitFor(() => expect(finishReplies).toHaveLength(2));
+      finishReplies.forEach((finish) => finish());
+      await Promise.all(turns);
+
+      expect(row.turnCount).toBe(5);
+      expect(row.isFinished).toBe(true);
+      expect(reviewGenerationQueue.add).toHaveBeenCalledTimes(1);
+      const finishedMetas = [a, b].filter((r) =>
+        r.chunks.join("").includes('"turnCount":5,"maxTurns":5,"isFinished":true'),
+      );
+      expect(finishedMetas).toHaveLength(2);
     });
   });
 });

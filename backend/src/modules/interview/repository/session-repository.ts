@@ -45,6 +45,24 @@ export type CreateSessionParams = {
   maxTurns?: number;
 };
 
+export type CompleteTurnParams = {
+  sessionId: string;
+  userId: number;
+  aiContent: string;
+  turnId?: string;
+  /** Answer and skip count as a turn; repeat and end do not. */
+  consumesTurn: boolean;
+  /** The candidate ended the interview now. */
+  endedEarly: boolean;
+  interviewLocale: InterviewLocale;
+};
+
+export type CompleteTurnResult = {
+  session: InterviewSession;
+  /** This turn finished the session (it was open before). */
+  finishedNow: boolean;
+};
+
 export class SessionRepository {
   async create(
     params: CreateSessionParams,
@@ -107,6 +125,76 @@ export class SessionRepository {
     return prisma.interviewSession.update({
       where: { id },
       data: { turnCount: { increment: 1 } },
+    });
+  }
+
+  /**
+   * Saves the interviewer's reply and settles the session in one
+   * transaction, so a turn is never half-written:
+   * - the turn count only moves while the session is open and below its
+   *   limit (`maxTurns` includes the automatic "ready" turn), so a racing
+   *   or repeated turn can never push it past the limit;
+   * - "finished" is decided from the row as it is after that update, so a
+   *   session that reached its limit is always marked finished.
+   * `finishedNow` is true only for the turn that finished it.
+   */
+  async completeTurn(params: CompleteTurnParams): Promise<CompleteTurnResult> {
+    const {
+      sessionId,
+      userId,
+      aiContent,
+      turnId,
+      consumesTurn,
+      endedEarly,
+      interviewLocale,
+    } = params;
+
+    return prisma.$transaction(async (tx) => {
+      await tx.interviewMessage.create({
+        data: {
+          sessionId,
+          userId,
+          role: "ai",
+          content: aiContent,
+          ...(turnId ? { turnId } : {}),
+        },
+      });
+
+      if (consumesTurn) {
+        await tx.interviewSession.updateMany({
+          where: {
+            id: sessionId,
+            isFinished: false,
+            turnCount: { lt: tx.interviewSession.fields.maxTurns },
+          },
+          data: { turnCount: { increment: 1 } },
+        });
+      }
+
+      const current = await tx.interviewSession.findUniqueOrThrow({
+        where: { id: sessionId },
+      });
+
+      const shouldFinish =
+        !current.isFinished &&
+        (endedEarly || current.turnCount >= current.maxTurns);
+
+      if (!shouldFinish) {
+        return { session: current, finishedNow: false };
+      }
+
+      const finished = await tx.interviewSession.update({
+        where: { id: sessionId },
+        data: {
+          isFinished: true,
+          endedEarly,
+          interviewLocale,
+          reviewGenerationStatus: "pending",
+          reviewGenerationError: null,
+        },
+      });
+
+      return { session: finished, finishedNow: true };
     });
   }
 

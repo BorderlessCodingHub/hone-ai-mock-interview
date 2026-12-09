@@ -30,7 +30,7 @@ import {
   type ITurnLock,
   type InterviewLocale,
 } from "@/shared";
-import { writeDone, writeEvent } from "@/shared/utils/sse";
+import { type SseEvent, writeDone, writeEvent } from "@/shared/utils/sse";
 
 const SSE_HEADERS = {
   "Content-Type": "text/event-stream",
@@ -179,8 +179,8 @@ export class InterviewStreamService {
 
     const interviewerUsageCapture = createUsageCaptureCallback();
 
-    res.writeHead(200, SSE_HEADERS);
-    res.flushHeaders();
+    // Saved before the stream opens: a failure here is still a plain JSON
+    // error response, never a broken 200.
     if (!resumesStoredTurn) {
       await this.createHumanMessage({
         sessionId,
@@ -191,6 +191,13 @@ export class InterviewStreamService {
       });
     }
 
+    res.writeHead(200, SSE_HEADERS);
+    res.flushHeaders();
+
+    // A client that goes away (reload, lost signal) does not stop the turn:
+    // the reply is still generated and saved, so it is there when the client
+    // comes back or resends the same turn. Only writes to the closed stream
+    // are skipped.
     let aborted = false;
 
     const onClose = (): void => {
@@ -198,6 +205,11 @@ export class InterviewStreamService {
     };
 
     res.on("close", onClose);
+
+    const send = (event: SseEvent, data: unknown): void => {
+      if (aborted || res.writableEnded) return;
+      writeEvent(res, event, data);
+    };
 
     let recentCoverage: { topic: string; angle: string }[] = [];
     let activeReviewTopics: {
@@ -247,20 +259,10 @@ export class InterviewStreamService {
     );
     const iterator = stream[Symbol.asyncIterator]();
 
-    const logAborted = (): void => {
-      logStreamError({
-        flow: "interview",
-        userId,
-        sessionId,
-        err: "Client disconnected during stream",
-        aborted: true,
-      });
-    };
-
     const closeWithError = (err: unknown): void => {
       logStreamError({ flow: "interview", userId, sessionId, err });
 
-      if (res.writableEnded) {
+      if (aborted || res.writableEnded) {
         return;
       }
 
@@ -277,107 +279,67 @@ export class InterviewStreamService {
         | undefined;
 
       while (true) {
-        if (aborted) {
-          logAborted();
-          return;
-        }
-
         const result = await iterator.next();
-        if (aborted) {
-          logAborted();
-          return;
-        }
         if (result.done) {
-          if (aborted) {
-            logAborted();
-            return;
-          }
-
           completedAiMessage = result.value;
-          if (!completedAiMessage?.content) {
-            closeWithError(new Error("Interview response was not saved"));
-            return;
-          }
-
-          await this.messageRepository.createAi({
-            sessionId,
-            userId,
-            content: completedAiMessage.content,
-            ...(turnId ? { turnId } : {}),
-          });
-
           break;
         }
 
-        writeEvent(res, "token", { content: result.value.content });
+        send("token", { content: result.value.content });
       }
 
-      if (aborted) {
-        logAborted();
+      if (!completedAiMessage?.content) {
+        closeWithError(new Error("Interview response was not saved"));
         return;
       }
 
-      await this.tokenUsageService.recordUsage(
-        userId,
-        interviewerUsageCapture.getUsage() ?? completedAiMessage?.usage,
-      );
-
-      const updatedSession = consumesTurn
-        ? await this.sessionRepository.incrementTurnCount(sessionId)
-        : session;
-
-      let isFinished = updatedSession.isFinished;
-      let reviewGenerationStatus: "pending" | "failed" | undefined;
-
-      if (isFinalTurn) {
-        await this.sessionRepository.markFinished(sessionId, interviewLocale, {
+      // The reply exists and is paid for: from here on the turn is finished
+      // whatever happens to the connection.
+      const { session: updatedSession, finishedNow } =
+        await this.sessionRepository.completeTurn({
+          sessionId,
+          userId,
+          aiContent: completedAiMessage.content,
+          turnId,
+          consumesTurn,
           endedEarly,
+          interviewLocale,
         });
-        isFinished = true;
-        reviewGenerationStatus = "pending";
 
-        try {
-          await this.reviewGenerationQueue.add({ sessionId });
-        } catch (enqueueErr) {
-          const message =
-            enqueueErr instanceof Error
-              ? enqueueErr.message
-              : "Failed to enqueue review generation";
-          await this.sessionRepository.markReviewGenerationFailed(
-            sessionId,
-            message,
-          );
-          reviewGenerationStatus = "failed";
-        }
-
-        try {
-          await this.weakAnswerQueue.add({ sessionId });
-        } catch (enqueueErr) {
-          logStreamError({
-            flow: "interview",
-            userId,
-            sessionId,
-            err: enqueueErr,
-          });
-        }
-
-        try {
-          await this.coverageExtractionQueue.add({ sessionId });
-        } catch (enqueueErr) {
-          logStreamError({
-            flow: "interview",
-            userId,
-            sessionId,
-            err: enqueueErr,
-          });
-        }
+      try {
+        await this.tokenUsageService.recordUsage(
+          userId,
+          interviewerUsageCapture.getUsage() ?? completedAiMessage.usage,
+        );
+      } catch (usageErr) {
+        logStreamError({ flow: "interview", userId, sessionId, err: usageErr });
       }
 
-      writeEvent(res, "meta", {
+      let reviewGenerationStatus: "pending" | "failed" | undefined;
+
+      if (finishedNow) {
+        reviewGenerationStatus = await this.enqueueFinishedSessionJobs(
+          userId,
+          sessionId,
+        );
+      }
+
+      if (aborted) {
+        logStreamError({
+          flow: "interview",
+          userId,
+          sessionId,
+          err: "Client disconnected during stream; reply saved",
+          aborted: true,
+        });
+        return;
+      }
+
+      send("meta", {
         turnCount: updatedSession.turnCount,
-        maxTurns: session.maxTurns,
-        isFinished,
-        endedEarly,
+        maxTurns: updatedSession.maxTurns,
+        isFinished: updatedSession.isFinished,
+        endedEarly: updatedSession.endedEarly,
         ...(reviewGenerationStatus !== undefined
           ? { reviewGenerationStatus }
           : {}),
@@ -385,15 +347,57 @@ export class InterviewStreamService {
       writeDone(res);
       res.end();
     } catch (err) {
-      if (aborted) {
-        logAborted();
-      } else {
-        closeWithError(err);
-      }
+      closeWithError(err);
     } finally {
       res.off("close", onClose);
       await iterator.return?.(undefined);
     }
+  }
+
+  /** Queues the after-interview jobs; returns the review generation status. */
+  private async enqueueFinishedSessionJobs(
+    userId: number,
+    sessionId: string,
+  ): Promise<"pending" | "failed"> {
+    let reviewGenerationStatus: "pending" | "failed" = "pending";
+
+    try {
+      await this.reviewGenerationQueue.add({ sessionId });
+    } catch (enqueueErr) {
+      const message =
+        enqueueErr instanceof Error
+          ? enqueueErr.message
+          : "Failed to enqueue review generation";
+      await this.sessionRepository.markReviewGenerationFailed(
+        sessionId,
+        message,
+      );
+      reviewGenerationStatus = "failed";
+    }
+
+    try {
+      await this.weakAnswerQueue.add({ sessionId });
+    } catch (enqueueErr) {
+      logStreamError({
+        flow: "interview",
+        userId,
+        sessionId,
+        err: enqueueErr,
+      });
+    }
+
+    try {
+      await this.coverageExtractionQueue.add({ sessionId });
+    } catch (enqueueErr) {
+      logStreamError({
+        flow: "interview",
+        userId,
+        sessionId,
+        err: enqueueErr,
+      });
+    }
+
+    return reviewGenerationStatus;
   }
 
   /**
