@@ -400,18 +400,17 @@ export default function ResumesPage() {
                           type="button"
                           onClick={() => handleSetActive(resume.id)}
                           className={cn(
-                            "flex min-h-11 cursor-pointer items-center gap-1 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jade focus-visible:ring-offset-2",
+                            "flex min-h-11 cursor-pointer items-center justify-center gap-1 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jade focus-visible:ring-offset-2",
                             isActive
                               ? "border-transparent bg-jade-deep text-white"
                               : "border-border-hairline text-ink-black hover:bg-mist-gray",
                           )}
                         >
-                          <Star
-                            className={cn(
-                              "h-3.5 w-3.5 fill-current",
-                              isActive ? "text-yellow-300" : "text-transparent",
-                            )}
-                          />
+                          {/* An invisible star pushed "Set Active" off-centre,
+                              so it only renders on the active resume. */}
+                          {isActive && (
+                            <Star className="h-3.5 w-3.5 fill-current text-yellow-300" />
+                          )}
                           {isActive ? "Active" : "Set Active"}
                         </button>
                       )}
