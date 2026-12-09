@@ -171,6 +171,46 @@ describe("ReviewGenerationService", () => {
       });
     }
 
+    it("marks skipped questions and an early end in the transcript", async () => {
+      mockHappyPathDeps();
+      vi.mocked(sessionRepository.findById).mockResolvedValue({
+        ...baseSession,
+        endedEarly: true,
+        turnCount: 3,
+        maxTurns: 6,
+      });
+      vi.mocked(messageRepository.listBySessionId).mockResolvedValue([
+        {
+          id: "m1",
+          sessionId: baseSession.id,
+          userId: 1,
+          role: "ai",
+          kind: "answer",
+          content: "How do you scale reads?",
+          createdAt: new Date(),
+        },
+        {
+          id: "m2",
+          sessionId: baseSession.id,
+          userId: 1,
+          role: "human",
+          kind: "skip",
+          content: "[skip]",
+          createdAt: new Date(),
+        },
+      ] as Awaited<ReturnType<MessageRepository["listBySessionId"]>>);
+
+      await service.process(baseSession.id);
+
+      const [input] = vi.mocked(reviewItemsGenerator.generate).mock.calls[0]!;
+      expect(input.transcript).toContain(
+        "human: [skip] (candidate skipped this question — NOT ANSWERED)",
+      );
+      expect(input.transcript).toContain(
+        "The candidate ended the interview after 2 of 5 planned questions",
+      );
+    });
+
     it("marks ready after generate and merge", async () => {
       mockHappyPathDeps();
 

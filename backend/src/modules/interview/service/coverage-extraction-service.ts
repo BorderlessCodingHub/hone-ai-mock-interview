@@ -1,3 +1,4 @@
+import { formatInterviewTranscript } from "@/modules/interview/constants/candidate-actions";
 import { createUsageCaptureCallback } from "@/modules/token-usage/callbacks/token-usage-callback";
 import type { TokenUsageService } from "@/modules/token-usage/service/token-usage-service";
 import { TOPIC_COVERAGE_RETENTION_PER_USER } from "@/modules/interview/constants/topic-coverage";
@@ -55,9 +56,7 @@ export class CoverageExtractionService {
     }
 
     const messages = await this.messageRepository.listBySessionId(sessionId);
-    const transcript = messages
-      .map((message) => `${message.role}: ${message.content}`)
-      .join("\n");
+    const transcript = formatInterviewTranscript(messages, session);
 
     const usageCapture = createUsageCaptureCallback();
     const coverage = await this.topicCoverageGenerator.generate(

@@ -1,4 +1,5 @@
 import { TOPIC_COVERAGE_MAX_PER_SESSION } from "@/modules/interview/constants/topic-coverage";
+import { CANDIDATE_ACTION_MARKERS_RULE } from "@/modules/interview/constants/candidate-actions";
 import { buildJobDescriptionBlock } from "@/modules/interview/prompts/interviewer-system-prompt";
 
 export const PERSONA_SECTION_HEADER = "## Role";
@@ -32,7 +33,10 @@ Rules:
 - Always write topic and angle in English only. These are internal labels for an English system prompt, not candidate-facing text.
 - Prefer a concrete technical focus over vague labels like "overview", "discussion", or "basics".
 - Do not invent topics or angles that were not discussed in the transcript.
-- If nothing substantive was covered, return an empty items list.${targetRoleClause}`;
+- A question the candidate skipped was not genuinely discussed: do not extract it.
+- If nothing substantive was covered, return an empty items list.${targetRoleClause}
+
+${CANDIDATE_ACTION_MARKERS_RULE}`;
 }
 
 export function buildTopicCoverageGeneratorPrompt(

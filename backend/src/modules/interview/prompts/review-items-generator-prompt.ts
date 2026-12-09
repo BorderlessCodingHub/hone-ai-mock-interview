@@ -2,6 +2,7 @@ import type {
   InterviewLevel,
   ReviewPriority,
 } from "@/modules/interview/validations/interview-schemas";
+import { CANDIDATE_ACTION_MARKERS_RULE } from "@/modules/interview/constants/candidate-actions";
 import { buildJobDescriptionBlock } from "@/modules/interview/prompts/interviewer-system-prompt";
 import { resumeToMarkdown } from "@/modules/resumes/format/resume-to-markdown";
 import type { StructuredSummary } from "@/modules/resumes/validations/resume-schemas";
@@ -73,6 +74,9 @@ function buildInstructionsBlock(hasJobDescription: boolean): string {
 
   return `${INSTRUCTIONS_SECTION_HEADER}
 Identify gaps and weaknesses from the interview. Emit one item per distinct (topic, angle) pair.
+
+${CANDIDATE_ACTION_MARKERS_RULE}
+A skipped question is not evidence of a wrong answer; at most, its topic may become a low-to-medium item to practise, described as "not answered". If the interview ended early, only judge what was actually covered.
 
 - topic: short subject label (1–4 words), e.g. "Caching".
 - angle: the specific interview probe/facet that exposed the gap (2–8 words), e.g. "write-path invalidation".

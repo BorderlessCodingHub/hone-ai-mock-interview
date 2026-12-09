@@ -11,6 +11,9 @@ import {
   CANDIDATE_ACTIONS_SECTION_HEADER,
   CURRENT_ACTION_SECTION_HEADER,
 } from "@/modules/interview/prompts/interviewer-system-prompt";
+import { buildReviewItemsGeneratorPrompt } from "@/modules/interview/prompts/review-items-generator-prompt";
+import { buildTopicCoverageGeneratorPrompt } from "@/modules/interview/prompts/topic-coverage-generator-prompt";
+import { buildWeakAnswersGeneratorPrompt } from "@/modules/interview/prompts/weak-answers-generator-prompt";
 import type { StructuredSummary } from "@/modules/resumes/validations/resume-schemas";
 
 import {
@@ -194,5 +197,43 @@ describe("closing feedback prompt candidate actions", () => {
     });
 
     expect(prompt).toContain("No interview question was answered");
+  });
+});
+
+describe("post-session generator prompts understand action markers", () => {
+  const transcript = formatInterviewTranscript([
+    { role: "ai", content: "How do you scale reads?" },
+    { role: "human", kind: "skip", content: "[skip]" },
+  ]);
+
+  it("weak answers: never grades a skipped question", () => {
+    const prompt = buildWeakAnswersGeneratorPrompt({
+      transcript,
+      structuredSummary: resumeSummary,
+    });
+
+    expect(prompt).toContain(CANDIDATE_ACTION_MARKERS.skip);
+    expect(prompt).toContain("Never emit an item for a skipped question");
+  });
+
+  it("review items: does not treat a skip as a wrong answer", () => {
+    const prompt = buildReviewItemsGeneratorPrompt({
+      transcript,
+      existingItems: [],
+      structuredSummary: resumeSummary,
+      level: "mid",
+    });
+
+    expect(prompt).toContain(
+      "A skipped question is not evidence of a wrong answer",
+    );
+  });
+
+  it("topic coverage: does not extract skipped questions", () => {
+    const prompt = buildTopicCoverageGeneratorPrompt({ transcript });
+
+    expect(prompt).toContain(
+      "A question the candidate skipped was not genuinely discussed",
+    );
   });
 });

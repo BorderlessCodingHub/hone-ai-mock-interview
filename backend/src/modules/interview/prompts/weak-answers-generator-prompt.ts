@@ -1,3 +1,4 @@
+import { CANDIDATE_ACTION_MARKERS_RULE } from "@/modules/interview/constants/candidate-actions";
 import { buildJobDescriptionBlock } from "@/modules/interview/prompts/interviewer-system-prompt";
 import { resumeToMarkdown } from "@/modules/resumes/format/resume-to-markdown";
 import type { StructuredSummary } from "@/modules/resumes/validations/resume-schemas";
@@ -33,6 +34,9 @@ For every interviewer question paired with a candidate answer in the transcript,
 
 Only emit an item in the output for answers evaluated as "incorrect", "incomplete", or "insufficient".
 Do not emit items for "satisfactory" answers.
+
+${CANDIDATE_ACTION_MARKERS_RULE}
+Never emit an item for a skipped question, a repeat request, or the early-end marker: they are not answers, so there is nothing to evaluate.
 
 For each emitted item, include:
 - question: the interviewer's question, verbatim from the transcript.
