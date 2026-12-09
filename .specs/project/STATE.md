@@ -1,7 +1,7 @@
 # State
 
-**Last Updated:** 2026-12-08  
-**Current Work:** LABS01-194 (pinned current question card) and LABS01-195 (expandable answer editor with code blocks) — merged into `main`. Quick task 005 (snapshot resume name on interview) — automated tests passed; local migration applied. Quick task 006 (404 → dashboard + persist practice turns) — done; commit deferred. Review session recap — automated validation complete (UAT pending). Resume file preview — Validate found UI regression (`87784e9` Download-only vs spec View/PDF-tab). Resume TeX upload — automated validation complete (commits deferred).
+**Last Updated:** 2026-12-09  
+**Current Work:** LABS01-196 (voice answers with review) — done on `LABS01-196-voice-review`, pending merge. LABS01-194 (pinned current question card) and LABS01-195 (expandable answer editor with code blocks) — merged into `main`. Quick task 005 (snapshot resume name on interview) — automated tests passed; local migration applied. Quick task 006 (404 → dashboard + persist practice turns) — done; commit deferred. Review session recap — automated validation complete (UAT pending). Resume file preview — Validate found UI regression (`87784e9` Download-only vs spec View/PDF-tab). Resume TeX upload — automated validation complete (commits deferred).
 
 ---
 
@@ -207,6 +207,7 @@ _None_
 
 | # | Description | Date | Commit | Status |
 | --- | ---------- | ---- | ------ | ------ |
+| LABS01-196 | Voice answers with review: a transcript never goes straight into the draft — it waits in a panel above the composer with Use (inserted at the caret or at the end, with spacing; a caret in a code block puts it after the block, closing an open one), Edit (editable text, Ctrl/⌘+Enter uses), Re-record and Discard (Esc); transcription errors (network, empty audio/transcript) show inline with Retry (clip kept) or Re-record / Dismiss and never touch the draft; typing stays open while recording, transcribing and reviewing; Send is held (with a hint) while audio or a transcript waits for a decision; same flow in the study review chat | 2026-12-09 | — | ✅ Done (unit tests; browser UAT pending) |
 | LABS01-194 | Pinned "Current question" card above the interview chat (collapsed ~3 lines, Show more); opens on the last paragraph with `?` (start of a trailing run of question paragraphs), so feedback and rhetorical `?` before it are skipped; no `?` → last paragraph. Limit: heuristic on rendered markdown — definitive fix is the backend sending the question separately | 2026-12-08 | — | ✅ Done (unit tests; browser UAT pending) |
 | LABS01-195 | Answer editor: one field mixes prose and fenced code — `</>` inserts a code block at the caret (or fences the selection); inside a block Tab/Shift+Tab indent, Enter keeps indent, Esc then Tab leaves; Enter sends one-line answers (on touch screens Return always adds a line), otherwise Ctrl/⌘+Enter or Send; auto-grows to 40% of the viewport and expands to the full chat pane (pinned question stays); answer sent as markdown and code rendered in chat, review, feedback and weak answers; pinned question ignores `?` in code; rejected sends give the draft back | 2026-12-08 | — | ✅ Done (unit tests; browser UAT pending) |
 | 006 | 404 CTA → `/dashboard`; persist practice turn count in localStorage | 2026-08-30 | — | ✅ Done (commit deferred; `/practice` UAT login-blocked) |
