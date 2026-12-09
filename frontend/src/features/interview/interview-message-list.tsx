@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 
 import type {
   InterviewMessageKind,
@@ -18,6 +18,9 @@ import {
   getInterviewWelcomeText,
 } from "./interview-ready-message";
 import { getMessageAction } from "./lib/interview-actions";
+
+/** Within this distance of the end, the reader counts as at the bottom. */
+const STICK_TO_BOTTOM_PX = 32;
 
 export type DisplayMessage =
   | SessionMessage
@@ -86,6 +89,36 @@ export function InterviewMessageList({
 
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, hasFooter]);
+
+  // The list gets shorter when the phone keyboard opens (or the composer
+  // grows): a reader at the newest message keeps it in view instead of
+  // letting it slide under the composer. Scrolled up, the position stays.
+  useEffect(() => {
+    const container = scrollRef.current;
+    if (!container || typeof ResizeObserver === "undefined") return;
+
+    let atBottom = true;
+    let lastTop = container.scrollTop;
+    const onScroll = () => {
+      const distance =
+        container.scrollHeight - container.scrollTop - container.clientHeight;
+      if (distance <= STICK_TO_BOTTOM_PX) atBottom = true;
+      // Only the reader scrolling up lets go of the bottom: a smooth scroll
+      // on its way down to a new message passes through "not at bottom".
+      else if (container.scrollTop < lastTop) atBottom = false;
+      lastTop = container.scrollTop;
+    };
+    const observer = new ResizeObserver(() => {
+      if (atBottom) container.scrollTop = container.scrollHeight;
+    });
+
+    container.addEventListener("scroll", onScroll, { passive: true });
+    observer.observe(container);
+    return () => {
+      container.removeEventListener("scroll", onScroll);
+      observer.disconnect();
+    };
+  }, []);
 
   return (
     <div
