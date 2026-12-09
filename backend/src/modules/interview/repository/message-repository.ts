@@ -2,6 +2,7 @@ import prisma from "@/infrastructure/database";
 import {
   MessageRole,
   type InterviewMessage,
+  type MessageKind,
   type MessageRole as MessageRoleType,
 } from "../../../../prisma/generated/client";
 
@@ -9,6 +10,8 @@ export type CreateMessageParams = {
   sessionId: string;
   userId: number;
   content: string;
+  /** Candidate action this message represents. Defaults to "answer". */
+  kind?: MessageKind;
 };
 
 export class MessageRepository {
@@ -63,9 +66,9 @@ export class MessageRepository {
     role: MessageRoleType,
     params: CreateMessageParams,
   ): Promise<InterviewMessage> {
-    const { sessionId, userId, content } = params;
+    const { sessionId, userId, content, kind } = params;
     return prisma.interviewMessage.create({
-      data: { sessionId, userId, role, content },
+      data: { sessionId, userId, role, content, ...(kind ? { kind } : {}) },
     });
   }
 }

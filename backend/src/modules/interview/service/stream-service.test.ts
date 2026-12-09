@@ -55,6 +55,7 @@ const baseSession = {
   turnCount: 0,
   maxTurns: 5,
   isFinished: false,
+  endedEarly: false,
   reviewGenerationStatus: "idle" as const,
   reviewGenerationError: null,
   createdAt: new Date("2026-01-01T00:00:00.000Z"),
@@ -203,6 +204,7 @@ describe("InterviewStreamService", () => {
     vi.mocked(sessionRepository.findByIdAndUserId).mockResolvedValue({
       ...baseSession,
       isFinished: true,
+      endedEarly: false,
     });
 
     const res = createMockResponse();
@@ -427,6 +429,7 @@ describe("InterviewStreamService", () => {
       ...baseSession,
       turnCount: 5,
       isFinished: true,
+      endedEarly: false,
       reviewGenerationStatus: "pending",
     });
     vi.mocked(messageRepository.createHuman).mockResolvedValue({} as never);
@@ -498,12 +501,14 @@ describe("InterviewStreamService", () => {
       ...baseSession,
       turnCount: 5,
       isFinished: true,
+      endedEarly: false,
       reviewGenerationStatus: "pending",
     });
     vi.mocked(sessionRepository.markReviewGenerationFailed).mockResolvedValue({
       ...baseSession,
       turnCount: 5,
       isFinished: true,
+      endedEarly: false,
       reviewGenerationStatus: "failed",
       reviewGenerationError: "Redis unavailable",
     });
@@ -564,6 +569,7 @@ describe("InterviewStreamService", () => {
       ...baseSession,
       turnCount: 5,
       isFinished: true,
+      endedEarly: false,
       reviewGenerationStatus: "pending",
     });
     vi.mocked(weakAnswerQueue.add).mockRejectedValue(
@@ -613,6 +619,7 @@ describe("InterviewStreamService", () => {
       ...baseSession,
       turnCount: 5,
       isFinished: true,
+      endedEarly: false,
       reviewGenerationStatus: "pending",
     });
     vi.mocked(messageRepository.createHuman).mockResolvedValue({} as never);
@@ -774,6 +781,7 @@ describe("InterviewStreamService", () => {
       ...baseSession,
       turnCount: 5,
       isFinished: true,
+      endedEarly: false,
       reviewGenerationStatus: "pending",
     });
     vi.mocked(messageRepository.createHuman).mockResolvedValue({} as never);
@@ -856,6 +864,7 @@ describe("InterviewStreamService", () => {
       ...baseSession,
       turnCount: 5,
       isFinished: true,
+      endedEarly: false,
       reviewGenerationStatus: "pending",
     });
     vi.mocked(coverageExtractionQueue.add).mockRejectedValue(

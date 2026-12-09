@@ -43,6 +43,16 @@ export const MessageRole = {
 export type MessageRole = (typeof MessageRole)[keyof typeof MessageRole]
 
 
+export const MessageKind = {
+  answer: 'answer',
+  repeat: 'repeat',
+  skip: 'skip',
+  end: 'end'
+} as const
+
+export type MessageKind = (typeof MessageKind)[keyof typeof MessageKind]
+
+
 export const ReviewPriority = {
   high: 'high',
   medium: 'medium',

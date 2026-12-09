@@ -54,6 +54,7 @@ const baseSession = {
   turnCount: 5,
   maxTurns: 5,
   isFinished: true,
+  endedEarly: false,
   reviewGenerationStatus: "pending" as const,
   reviewGenerationError: null,
   createdAt: new Date("2026-01-01T00:00:00.000Z"),
@@ -142,6 +143,7 @@ describe("ReviewGenerationService", () => {
           sessionId: baseSession.id,
           userId: 1,
           role: "human",
+          kind: "answer",
           content: "Hello",
           createdAt: new Date(),
         },
@@ -150,6 +152,7 @@ describe("ReviewGenerationService", () => {
           sessionId: baseSession.id,
           userId: 1,
           role: "ai",
+          kind: "answer",
           content: "Hi there",
           createdAt: new Date(),
         },
@@ -280,6 +283,7 @@ describe("ReviewGenerationService", () => {
       vi.mocked(sessionRepository.findById).mockResolvedValue({
         ...baseSession,
         isFinished: false,
+        endedEarly: false,
         turnCount: 2,
       });
 
@@ -459,6 +463,7 @@ describe("ReviewGenerationService", () => {
         turnCount: baseSession.turnCount,
         maxTurns: baseSession.maxTurns,
         isFinished: true,
+        endedEarly: false,
         hasJobDescription: true,
         createdAt: baseSession.createdAt,
         reviewGenerationStatus: "pending",

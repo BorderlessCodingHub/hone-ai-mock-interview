@@ -108,6 +108,7 @@ export const InterviewSessionScalarFieldEnum = {
   turnCount: 'turnCount',
   maxTurns: 'maxTurns',
   isFinished: 'isFinished',
+  endedEarly: 'endedEarly',
   reviewGenerationStatus: 'reviewGenerationStatus',
   reviewGenerationError: 'reviewGenerationError',
   createdAt: 'createdAt'
@@ -121,6 +122,7 @@ export const InterviewMessageScalarFieldEnum = {
   sessionId: 'sessionId',
   userId: 'userId',
   role: 'role',
+  kind: 'kind',
   content: 'content',
   createdAt: 'createdAt'
 } as const

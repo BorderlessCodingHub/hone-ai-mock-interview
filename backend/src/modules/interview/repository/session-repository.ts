@@ -113,11 +113,13 @@ export class SessionRepository {
   async markFinished(
     id: string,
     interviewLocale: InterviewLocale,
+    options: { endedEarly?: boolean } = {},
   ): Promise<InterviewSession> {
     return prisma.interviewSession.update({
       where: { id },
       data: {
         isFinished: true,
+        endedEarly: options.endedEarly ?? false,
         interviewLocale,
         reviewGenerationStatus: "pending",
         reviewGenerationError: null,

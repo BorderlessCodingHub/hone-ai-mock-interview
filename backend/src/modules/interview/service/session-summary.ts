@@ -19,6 +19,8 @@ export type SessionSummary = {
   turnCount: number;
   maxTurns: number;
   isFinished: boolean;
+  /** True when the candidate ended the interview before the planned last turn. */
+  endedEarly: boolean;
   hasJobDescription: boolean;
   createdAt: Date;
   reviewGenerationStatus: "idle" | "pending" | "ready" | "failed";
@@ -39,6 +41,7 @@ export function toSessionSummary(
     turnCount: session.turnCount,
     maxTurns: session.maxTurns,
     isFinished: session.isFinished,
+    endedEarly: session.endedEarly,
     hasJobDescription: session.jobDescription != null,
     createdAt: session.createdAt,
     reviewGenerationStatus: session.reviewGenerationStatus,

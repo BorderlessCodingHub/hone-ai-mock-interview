@@ -1369,6 +1369,7 @@ export const InterviewSessionScalarFieldEnum = {
   turnCount: 'turnCount',
   maxTurns: 'maxTurns',
   isFinished: 'isFinished',
+  endedEarly: 'endedEarly',
   reviewGenerationStatus: 'reviewGenerationStatus',
   reviewGenerationError: 'reviewGenerationError',
   createdAt: 'createdAt'
@@ -1382,6 +1383,7 @@ export const InterviewMessageScalarFieldEnum = {
   sessionId: 'sessionId',
   userId: 'userId',
   role: 'role',
+  kind: 'kind',
   content: 'content',
   createdAt: 'createdAt'
 } as const
@@ -1718,6 +1720,20 @@ export type EnumMessageRoleFieldRefInput<$PrismaModel> = FieldRefInputType<$Pris
  * Reference to a field of type 'MessageRole[]'
  */
 export type ListEnumMessageRoleFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'MessageRole[]'>
+    
+
+
+/**
+ * Reference to a field of type 'MessageKind'
+ */
+export type EnumMessageKindFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'MessageKind'>
+    
+
+
+/**
+ * Reference to a field of type 'MessageKind[]'
+ */
+export type ListEnumMessageKindFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'MessageKind[]'>
     
 
 

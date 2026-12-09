@@ -20,6 +20,15 @@ enum MessageRole {
   ai
 }
 
+/// What a candidate message represents: a real answer, or an explicit action
+/// (repeat the question, skip it, end the interview early).
+enum MessageKind {
+  answer
+  repeat
+  skip
+  end
+}
+
 enum ReviewPriority {
   high
   medium
@@ -93,6 +102,7 @@ model InterviewSession {
   turnCount              Int                    @default(0) @map("turn_count")
   maxTurns               Int                    @map("max_turns")
   isFinished             Boolean                @default(false) @map("is_finished")
+  endedEarly             Boolean                @default(false) @map("ended_early")
   reviewGenerationStatus ReviewGenerationStatus @default(idle) @map("review_generation_status")
   reviewGenerationError  String?                @map("review_generation_error") @db.Text
   createdAt              DateTime               @default(now()) @map("created_at")
@@ -115,6 +125,7 @@ model InterviewMessage {
   sessionId String      @map("session_id")
   userId    Int         @map("user_id")
   role      MessageRole
+  kind      MessageKind @default(answer)
   content   String      @db.Text
   createdAt DateTime    @default(now()) @map("created_at")
 

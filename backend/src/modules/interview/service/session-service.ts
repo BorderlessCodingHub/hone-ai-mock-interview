@@ -1,3 +1,4 @@
+import type { CandidateAction } from "@/modules/interview/constants/candidate-actions";
 import type { MessageRepository } from "@/modules/interview/repository/message-repository";
 import type { SessionRepository } from "@/modules/interview/repository/session-repository";
 import { sanitizeJobDescription } from "@/modules/interview/security/sanitize-job-description";
@@ -15,6 +16,8 @@ export type {
 export type SessionMessage = {
   id: string;
   role: "human" | "ai";
+  /** Candidate action for human messages; always "answer" for AI messages. */
+  kind: CandidateAction;
   content: string;
   createdAt: Date;
 };
@@ -136,6 +139,7 @@ export class SessionService {
     const messages = page.reverse().map((message) => ({
       id: message.id,
       role: message.role,
+      kind: message.kind,
       content: message.content,
       createdAt: message.createdAt,
     }));
