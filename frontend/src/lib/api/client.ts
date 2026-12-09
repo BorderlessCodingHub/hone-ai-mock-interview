@@ -1,14 +1,8 @@
 import { env } from "@/config/env";
 
-export class ApiError extends Error {
-  constructor(
-    message: string,
-    public status: number,
-    public body?: unknown,
-  ) {
-    super(message);
-  }
-}
+import { ApiError } from "./api-error";
+
+export { ApiError };
 
 type RequestOptions = {
   method?: string;

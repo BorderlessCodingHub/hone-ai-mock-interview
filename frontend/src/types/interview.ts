@@ -65,6 +65,8 @@ export type SessionMessage = {
   createdAt: string;
   /** Missing on messages from before the field existed: read as `answer`. */
   kind?: InterviewMessageKind;
+  /** Client id of the turn this message belongs to; absent on older ones. */
+  turnId?: string;
 };
 
 export type ListSessionsResponse = {

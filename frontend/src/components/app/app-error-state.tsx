@@ -12,39 +12,10 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-import { ApiError } from "@/lib/api/client";
+import { getErrorKind, getErrorMessage, type ErrorKind } from "@/lib/api/error-copy";
 import { cn } from "@/lib/utils";
 
-type ErrorKind = "server" | "network" | "notFound" | "other";
-
-function getErrorKind(error: unknown): ErrorKind {
-  if (error instanceof ApiError) {
-    if (error.status >= 500) return "server";
-    if (error.status === 404) return "notFound";
-    return "other";
-  }
-  // fetch() rejects with a TypeError when the request never reaches a server.
-  if (error instanceof TypeError) return "network";
-  return "other";
-}
-
-/**
- * User-facing text for a failed request. Server errors (5xx) and network
- * failures get a friendly message instead of raw text such as
- * "Internal server error"; 4xx messages are written for users, so keep them.
- */
-export function getErrorMessage(error: unknown, fallback: string): string {
-  switch (getErrorKind(error)) {
-    case "server":
-      return "Something went wrong on our side. Please try again in a moment.";
-    case "network":
-      return "We couldn't reach Hone. Check your connection and try again.";
-    default:
-      return error instanceof ApiError && error.message
-        ? error.message
-        : fallback;
-  }
-}
+export { getErrorMessage };
 
 const ICONS: Record<ErrorKind, LucideIcon> = {
   server: CloudOff,

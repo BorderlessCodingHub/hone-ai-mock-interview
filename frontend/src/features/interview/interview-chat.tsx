@@ -48,6 +48,16 @@ import {
   getActionAvailability,
   needsConfirmation,
 } from "./lib/interview-actions";
+import {
+  classifyTurnError,
+  getStoredTurn,
+  hasReplyLanded,
+  REPLY_POLL_ATTEMPTS,
+  REPLY_POLL_INTERVAL_MS,
+  shouldRestoreDraft,
+  shouldRetrySameTurn,
+  TURN_IN_PROGRESS_MESSAGE,
+} from "./lib/turn-errors";
 import { createTurnGate, createTurnId } from "./lib/turn-gate";
 import {
   getInterviewReadyMessage,
@@ -68,6 +78,7 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
   const [streamingContent, setStreamingContent] = useState("");
   const [pendingHuman, setPendingHuman] = useState<SessionMessage | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+  const unmountedRef = useRef(false);
   // One turn at a time, decided synchronously (see createTurnGate).
   const turnGateRef = useRef(createTurnGate());
   const streamingContentRef = useRef("");
@@ -260,9 +271,59 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
     [queryClient, sessionId],
   );
 
-  const invalidateAfterTurn = useCallback(() => {
+  /** Refetch the chat and the session from the server after any turn. */
+  const resyncAfterTurn = useCallback(() => {
+    void queryClient.invalidateQueries({
+      queryKey: queryKeys.sessionMessages(sessionId),
+    });
+    void queryClient.invalidateQueries({
+      queryKey: queryKeys.session(sessionId),
+    });
     void queryClient.invalidateQueries({ queryKey: queryKeys.sessions });
-  }, [queryClient]);
+  }, [queryClient, sessionId]);
+
+  const fetchLatestMessages = useCallback(
+    () =>
+      fetchWithAuth((token) =>
+        interviewApi.getMessages(sessionId, token, { limit: 5 }),
+      ).then((page) => page.messages),
+    [fetchWithAuth, sessionId],
+  );
+
+  /** Whether the server kept this turn (after a drop, before giving text back). */
+  const isTurnSaved = useCallback(
+    async (turnId: string): Promise<boolean | undefined> => {
+      try {
+        return getStoredTurn(await fetchLatestMessages(), turnId).humanSaved;
+      } catch {
+        return undefined;
+      }
+    },
+    [fetchLatestMessages],
+  );
+
+  /**
+   * Polls the newest messages until the reply lands: the reply of `turnId`,
+   * or (null) any interviewer message after the last candidate one. Gives
+   * up after a while; the chat is refetched either way.
+   */
+  const waitForReply = useCallback(
+    async (turnId: string | null): Promise<boolean> => {
+      for (let attempt = 0; attempt < REPLY_POLL_ATTEMPTS; attempt++) {
+        await new Promise((resolve) =>
+          setTimeout(resolve, REPLY_POLL_INTERVAL_MS),
+        );
+        if (unmountedRef.current) return false;
+        try {
+          if (hasReplyLanded(await fetchLatestMessages(), turnId)) return true;
+        } catch {
+          // Keep waiting: one failed poll says nothing about the reply.
+        }
+      }
+      return false;
+    },
+    [fetchLatestMessages],
+  );
 
   async function handleRetryReviewGeneration() {
     try {
@@ -291,7 +352,11 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
   }
 
   useEffect(() => {
-    return () => abortRef.current?.abort();
+    unmountedRef.current = false;
+    return () => {
+      unmountedRef.current = true;
+      abortRef.current?.abort();
+    };
   }, []);
 
   /**
@@ -335,54 +400,89 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
       content: turn.content ?? "",
       createdAt: new Date().toISOString(),
       kind: turn.action ?? "answer",
+      turnId,
     });
     setIsStreaming(true);
-    setStreamingContent("");
-    streamingContentRef.current = "";
-    abortRef.current = new AbortController();
+
+    let retries = 0;
 
     try {
-      await streamInterviewTurn(sessionId, turn, locale, token, {
-        signal: abortRef.current.signal,
-        turnId,
-        onToken: (chunk) => {
-          streamingContentRef.current += chunk;
-          setStreamingContent((prev) => prev + chunk);
-          setWorkingAction(null);
-        },
-        onMeta: (meta) => {
-          updateSessionMeta(meta);
-          if (meta.isFinished) {
-            trackEvent({
-              name: "interview_completed",
-              properties: { turns: meta.maxTurns },
-            });
-            toast.success(
-              meta.endedEarly
-                ? actionCopy.endedToast
-                : "Interview finished. Review your feedback below.",
-            );
-          }
-        },
-      });
+      while (true) {
+        setStreamingContent("");
+        streamingContentRef.current = "";
+        abortRef.current = new AbortController();
 
-      mergeStreamedMessages(turn, streamingContentRef.current, pendingId);
-      setIsStreaming(false);
-      setStreamingContent("");
-      setPendingHuman(null);
-      invalidateAfterTurn();
-      return true;
-    } catch (err) {
-      if (err instanceof Error && err.name === "AbortError") {
-        invalidateAfterTurn();
-        return true;
+        try {
+          await streamInterviewTurn(sessionId, turn, locale, token, {
+            signal: abortRef.current.signal,
+            // Same id on every attempt: a resend replays, never re-answers.
+            turnId,
+            onToken: (chunk) => {
+              streamingContentRef.current += chunk;
+              setStreamingContent((prev) => prev + chunk);
+              setWorkingAction(null);
+            },
+            onMeta: (meta) => {
+              updateSessionMeta(meta);
+              if (meta.isFinished) {
+                trackEvent({
+                  name: "interview_completed",
+                  properties: { turns: meta.maxTurns },
+                });
+                toast.success(
+                  meta.endedEarly
+                    ? actionCopy.endedToast
+                    : "Interview finished. Review your feedback below.",
+                  // A replayed final turn must not toast twice.
+                  { id: `interview-finished-${sessionId}` },
+                );
+              }
+            },
+          });
+
+          mergeStreamedMessages(turn, streamingContentRef.current, pendingId);
+          setIsStreaming(false);
+          setStreamingContent("");
+          setPendingHuman(null);
+          return true;
+        } catch (err) {
+          const kind = classifyTurnError(err);
+
+          if (kind === "aborted") return true;
+
+          if (shouldRetrySameTurn(kind, retries)) {
+            // The connection dropped: send the same turn again. The server
+            // replays the reply if it finished, or says it is still on it.
+            retries += 1;
+            continue;
+          }
+
+          if (kind === "turn_in_progress") {
+            toast.info(TURN_IN_PROGRESS_MESSAGE, {
+              id: `turn-in-progress-${sessionId}`,
+            });
+            // After our own resend, the running turn is this one: wait for
+            // its reply. Otherwise another tab or tap is answering; wait
+            // for that reply so this chat catches up, and give the answer
+            // back (it was not saved).
+            const ownTurnRunning = retries > 0;
+            await waitForReply(ownTurnRunning ? turnId : null);
+            return !shouldRestoreDraft(kind, ownTurnRunning);
+          }
+
+          toast.error(getErrorMessage(err, "Stream failed"));
+
+          if (kind === "interrupted") {
+            const saved = await isTurnSaved(turnId);
+            return !shouldRestoreDraft(kind, saved);
+          }
+
+          return !shouldRestoreDraft(kind);
+        }
       }
-      toast.error(getErrorMessage(err, "Stream failed"));
-      invalidateAfterTurn();
-      // An error response means the stream never started: the answer was
-      // not taken. Failures mid-stream keep it (it may be saved already).
-      return !(err instanceof ApiError);
     } finally {
+      // Whatever happened, show what the server really has.
+      resyncAfterTurn();
       setIsStreaming(false);
       setStreamingContent("");
       streamingContentRef.current = "";

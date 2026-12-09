@@ -36,6 +36,7 @@ import type {
   ReviewSessionStreamMetaProgress,
 } from "@/types/review-sessions";
 
+import { classifyTurnError } from "@/features/interview/lib/turn-errors";
 import { createTurnGate } from "@/features/interview/lib/turn-gate";
 
 import { isLastReviewAnswer } from "./lib/is-last-review-answer";
@@ -242,6 +243,10 @@ function ReviewSessionChatContent({ sessionId }: ReviewSessionChatProps) {
 
   const redirectForSession = useCallback(
     (nextSession: ReviewSession) => {
+      // Still in progress: nothing to leave for (redirecting state would
+      // lock the chat without going anywhere).
+      if (nextSession.status === "in_progress") return;
+
       setIsRedirecting(true);
 
       if (nextSession.status === "pending_review") {
@@ -304,30 +309,42 @@ function ReviewSessionChatContent({ sessionId }: ReviewSessionChatProps) {
     if (!gate.tryEnter()) return;
 
     try {
-      await runTurn(answer);
+      const outcome = await runTurn(answer);
+      if (outcome === "interrupted") {
+        // The connection dropped mid-turn. Resume once without resending
+        // the answer: the server replays the pending question, or writes
+        // the missing one if the answer was saved.
+        await runTurn(undefined, { isResume: true });
+      }
     } finally {
       gate.leave();
     }
   }
 
-  async function runTurn(answer: string | undefined) {
+  async function runTurn(
+    answer: string | undefined,
+    options: { isResume?: boolean } = {},
+  ): Promise<"done" | "interrupted"> {
     if (answer !== undefined) {
       if (!canSend) {
-        return;
+        return "done";
       }
 
       const trimmedAnswer = answer.trim();
       if (!trimmedAnswer) {
-        return;
+        return "done";
       }
-    } else if (isStreaming || isEvaluating || isRedirecting) {
-      return;
+    } else if (
+      !options.isResume &&
+      (isStreaming || isEvaluating || isRedirecting)
+    ) {
+      return "done";
     }
 
     const token = await getAccessToken();
     if (!token) {
       toast.error("Not authenticated");
-      return;
+      return "done";
     }
 
     const trimmedAnswer = answer?.trim();
@@ -380,24 +397,46 @@ function ReviewSessionChatContent({ sessionId }: ReviewSessionChatProps) {
       });
 
       if (pendingReviewComplete) {
-        return;
+        return "done";
       }
 
       const aiContent = streamingContentRef.current;
       if (aiContent) {
         setMessages((current) => appendAiMessage(current, aiContent));
       }
+      return "done";
     } catch (err) {
-      if (err instanceof Error && err.name === "AbortError") {
-        return;
+      const kind = classifyTurnError(err);
+
+      if (kind === "aborted") {
+        return "done";
+      }
+
+      if (kind === "turn_in_progress") {
+        toast.info(
+          "Your previous answer is still being processed. Please wait a moment.",
+          { id: `review-turn-in-progress-${sessionId}` },
+        );
+        void queryClient.invalidateQueries({
+          queryKey: queryKeys.reviewSession(sessionId),
+        });
+        return "done";
       }
 
       if (err instanceof ApiError && err.status === 409) {
         await handleStreamConflict();
-        return;
+        return "done";
+      }
+
+      if (kind === "interrupted" && !options.isResume) {
+        return "interrupted";
       }
 
       toast.error(getErrorMessage(err, "Stream failed"));
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.reviewSession(sessionId),
+      });
+      return "done";
     } finally {
       setIsStreaming(false);
       setStreamingContent("");
