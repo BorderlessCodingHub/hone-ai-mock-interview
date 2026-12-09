@@ -213,6 +213,7 @@ describe("streamMessageSchema", () => {
       expect(result.data).toEqual({
         content: "I would use a hash map for O(1) lookups.",
         interviewLocale: "en",
+        action: "answer",
       });
     }
   });

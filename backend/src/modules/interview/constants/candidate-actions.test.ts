@@ -14,6 +14,7 @@ import {
 import { buildReviewItemsGeneratorPrompt } from "@/modules/interview/prompts/review-items-generator-prompt";
 import { buildTopicCoverageGeneratorPrompt } from "@/modules/interview/prompts/topic-coverage-generator-prompt";
 import { buildWeakAnswersGeneratorPrompt } from "@/modules/interview/prompts/weak-answers-generator-prompt";
+import { streamMessageSchema } from "@/modules/interview/validations/interview-schemas";
 import type { StructuredSummary } from "@/modules/resumes/validations/resume-schemas";
 
 import {
@@ -113,6 +114,53 @@ describe("formatInterviewTranscript", () => {
     expect(transcript.split("\n").at(-1)).toBe(
       `[note] ${describeEndedEarly(3, 6)}`,
     );
+  });
+});
+
+describe("streamMessageSchema actions", () => {
+  it("defaults the action to answer", () => {
+    const result = streamMessageSchema.safeParse({
+      content: "Hi",
+      interviewLocale: "en",
+    });
+    expect(result.success && result.data.action).toBe("answer");
+  });
+
+  it("rejects an answer without content", () => {
+    const result = streamMessageSchema.safeParse({
+      interviewLocale: "en",
+      action: "answer",
+    });
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.error.issues[0]?.message).toBe(
+        "Message content is required",
+      );
+    }
+  });
+
+  it.each(["repeat", "skip", "end"] as const)(
+    "accepts %s without content",
+    (action) => {
+      const result = streamMessageSchema.safeParse({
+        interviewLocale: "pt",
+        action,
+      });
+      expect(result.success).toBe(true);
+      if (result.success) {
+        expect(result.data.action).toBe(action);
+        expect(result.data.content).toBeUndefined();
+      }
+    },
+  );
+
+  it("rejects an unknown action", () => {
+    const result = streamMessageSchema.safeParse({
+      content: "Hi",
+      interviewLocale: "en",
+      action: "pause",
+    });
+    expect(result.success).toBe(false);
   });
 });
 

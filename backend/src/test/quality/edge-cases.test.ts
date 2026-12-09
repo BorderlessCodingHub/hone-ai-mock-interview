@@ -6,7 +6,10 @@ import { ConflictError } from "@/shared";
 
 describe("robustness and edge-case quality checks", () => {
   it("rejects empty stream messages at validation before the graph", () => {
-    const result = streamMessageSchema.safeParse({ content: "   " });
+    const result = streamMessageSchema.safeParse({
+      content: "   ",
+      interviewLocale: "en",
+    });
 
     expect(result.success).toBe(false);
     if (!result.success) {

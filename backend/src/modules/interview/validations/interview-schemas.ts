@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { CANDIDATE_ACTIONS } from "@/modules/interview/constants/candidate-actions";
 import { interviewLocaleSchema } from "@/shared";
 
 export const interviewLevelSchema = z.enum(["entry", "mid", "senior"]);
@@ -37,14 +38,31 @@ export const listMessagesQuerySchema = z.object({
   before: z.uuid().optional(),
 });
 
-export const streamMessageSchema = z.object({
-  content: z
-    .string()
-    .trim()
-    .min(1, "Message content is required")
-    .max(10_000, "Message content is too long"),
-  interviewLocale: interviewLocaleSchema,
-});
+/**
+ * `action` defaults to "answer". `content` is required only for answers; for
+ * repeat / skip / end it is optional and ignored.
+ */
+export const streamActionSchema = z.enum(CANDIDATE_ACTIONS);
+
+export const streamMessageSchema = z
+  .object({
+    content: z
+      .string()
+      .trim()
+      .max(10_000, "Message content is too long")
+      .optional(),
+    interviewLocale: interviewLocaleSchema,
+    action: streamActionSchema.default("answer"),
+  })
+  .superRefine((value, ctx) => {
+    if (value.action === "answer" && !value.content) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["content"],
+        message: "Message content is required",
+      });
+    }
+  });
 
 export const reviewPrioritySchema = z.enum(["low", "medium", "high"]);
 
@@ -98,6 +116,7 @@ export const submitFeedbackSchema = z.object({
 export type InterviewLevel = z.infer<typeof interviewLevelSchema>;
 export type CreateSessionInput = z.infer<typeof createSessionSchema>;
 export type ListSessionsQuery = z.infer<typeof listSessionsQuerySchema>;
+export type StreamAction = z.infer<typeof streamActionSchema>;
 export type StreamMessageInput = z.infer<typeof streamMessageSchema>;
 export type ListMessagesQuery = z.infer<typeof listMessagesQuerySchema>;
 export type ReviewPriority = z.infer<typeof reviewPrioritySchema>;

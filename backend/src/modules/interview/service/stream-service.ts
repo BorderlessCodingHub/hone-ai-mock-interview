@@ -14,6 +14,12 @@ import type { SoftCoveragePromptLoader } from "@/modules/interview/service/soft-
 import type { ResumeRepository } from "@/modules/resumes/repository/resume-repository";
 import type { StructuredSummary } from "@/modules/resumes/validations/resume-schemas";
 import {
+  CANDIDATE_ACTION_MARKERS,
+  countsAsTurn,
+  type CandidateAction,
+} from "@/modules/interview/constants/candidate-actions";
+import {
+  BadRequestError,
   ConflictError,
   NotFoundError,
   logStreamError,
@@ -44,10 +50,24 @@ export class InterviewStreamService {
   async streamTurn(
     userId: number,
     sessionId: string,
-    body: { content: string; interviewLocale: InterviewLocale },
+    body: {
+      content?: string;
+      interviewLocale: InterviewLocale;
+      action?: CandidateAction;
+    },
     res: Response,
   ): Promise<void> {
-    const { content, interviewLocale } = body;
+    const { interviewLocale } = body;
+    const action = body.action ?? "answer";
+
+    if (action === "answer" && !body.content) {
+      throw new BadRequestError("Message content is required");
+    }
+
+    // Non-answer actions are stored and sent to the model as a canonical
+    // marker (never as candidate-authored text); any `content` is ignored.
+    const content =
+      action === "answer" ? body.content! : CANDIDATE_ACTION_MARKERS[action];
     const session = await this.sessionRepository.findByIdAndUserId(
       sessionId,
       userId,
@@ -75,7 +95,12 @@ export class InterviewStreamService {
     }
 
     const resumeSummary = resume.structuredSummary as StructuredSummary;
-    const isFinalTurn = session.turnCount + 1 >= session.maxTurns;
+    // Repeat keeps the turn; answer and skip consume one; end finishes now.
+    const consumesTurn = countsAsTurn(action);
+    const endedEarly = action === "end";
+    const isFinalTurn =
+      endedEarly ||
+      (consumesTurn && session.turnCount + 1 >= session.maxTurns);
 
     await this.tokenUsageService.assertWithinLimit(userId);
 
@@ -93,6 +118,7 @@ export class InterviewStreamService {
       sessionId,
       userId,
       content,
+      kind: action,
     });
 
     let aborted = false;
@@ -139,6 +165,7 @@ export class InterviewStreamService {
         interviewLocale,
         isFinished: session.isFinished,
         runReview: isFinalTurn,
+        candidateAction: action,
         recentCoverage,
         activeReviewTopics,
         coveredAngles,
@@ -224,14 +251,17 @@ export class InterviewStreamService {
         interviewerUsageCapture.getUsage() ?? completedAiMessage?.usage,
       );
 
-      const updatedSession =
-        await this.sessionRepository.incrementTurnCount(sessionId);
+      const updatedSession = consumesTurn
+        ? await this.sessionRepository.incrementTurnCount(sessionId)
+        : session;
 
       let isFinished = updatedSession.isFinished;
       let reviewGenerationStatus: "pending" | "failed" | undefined;
 
       if (isFinalTurn) {
-        await this.sessionRepository.markFinished(sessionId, interviewLocale);
+        await this.sessionRepository.markFinished(sessionId, interviewLocale, {
+          endedEarly,
+        });
         isFinished = true;
         reviewGenerationStatus = "pending";
 
@@ -276,6 +306,7 @@ export class InterviewStreamService {
         turnCount: updatedSession.turnCount,
         maxTurns: session.maxTurns,
         isFinished,
+        endedEarly,
         ...(reviewGenerationStatus !== undefined
           ? { reviewGenerationStatus }
           : {}),

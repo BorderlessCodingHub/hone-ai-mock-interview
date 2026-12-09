@@ -14,7 +14,12 @@ import type { ReviewRepository } from "@/modules/interview/repository/review-rep
 import type { SessionRepository } from "@/modules/interview/repository/session-repository";
 import type { ResumeRepository } from "@/modules/resumes/repository/resume-repository";
 import type { TokenUsageService } from "@/modules/token-usage/service/token-usage-service";
-import { ConflictError, NotFoundError, TokenLimitExceededError } from "@/shared";
+import {
+  BadRequestError,
+  ConflictError,
+  NotFoundError,
+  TokenLimitExceededError,
+} from "@/shared";
 
 import type { SoftCoveragePromptLoader } from "./soft-coverage-prompt-loader";
 import { InterviewStreamService } from "./stream-service";
@@ -458,6 +463,7 @@ describe("InterviewStreamService", () => {
     expect(sessionRepository.markFinished).toHaveBeenCalledWith(
       baseSession.id,
       "pt",
+      { endedEarly: false },
     );
     expect(reviewGenerationQueue.add).toHaveBeenCalledWith({
       sessionId: baseSession.id,
@@ -525,6 +531,7 @@ describe("InterviewStreamService", () => {
     expect(sessionRepository.markFinished).toHaveBeenCalledWith(
       baseSession.id,
       "en",
+      { endedEarly: false },
     );
     expect(reviewGenerationQueue.add).toHaveBeenCalledWith({
       sessionId: baseSession.id,
@@ -916,5 +923,254 @@ describe("InterviewStreamService", () => {
     expect(messageRepository.createAi).not.toHaveBeenCalled();
     expect(reviewGenerationQueue.add).not.toHaveBeenCalled();
     expect(res.end).toHaveBeenCalled();
+  });
+
+  describe("candidate actions (repeat / skip / end)", () => {
+    function arrangeTurn(
+      session: Partial<typeof baseSession> = {},
+      reply = "Interviewer reply",
+    ) {
+      const current = { ...baseSession, turnCount: 2, ...session };
+      vi.mocked(sessionRepository.findByIdAndUserId).mockResolvedValue(current);
+      vi.mocked(resumeRepository.findByIdAndUserId).mockResolvedValue({
+        id: "resume-1",
+        structuredSummary,
+      } as unknown as Awaited<ReturnType<ResumeRepository["findByIdAndUserId"]>>);
+      vi.mocked(graph.streamMessages).mockReturnValue(
+        (async function* () {
+          yield { content: reply };
+          return { content: reply };
+        })(),
+      );
+      vi.mocked(sessionRepository.incrementTurnCount).mockResolvedValue({
+        ...current,
+        turnCount: current.turnCount + 1,
+      });
+      vi.mocked(sessionRepository.markFinished).mockResolvedValue({
+        ...current,
+        isFinished: true,
+      });
+      vi.mocked(messageRepository.createHuman).mockResolvedValue({} as never);
+      vi.mocked(messageRepository.createAi).mockResolvedValue({} as never);
+      return current;
+    }
+
+    function readMeta(res: ReturnType<typeof createMockResponse>) {
+      const output = res.chunks.join("");
+      const match = /event: meta\ndata: (.*)\n/.exec(output);
+      expect(match).not.toBeNull();
+      return JSON.parse(match![1]!) as Record<string, unknown>;
+    }
+
+    it("rejects an answer without content with BadRequestError before SSE", async () => {
+      arrangeTurn();
+      const res = createMockResponse();
+
+      await expect(
+        service.streamTurn(
+          1,
+          baseSession.id,
+          { interviewLocale: "en", action: "answer" },
+          res,
+        ),
+      ).rejects.toBeInstanceOf(BadRequestError);
+
+      expect(sessionRepository.findByIdAndUserId).not.toHaveBeenCalled();
+      expect(res.writeHead).not.toHaveBeenCalled();
+    });
+
+    it("repeat does not consume a turn and stores a [repeat] message", async () => {
+      arrangeTurn();
+      const res = createMockResponse();
+
+      await service.streamTurn(
+        1,
+        baseSession.id,
+        { interviewLocale: "en", action: "repeat" },
+        res,
+      );
+
+      expect(messageRepository.createHuman).toHaveBeenCalledWith({
+        sessionId: baseSession.id,
+        userId: 1,
+        content: "[repeat]",
+        kind: "repeat",
+      });
+      expect(graph.streamMessages).toHaveBeenCalledWith(
+        expect.objectContaining({
+          messages: [{ role: "human", content: "[repeat]" }],
+          candidateAction: "repeat",
+          runReview: false,
+          turnCount: 2,
+        }),
+        expect.anything(),
+      );
+      expect(sessionRepository.incrementTurnCount).not.toHaveBeenCalled();
+      expect(sessionRepository.markFinished).not.toHaveBeenCalled();
+      expect(reviewGenerationQueue.add).not.toHaveBeenCalled();
+      expect(tokenUsageService.recordUsage).toHaveBeenCalled();
+      expect(readMeta(res)).toEqual({
+        turnCount: 2,
+        maxTurns: 5,
+        isFinished: false,
+        endedEarly: false,
+      });
+    });
+
+    it("repeat on the last pending question does not finish the session", async () => {
+      arrangeTurn({ turnCount: 4, maxTurns: 5 });
+      const res = createMockResponse();
+
+      await service.streamTurn(
+        1,
+        baseSession.id,
+        { interviewLocale: "en", action: "repeat" },
+        res,
+      );
+
+      expect(graph.streamMessages).toHaveBeenCalledWith(
+        expect.objectContaining({ runReview: false }),
+        expect.anything(),
+      );
+      expect(sessionRepository.markFinished).not.toHaveBeenCalled();
+      expect(readMeta(res)).toMatchObject({ turnCount: 4, isFinished: false });
+    });
+
+    it("skip ignores content, consumes a turn, and asks the next question", async () => {
+      arrangeTurn();
+      const res = createMockResponse();
+
+      await service.streamTurn(
+        1,
+        baseSession.id,
+        { content: "ignored", interviewLocale: "en", action: "skip" },
+        res,
+      );
+
+      expect(messageRepository.createHuman).toHaveBeenCalledWith(
+        expect.objectContaining({ content: "[skip]", kind: "skip" }),
+      );
+      expect(graph.streamMessages).toHaveBeenCalledWith(
+        expect.objectContaining({
+          messages: [{ role: "human", content: "[skip]" }],
+          candidateAction: "skip",
+          runReview: false,
+        }),
+        expect.anything(),
+      );
+      expect(sessionRepository.incrementTurnCount).toHaveBeenCalledWith(
+        baseSession.id,
+      );
+      expect(sessionRepository.markFinished).not.toHaveBeenCalled();
+      expect(readMeta(res)).toMatchObject({
+        turnCount: 3,
+        isFinished: false,
+        endedEarly: false,
+      });
+    });
+
+    it("skip on the final turn finishes the session like a normal final turn", async () => {
+      arrangeTurn({ turnCount: 4, maxTurns: 5 });
+      const res = createMockResponse();
+
+      await service.streamTurn(
+        1,
+        baseSession.id,
+        { interviewLocale: "pt", action: "skip" },
+        res,
+      );
+
+      expect(graph.streamMessages).toHaveBeenCalledWith(
+        expect.objectContaining({ runReview: true, candidateAction: "skip" }),
+        expect.anything(),
+      );
+      expect(sessionRepository.incrementTurnCount).toHaveBeenCalled();
+      expect(sessionRepository.markFinished).toHaveBeenCalledWith(
+        baseSession.id,
+        "pt",
+        { endedEarly: false },
+      );
+      expect(reviewGenerationQueue.add).toHaveBeenCalledWith({
+        sessionId: baseSession.id,
+      });
+      expect(weakAnswerQueue.add).toHaveBeenCalled();
+      expect(coverageExtractionQueue.add).toHaveBeenCalled();
+      expect(readMeta(res)).toEqual({
+        turnCount: 5,
+        maxTurns: 5,
+        isFinished: true,
+        endedEarly: false,
+        reviewGenerationStatus: "pending",
+      });
+    });
+
+    it("end finishes the session early and enqueues review generation", async () => {
+      arrangeTurn({ turnCount: 2, maxTurns: 5 }, "Thanks for your time.");
+      const res = createMockResponse();
+
+      await service.streamTurn(
+        1,
+        baseSession.id,
+        { interviewLocale: "en", action: "end" },
+        res,
+      );
+
+      expect(messageRepository.createHuman).toHaveBeenCalledWith(
+        expect.objectContaining({ content: "[end]", kind: "end" }),
+      );
+      expect(graph.streamMessages).toHaveBeenCalledWith(
+        expect.objectContaining({
+          messages: [{ role: "human", content: "[end]" }],
+          candidateAction: "end",
+          runReview: true,
+          turnCount: 2,
+        }),
+        expect.anything(),
+      );
+      expect(messageRepository.createAi).toHaveBeenCalledWith(
+        expect.objectContaining({ content: "Thanks for your time." }),
+      );
+      expect(sessionRepository.incrementTurnCount).not.toHaveBeenCalled();
+      expect(sessionRepository.markFinished).toHaveBeenCalledWith(
+        baseSession.id,
+        "en",
+        { endedEarly: true },
+      );
+      expect(reviewGenerationQueue.add).toHaveBeenCalledWith({
+        sessionId: baseSession.id,
+      });
+      expect(weakAnswerQueue.add).toHaveBeenCalledWith({
+        sessionId: baseSession.id,
+      });
+      expect(coverageExtractionQueue.add).toHaveBeenCalledWith({
+        sessionId: baseSession.id,
+      });
+      expect(readMeta(res)).toEqual({
+        turnCount: 2,
+        maxTurns: 5,
+        isFinished: true,
+        endedEarly: true,
+        reviewGenerationStatus: "pending",
+      });
+      expect(res.chunks.join("")).toContain("data: [DONE]");
+    });
+
+    it("end on a finished session throws ConflictError before SSE", async () => {
+      arrangeTurn({ isFinished: true });
+      const res = createMockResponse();
+
+      await expect(
+        service.streamTurn(
+          1,
+          baseSession.id,
+          { interviewLocale: "en", action: "end" },
+          res,
+        ),
+      ).rejects.toBeInstanceOf(ConflictError);
+
+      expect(res.writeHead).not.toHaveBeenCalled();
+      expect(messageRepository.createHuman).not.toHaveBeenCalled();
+      expect(sessionRepository.markFinished).not.toHaveBeenCalled();
+    });
   });
 });

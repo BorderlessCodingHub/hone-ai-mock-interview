@@ -57,12 +57,13 @@ export class InterviewController {
 
   stream = async (req: Request, res: Response): Promise<void> => {
     const sessionId = String(req.params.sessionId);
-    const { content, interviewLocale } = req.body as StreamMessageInput;
+    const { content, interviewLocale, action } =
+      req.body as StreamMessageInput;
 
     await this.streamService.streamTurn(
       req.userId!,
       sessionId,
-      { content, interviewLocale },
+      { content, interviewLocale, action },
       res,
     );
   };
