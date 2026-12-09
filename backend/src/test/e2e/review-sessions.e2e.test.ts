@@ -52,6 +52,7 @@ import type { Express } from "express";
 
 import { createApp } from "@/config/app";
 import prisma from "@/infrastructure/database";
+import { STREAM_ERROR_COPY } from "@/shared/utils/stream-error";
 import { ReviewPriority } from "../../../prisma/generated/client";
 import {
   authHeader,
@@ -897,8 +898,9 @@ describe("Review Sessions API E2E", () => {
       const firstQuestion = await streamReviewSessionTurn(app, token, sessionId);
       expect(firstQuestion.status).toBe(200);
 
+      // Same shape as the OpenAI SDK RateLimitError (LangChain keeps status).
       reviewSessionAiMock.evaluate.mockRejectedValueOnce(
-        new Error("OpenAI rate limit"),
+        Object.assign(new Error("429 OpenAI rate limit"), { status: 429 }),
       );
 
       const lastResponse = await streamReviewSessionTurn(app, token, sessionId, {
@@ -913,7 +915,13 @@ describe("Review Sessions API E2E", () => {
         lastResponse.text.indexOf("pending_review"),
       );
       expect(lastResponse.text).toContain("event: error");
-      expect(lastResponse.text).toContain("OpenAI rate limit");
+      // Safe contract: a code and user-facing copy; raw provider text is only logged.
+      expect(lastResponse.text).toContain('"code":"ai_unavailable"');
+      expect(lastResponse.text).toContain('"retryable":true');
+      expect(lastResponse.text).toContain(
+        JSON.stringify(STREAM_ERROR_COPY.aiUnavailable),
+      );
+      expect(lastResponse.text).not.toContain("OpenAI rate limit");
       expect(lastResponse.text).toContain("data: [DONE]");
 
       const report = await request(app)
