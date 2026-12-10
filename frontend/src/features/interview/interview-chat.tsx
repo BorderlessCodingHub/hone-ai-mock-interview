@@ -6,6 +6,7 @@ import { Flag } from "lucide-react";
 import { toast } from "sonner";
 
 import { AppErrorState, getErrorMessage } from "@/components/app/app-error-state";
+import { useAppLocale } from "@/features/app-locale/app-locale-provider";
 import { useAuth } from "@/features/auth/session-provider";
 import { trackEvent } from "@/lib/analytics";
 import { useInterviewLocale } from "@/features/interview-locale/use-interview-locale";
@@ -34,9 +35,7 @@ import {
   type ConfirmableAction,
 } from "./interview-action-confirm";
 import { InterviewActionsBar } from "./interview-actions-bar";
-import { getInterviewActionsCopy } from "./interview-actions-copy";
 import { InterviewChatInput } from "./interview-chat-input";
-import { getComposerStatusCopy } from "./composer-status-copy";
 import { useOnlineStatus } from "./use-online-status";
 import { usePersistedDraft } from "./use-persisted-draft";
 import { InterviewCompletionBanner } from "./interview-completion-banner";
@@ -60,7 +59,6 @@ import {
   REPLY_POLL_INTERVAL_MS,
   shouldRestoreDraft,
   shouldRetrySameTurn,
-  TURN_IN_PROGRESS_MESSAGE,
 } from "./lib/turn-errors";
 import {
   createStallWatchdog,
@@ -71,10 +69,7 @@ import {
 import { resolveStoredDraft } from "./lib/draft-storage";
 import { createTurnGate, createTurnId } from "./lib/turn-gate";
 import { getUnansweredTurn } from "./lib/turn-recovery";
-import {
-  getInterviewReadyMessage,
-  getInterviewWelcomeText,
-} from "./interview-ready-message";
+import { getInterviewReadyMessage } from "./interview-ready-message";
 import { InterviewReviewPanel } from "./interview-review-panel";
 
 /** How long the "was my answer saved?" check may take after a drop. */
@@ -90,7 +85,11 @@ type LostTurn = {
 
 export function InterviewChat({ sessionId }: { sessionId: string }) {
   const { getAccessToken, fetchWithAuth } = useAuth();
+  // The interview language (what the AI speaks, and the ready message);
+  // every label on screen follows the app language (`t`).
   const { locale } = useInterviewLocale();
+  const { t } = useAppLocale();
+  const copy = t.interview.chat;
   const queryClient = useQueryClient();
   const messagesQuery = useSessionMessages(sessionId);
   const sessionsQuery = useSessions();
@@ -117,13 +116,13 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
   const [confirmAction, setConfirmAction] = useState<ConfirmableAction | null>(
     null,
   );
-  const actionCopy = getInterviewActionsCopy(locale);
+  const actionCopy = t.interview.actions;
   const [viewMode, setViewMode] = useState<"chat" | "review">("chat");
   const [isRetrying, setIsRetrying] = useState(false);
   // A turn whose reply could not be recovered automatically: the chat shows
   // "Connection lost" with Resume (the same turn id) instead of "typing…".
   const [lostTurn, setLostTurn] = useState<LostTurn | null>(null);
-  const statusCopy = getComposerStatusCopy(locale);
+  const statusCopy = t.interview.composerStatus;
   const persistedDraft = usePersistedDraft({
     scope: "interview",
     sessionId,
@@ -417,7 +416,7 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
         },
       );
     } catch (err) {
-      toast.error(getErrorMessage(err, "Failed to retry"));
+      toast.error(getErrorMessage(err, copy.retryFailed));
     } finally {
       setIsRetrying(false);
     }
@@ -472,7 +471,7 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
   ): Promise<boolean> {
     const token = await getAccessToken();
     if (!token) {
-      toast.error("Not authenticated");
+      toast.error(copy.notAuthenticated);
       return false;
     }
 
@@ -536,7 +535,7 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
                 toast.success(
                   meta.endedEarly
                     ? actionCopy.endedToast
-                    : "Interview finished. Review your feedback below.",
+                    : copy.finishedToast,
                   // A replayed final turn must not toast twice.
                   { id: `interview-finished-${sessionId}` },
                 );
@@ -589,7 +588,7 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
             // Another tab or tap is being answered: say so, give the
             // answer back now (it was not saved) and catch up with that
             // reply in the background.
-            toast.info(TURN_IN_PROGRESS_MESSAGE, {
+            toast.info(copy.turnInProgress, {
               id: `turn-in-progress-${sessionId}`,
             });
             void waitForReply(null).then(resyncAfterTurn);
@@ -601,7 +600,7 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
             if (shouldRestoreDraft(kind, saved)) {
               // Never reached the server: the answer goes back to the
               // composer, to send again.
-              toast.error(getErrorMessage(err, "Stream failed"));
+              toast.error(getErrorMessage(err, copy.streamFailed));
               return false;
             }
             // Saved, or unknown (no network to check): say so in the chat
@@ -616,7 +615,7 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
             return true;
           }
 
-          toast.error(getErrorMessage(err, "Stream failed"));
+          toast.error(getErrorMessage(err, copy.streamFailed));
 
           return !shouldRestoreDraft(kind);
         }
@@ -832,7 +831,7 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
   if (messagesQuery.isLoading) {
     return (
       <p className="text-sm text-text-base" role="status">
-        Loading chat…
+        {copy.loading}
       </p>
     );
   }
@@ -846,15 +845,15 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
       <AppErrorState
         title={
           isNotFound
-            ? "Interview session not found"
-            : "We couldn't load this interview"
+            ? copy.notFound
+            : copy.loadFailed
         }
         error={messagesQuery.error}
-        fallbackMessage="Please try again."
+        fallbackMessage={copy.loadFailedMessage}
         onRetry={isNotFound ? undefined : () => void messagesQuery.refetch()}
         isRetrying={messagesQuery.isFetching}
         backHref="/dashboard"
-        backLabel="Back to dashboard"
+        backLabel={copy.backToDashboard}
       />
     );
   }
@@ -866,7 +865,7 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
       <div className="mb-2 flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 sm:mb-4">
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-2">
           <h2 className="instrument-serif shrink-0 text-2xl leading-tight text-ink-black max-sm:sr-only">
-            Mock interview
+            {copy.title}
           </h2>
           {displayTurns &&
             (isCompleted && endedEarly ? (
@@ -884,8 +883,11 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
               </p>
             ) : (
               <p className="shrink-0 text-xs text-text-base">
-                Turn {displayTurns.turnCount} / {displayTurns.maxTurns}
-                {isCompleted && " · Finished"}
+                {copy.turnProgress(
+                  displayTurns.turnCount,
+                  displayTurns.maxTurns,
+                )}
+                {isCompleted && ` · ${copy.finished}`}
               </p>
             ))}
 
@@ -893,7 +895,7 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
             <div
               className="flex rounded-full border border-border-hairline bg-mist-gray p-0.5 max-sm:ml-auto"
               role="group"
-              aria-label="Interview view"
+              aria-label={copy.viewSwitchLabel}
             >
               <button
                 type="button"
@@ -906,7 +908,7 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
                     : "text-text-base hover:text-ink-black",
                 )}
               >
-                Chat
+                {copy.viewChat}
               </button>
               <button
                 type="button"
@@ -919,7 +921,7 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
                     : "text-text-base hover:text-ink-black",
                 )}
               >
-                Review
+                {copy.viewReview}
               </button>
             </div>
           )}
@@ -932,7 +934,7 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
             // Phones already have the Chat/Review switch; skip the duplicate row.
             className="hidden min-h-11 shrink-0 cursor-pointer items-center rounded-sm text-sm sm:inline-flex font-medium text-jade-deep underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jade focus-visible:ring-offset-2"
           >
-            View review
+            {copy.openReview}
           </button>
         )}
       </div>
@@ -957,7 +959,7 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
               messages={displayMessages}
               showWelcome={showWelcome}
               onStart={handleStart}
-              welcomeText={getInterviewWelcomeText(locale)}
+              welcomeText={copy.welcome}
               startLabel={getInterviewReadyMessage(locale)}
               hasMoreOlder={messagesQuery.hasNextPage}
               isLoadingOlder={messagesQuery.isFetchingNextPage}

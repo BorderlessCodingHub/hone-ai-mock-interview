@@ -3,6 +3,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
+import { useAppLocale } from "@/features/app-locale/app-locale-provider";
 import { useAuth } from "@/features/auth/session-provider";
 import { interviewApi } from "@/lib/api/interview";
 import type { ListSessionsResponse } from "@/types/interview";
@@ -13,6 +14,7 @@ import { getErrorMessage } from "@/components/app/app-error-state";
 export function useDeleteSession() {
   const queryClient = useQueryClient();
   const { fetchWithAuth } = useAuth();
+  const { t, locale } = useAppLocale();
 
   return useMutation({
     mutationFn: (sessionId: string) =>
@@ -38,11 +40,11 @@ export function useDeleteSession() {
         queryClient.setQueryData(queryKeys.sessions, context.previous);
       }
       toast.error(
-        getErrorMessage(err, "Failed to delete session"),
+        getErrorMessage(err, t.practice.history.deleteFailed, locale),
       );
     },
     onSuccess: () => {
-      toast.success("Session deleted");
+      toast.success(t.practice.history.deleted);
     },
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.sessions });

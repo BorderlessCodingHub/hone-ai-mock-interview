@@ -21,9 +21,6 @@ export type TurnErrorKind =
 
 export const TURN_IN_PROGRESS_CODE = "turn_in_progress";
 
-export const TURN_IN_PROGRESS_MESSAGE =
-  "Your previous answer is still being processed. Its reply will appear here in a moment.";
-
 function bodyCode(body: unknown): string | undefined {
   if (typeof body !== "object" || body === null) return undefined;
   const code = (body as { code?: unknown }).code;

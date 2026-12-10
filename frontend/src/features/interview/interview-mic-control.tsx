@@ -59,7 +59,7 @@ export function InterviewMicControl({
           pill
           variant="soft"
           onClick={voice.cancelTranscription}
-          aria-label={`${copy.transcribing} ${copy.cancel}`}
+          aria-label={copy.cancelTranscription}
         >
           {copy.cancel}
         </ComposerButton>

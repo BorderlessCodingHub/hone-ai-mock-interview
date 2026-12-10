@@ -2,6 +2,7 @@
 
 import { toast } from "sonner";
 
+import { useAppLocale } from "@/features/app-locale/app-locale-provider";
 import { cn } from "@/lib/utils";
 
 import {
@@ -9,27 +10,32 @@ import {
   type InterviewLocale,
 } from "./use-interview-locale";
 
+// Language codes, the same in every UI language.
 const OPTIONS: { value: InterviewLocale; label: string }[] = [
   { value: "en", label: "EN" },
   { value: "pt", label: "PT" },
 ];
 
 export function InterviewLocaleSelector() {
+  // The interview language (what the AI speaks): its own setting, separate
+  // from the app language that `t` follows.
   const { locale, setLocale, isReady } = useInterviewLocale();
+  const { t } = useAppLocale();
+  const copy = t.practice.interviewLanguage;
 
   async function handleSelect(next: InterviewLocale) {
     if (!isReady || next === locale) return;
     try {
       await setLocale(next);
     } catch {
-      toast.error("Failed to update interview language");
+      toast.error(copy.updateFailed);
     }
   }
 
   return (
     <fieldset className="space-y-1.5">
       <legend className="text-xs font-semibold text-text-base">
-        Interview language
+        {copy.label}
       </legend>
       <div className="grid grid-cols-2 gap-1">
         {OPTIONS.map((opt) => (

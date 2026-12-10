@@ -8,14 +8,12 @@ import { ReviewItemsGrid } from "@/features/dashboard/review-items-grid";
 import { useReviewItems } from "@/lib/query/hooks/use-review-items";
 import type { ReviewGenerationStatus, SessionMessage } from "@/types/interview";
 import { AppCard } from "@/components/app/app-card";
+import { useAppLocale } from "@/features/app-locale/app-locale-provider";
 import { AppErrorState } from "@/components/app/app-error-state";
 import { cn } from "@/lib/utils";
 
 import { EndedEarlyBadge, SkippedCountBadge } from "./ended-early-badge";
-import {
-  getInterviewActionsCopy,
-  type InterviewActionsCopy,
-} from "./interview-actions-copy";
+import type { InterviewActionsCopy } from "./interview-actions-copy";
 import { markdownClassName } from "./interview-message-bubble";
 import { countSkippedQuestions } from "./lib/interview-actions";
 
@@ -44,10 +42,13 @@ export function InterviewReviewPanel({
   messages,
   reviewGenerationStatus,
   endedEarly = false,
-  actionCopy = getInterviewActionsCopy("en"),
+  actionCopy: actionCopyProp,
   onRetryReviewGeneration,
   isRetrying = false,
 }: InterviewReviewPanelProps) {
+  const { t } = useAppLocale();
+  const copy = t.interview.reviewPanel;
+  const actionCopy = actionCopyProp ?? t.interview.actions;
   const skippedCount = countSkippedQuestions(messages);
   const { data, isLoading, error, refetch, isFetching } = useReviewItems();
   const sessionItems =
@@ -64,10 +65,10 @@ export function InterviewReviewPanel({
       <div className="flex items-center justify-between gap-4">
         <div>
           <h2 className="text-base font-semibold text-ink-black">
-            Interview review
+            {copy.title}
           </h2>
           <p className="text-xs text-text-base">
-            Closing feedback and topics to study from this session.
+            {copy.description}
           </p>
           {(endedEarly || skippedCount > 0) && (
             <div className="mt-2 flex flex-wrap items-center gap-1.5">
@@ -84,7 +85,7 @@ export function InterviewReviewPanel({
           href="/study"
           className="flex shrink-0 cursor-pointer items-center gap-1 rounded-full px-2 py-1 text-xs font-semibold text-jade-deep hover:bg-jade-pale focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jade focus-visible:ring-offset-2"
         >
-          Full backlog
+          {copy.fullBacklog}
           <ArrowRight className="h-3.5 w-3.5" />
         </Link>
       </div>
@@ -92,7 +93,7 @@ export function InterviewReviewPanel({
       {closingFeedback && (
         <div className="space-y-2">
           <h3 className="text-sm font-semibold text-ink-black">
-            General feedback
+            {copy.generalFeedback}
           </h3>
           <div
             className={cn(
@@ -107,11 +108,11 @@ export function InterviewReviewPanel({
 
       <div className="space-y-2">
         <h3 className="text-sm font-semibold text-ink-black">
-          Topics to review
+          {copy.topicsTitle}
         </h3>
         {showPreparing && (
           <p className="text-sm text-text-base" role="status">
-            Your study items are being generated. They’ll be ready in a moment.
+            {copy.preparing}
           </p>
         )}
         {showFailed && (
@@ -119,9 +120,9 @@ export function InterviewReviewPanel({
           // user gets a friendly message and a retry instead.
           <AppErrorState
             variant="inline"
-            title="Your study topics weren't generated"
+            title={copy.generationFailedTitle}
             error={null}
-            fallbackMessage="Something went wrong while preparing them. Try again in a moment."
+            fallbackMessage={copy.generationFailedMessage}
             onRetry={
               onRetryReviewGeneration
                 ? () => void onRetryReviewGeneration()
@@ -132,15 +133,15 @@ export function InterviewReviewPanel({
         )}
         {showGrid && isLoading && (
           <p className="text-sm text-text-base" role="status">
-            Loading topics…
+            {copy.loadingTopics}
           </p>
         )}
         {showGrid && error && (
           <AppErrorState
             variant="inline"
-            title="Topics didn't load"
+            title={copy.topicsLoadFailedTitle}
             error={error}
-            fallbackMessage="Failed to load topics"
+            fallbackMessage={copy.topicsLoadFailedMessage}
             onRetry={() => void refetch()}
             isRetrying={isFetching}
           />

@@ -4,6 +4,8 @@ import { use, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 
+import { useAppLocale } from "@/features/app-locale/app-locale-provider";
+
 export default function InterviewPage({
   params,
 }: {
@@ -11,6 +13,7 @@ export default function InterviewPage({
 }) {
   const { sessionId } = use(params);
   const router = useRouter();
+  const { t } = useAppLocale();
 
   useEffect(() => {
     router.replace(`/practice?sessionId=${sessionId}`);
@@ -26,7 +29,7 @@ export default function InterviewPage({
         className="h-6 w-6 animate-spin text-jade-deep"
         aria-hidden="true"
       />
-      <span>Redirecting to Practice…</span>
+      <span>{t.interview.redirecting}</span>
     </div>
   );
 }

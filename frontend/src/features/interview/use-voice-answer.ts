@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { getSttCopy, type SttCopy } from "@/features/interview/stt-copy";
+import { useAppLocale } from "@/features/app-locale/app-locale-provider";
+import type { AppMessages } from "@/features/app-locale/messages";
 import { useAudioRecorder } from "@/features/interview/use-audio-recorder";
 import { ApiError } from "@/lib/api/client";
 import { transcribeAudio } from "@/lib/api/transcribe";
@@ -24,6 +25,23 @@ export type VoiceAnswerPhase =
   | "review"
   | "error";
 
+/** Voice-answer labels and messages, in the app language. */
+export type VoiceAnswerCopy = AppMessages["interview"]["voice"];
+
+type VoiceErrorKey =
+  | "tooShort"
+  | "permissionDenied"
+  | "unsupported"
+  | "genericError"
+  | "rateLimited"
+  | "timeout"
+  | "noSpeechDetected";
+
+/** A failure as stored: its message is looked up at render (language switch). */
+type StoredVoiceError = Omit<VoiceAnswerError, "message"> & {
+  messageKey: VoiceErrorKey;
+};
+
 export type VoiceAnswerError = {
   message: string;
   /** The recorded audio is still there, so the same clip can be resent. */
@@ -34,7 +52,7 @@ export type VoiceAnswerError = {
 
 export type VoiceAnswer = {
   phase: VoiceAnswerPhase;
-  copy: SttCopy;
+  copy: VoiceAnswerCopy;
   elapsedMs: number;
   /** The microphone stream while recording, for the listening indicator. */
   stream: MediaStream | null;
@@ -59,37 +77,36 @@ function isAbortError(error: unknown) {
   return error instanceof DOMException && error.name === "AbortError";
 }
 
-function transcriptionErrorMessage(error: unknown, copy: SttCopy) {
-  if (!(error instanceof ApiError)) return copy.genericError;
+function transcriptionErrorKey(error: unknown): VoiceErrorKey {
+  if (!(error instanceof ApiError)) return "genericError";
   switch (error.status) {
     case 429:
-      return copy.rateLimited;
+      return "rateLimited";
     case 504:
-      return copy.timeout;
+      return "timeout";
     case 400:
-      return copy.noSpeechDetected;
+      return "noSpeechDetected";
     default:
-      return copy.genericError;
+      return "genericError";
   }
 }
 
 /**
  * Voice answers with a review step: record, transcribe, then hold the
- * transcript until the candidate uses or discards it.
+ * transcript until the candidate uses or discards it. Its copy follows the
+ * app language (UI), not the interview language.
  */
 export function useVoiceAnswer({
-  locale,
   getAccessToken,
 }: {
-  locale: "en" | "pt";
   getAccessToken?: () => Promise<string | null>;
 }): VoiceAnswer {
-  const copy = getSttCopy(locale);
+  const copy = useAppLocale().t.interview.voice;
   const recorder = useAudioRecorder();
   const [isTranscribing, setIsTranscribing] = useState(false);
   const [transcript, setTranscriptState] = useState<string | null>(null);
   const [transcribeError, setTranscribeError] =
-    useState<VoiceAnswerError | null>(null);
+    useState<StoredVoiceError | null>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
   const isMountedRef = useRef(true);
 
@@ -115,7 +132,8 @@ export function useVoiceAnswer({
     : null;
   const error: VoiceAnswerError | null = transcribeError
     ? {
-        ...transcribeError,
+        canRecordAgain: transcribeError.canRecordAgain,
+        message: copy[transcribeError.messageKey],
         canRetry: transcribeError.canRetry && recorder.blob !== null,
       }
     : recorderError;
@@ -153,7 +171,7 @@ export function useVoiceAnswer({
     if (!blob || recorder.isTooShort) {
       discardRecording();
       setTranscribeError({
-        message: copy.tooShort,
+        messageKey: "tooShort",
         canRetry: false,
         canRecordAgain: true,
       });
@@ -178,7 +196,7 @@ export function useVoiceAnswer({
       if (!text) {
         // Keep the clip: the candidate may retry or record again.
         setTranscribeError({
-          message: copy.noSpeechDetected,
+          messageKey: "noSpeechDetected",
           canRetry: true,
           canRecordAgain: true,
         });
@@ -195,7 +213,7 @@ export function useVoiceAnswer({
         return;
       }
       setTranscribeError({
-        message: transcriptionErrorMessage(caughtError, copy),
+        messageKey: transcriptionErrorKey(caughtError),
         canRetry: true,
         canRecordAgain: true,
       });

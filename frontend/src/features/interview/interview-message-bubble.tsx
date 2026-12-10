@@ -2,6 +2,7 @@ import { Bot, Check, Loader2 } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkBreaks from "remark-breaks";
 
+import { useAppLocale } from "@/features/app-locale/app-locale-provider";
 import { cn } from "@/lib/utils";
 
 type InterviewMessageBubbleProps = {
@@ -40,6 +41,7 @@ export function InterviewMessageBubble({
   isStreaming = false,
   isTyping = false,
 }: InterviewMessageBubbleProps) {
+  const { t } = useAppLocale();
   const isHuman = role === "human";
 
   return (
@@ -83,7 +85,7 @@ export function InterviewMessageBubble({
             {isStreaming && (
               <span className="mt-1 inline-flex items-center gap-1 text-xs text-text-base">
                 <Loader2 className="h-3 w-3 animate-spin" />
-                Interviewer typing…
+                {t.interview.chat.interviewerTyping}
               </span>
             )}
           </div>
