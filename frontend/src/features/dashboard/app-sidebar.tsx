@@ -187,10 +187,12 @@ export function AppSidebar({ isOpen, onClose }: AppSidebarProps) {
         <Link
           href="/practice"
           onClick={onClose}
-          className="manrope inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-(--radius-buttons) border border-jade-deep bg-jade-deep px-5 text-base font-normal text-paper-white transition-colors hover:bg-ink-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jade-deep focus-visible:ring-offset-2"
+          className="manrope inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-(--radius-buttons) border border-jade-deep bg-jade-deep px-3 text-sm font-normal text-paper-white transition-colors hover:bg-ink-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jade-deep focus-visible:ring-offset-2"
         >
-          <Dumbbell className="h-4 w-4" aria-hidden="true" />
-          {t.shell.startPractice}
+          <Dumbbell className="h-4 w-4 shrink-0" aria-hidden="true" />
+          {/* One line in every language ("Começar a praticar" used to wrap at
+              the sidebar's width); truncates instead if it ever outgrows it. */}
+          <span className="min-w-0 truncate">{t.shell.startPractice}</span>
         </Link>
         <div className="flex items-center justify-between gap-2 px-2">
           <span className="text-xs text-text-base">{t.common.language}</span>
