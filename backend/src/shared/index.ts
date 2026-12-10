@@ -54,3 +54,8 @@ export type {
   InterviewLocale,
   ClosingFeedbackCopy,
 } from "./interview-locale/interview-locale";
+export {
+  CONTENT_LOCALE_HEADER,
+  getContentLocale,
+  parseContentLocale,
+} from "./content-locale/content-locale";

@@ -1,3 +1,4 @@
+import type { ClosingFeedbackLocalizer } from "@/modules/interview/service/closing-feedback-localizer";
 import type { SessionService } from "@/modules/interview/service/session-service";
 import type { FeedbackService } from "@/modules/interview/service/feedback-service";
 import type { ReviewGenerationService } from "@/modules/interview/service/review-generation-service";
@@ -9,6 +10,7 @@ import {
   type StreamMessageInput,
   type SubmitFeedbackInput,
 } from "@/modules/interview/validations/interview-schemas";
+import { getContentLocale } from "@/shared";
 import type { Request, Response } from "express";
 import { z } from "zod";
 
@@ -18,6 +20,7 @@ export class InterviewController {
     private readonly streamService: InterviewStreamService,
     private readonly feedbackService: FeedbackService,
     private readonly reviewGenerationService: ReviewGenerationService,
+    private readonly closingFeedbackLocalizer: ClosingFeedbackLocalizer,
   ) {}
 
   createSession = async (req: Request, res: Response): Promise<void> => {
@@ -89,7 +92,16 @@ export class InterviewController {
         before,
       },
     );
-    res.status(200).json(result);
+    res
+      .status(200)
+      .json(
+        await this.closingFeedbackLocalizer.localize(
+          sessionId,
+          result,
+          before === undefined,
+          getContentLocale(req),
+        ),
+      );
   };
 
   deleteSession = async (req: Request, res: Response): Promise<void> => {
