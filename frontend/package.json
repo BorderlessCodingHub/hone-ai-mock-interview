@@ -12,7 +12,7 @@
     "upload": "bun run build:cloudflare && opennextjs-cloudflare upload",
     "preview": "bun run build:cloudflare && opennextjs-cloudflare preview",
     "cf-typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts",
-    "check-types": "tsc --noEmit",
+    "check-types": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
