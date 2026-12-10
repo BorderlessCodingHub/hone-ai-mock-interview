@@ -219,36 +219,55 @@ export function StudyHubContent() {
           !reviewQuery.isLoading &&
           !reviewQuery.error &&
           items.length > 0 && (
-            <ul className="list-none space-y-4">
-              {items.map((item) => (
-                <StudyItemCard
-                  key={item.id}
-                  item={item}
-                  selectable={showSelection}
-                  selected={effectiveSelectedIds.has(item.id)}
-                  onSelectToggle={
-                    showSelection && !isItemPending(item.id)
-                      ? () => handleSelectToggle(item.id)
-                      : undefined
-                  }
-                  onMarkLearned={
-                    !isItemPending(item.id)
-                      ? () => void handleMarkLearned(item.id)
-                      : undefined
-                  }
-                  onReactivate={
-                    !isItemPending(item.id)
-                      ? () => void handleReactivate(item.id)
-                      : undefined
-                  }
-                  onDelete={
-                    !isItemPending(item.id)
-                      ? () => void handleDelete(item.id)
-                      : undefined
-                  }
-                />
-              ))}
-            </ul>
+            // Columns follow the hub's width (it shares the row with the
+            // history sidebar), not the viewport.
+            <div className="@container">
+              <ul className="grid list-none gap-4 @xl:grid-cols-2 @5xl:grid-cols-3">
+                {items.map((item) => (
+                  <StudyItemCard
+                    key={item.id}
+                    item={item}
+                    selectable={showSelection}
+                    selected={effectiveSelectedIds.has(item.id)}
+                    onSelectToggle={
+                      showSelection && !isItemPending(item.id)
+                        ? () => handleSelectToggle(item.id)
+                        : undefined
+                    }
+                    onPractice={
+                      !quotaExhausted &&
+                      !startReviewSession.isStarting &&
+                      !isItemPending(item.id)
+                        ? () =>
+                            void startReviewSession.start([item.id], {
+                              onNotFound: () =>
+                                removeFromSelection(setSelectedIds, item.id),
+                            })
+                        : undefined
+                    }
+                    isPracticing={startReviewSession.isStartingItem(item.id)}
+                    practiceDisabledReasonId={
+                      quotaExhausted ? STUDY_QUOTA_NOTICE_ID : undefined
+                    }
+                    onMarkLearned={
+                      !isItemPending(item.id)
+                        ? () => void handleMarkLearned(item.id)
+                        : undefined
+                    }
+                    onReactivate={
+                      !isItemPending(item.id)
+                        ? () => void handleReactivate(item.id)
+                        : undefined
+                    }
+                    onDelete={
+                      !isItemPending(item.id)
+                        ? () => void handleDelete(item.id)
+                        : undefined
+                    }
+                  />
+                ))}
+              </ul>
+            </div>
           )}
 
         {showSelection && (
