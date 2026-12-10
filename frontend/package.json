@@ -13,6 +13,7 @@
     "preview": "bun run build:cloudflare && opennextjs-cloudflare preview",
     "cf-typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts",
     "check-types": "tsc --noEmit",
+    "test": "vitest run",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
@@ -65,6 +66,7 @@
     "tailwindcss": "^4.1.18",
     "typescript": "^6",
     "typescript-eslint": "^8.60.0",
+    "vitest": "^5.1.2",
     "wrangler": "^4.123.0"
   }
 }
