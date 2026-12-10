@@ -393,6 +393,7 @@ export const ModelName = {
   WeakAnswer: 'WeakAnswer',
   TopicCoverage: 'TopicCoverage',
   InterviewFeedback: 'InterviewFeedback',
+  ContentTranslation: 'ContentTranslation',
   User: 'User',
   SessionQuotaEvent: 'SessionQuotaEvent',
   UserTokenUsage: 'UserTokenUsage'
@@ -411,7 +412,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "resume" | "interviewSession" | "interviewMessage" | "reviewItem" | "reviewSession" | "reviewSessionItem" | "weakAnswer" | "topicCoverage" | "interviewFeedback" | "user" | "sessionQuotaEvent" | "userTokenUsage"
+    modelProps: "resume" | "interviewSession" | "interviewMessage" | "reviewItem" | "reviewSession" | "reviewSessionItem" | "weakAnswer" | "topicCoverage" | "interviewFeedback" | "contentTranslation" | "user" | "sessionQuotaEvent" | "userTokenUsage"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -1081,6 +1082,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    ContentTranslation: {
+      payload: Prisma.$ContentTranslationPayload<ExtArgs>
+      fields: Prisma.ContentTranslationFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.ContentTranslationFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ContentTranslationPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.ContentTranslationFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ContentTranslationPayload>
+        }
+        findFirst: {
+          args: Prisma.ContentTranslationFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ContentTranslationPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.ContentTranslationFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ContentTranslationPayload>
+        }
+        findMany: {
+          args: Prisma.ContentTranslationFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ContentTranslationPayload>[]
+        }
+        create: {
+          args: Prisma.ContentTranslationCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ContentTranslationPayload>
+        }
+        createMany: {
+          args: Prisma.ContentTranslationCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.ContentTranslationCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ContentTranslationPayload>[]
+        }
+        delete: {
+          args: Prisma.ContentTranslationDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ContentTranslationPayload>
+        }
+        update: {
+          args: Prisma.ContentTranslationUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ContentTranslationPayload>
+        }
+        deleteMany: {
+          args: Prisma.ContentTranslationDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.ContentTranslationUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.ContentTranslationUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ContentTranslationPayload>[]
+        }
+        upsert: {
+          args: Prisma.ContentTranslationUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ContentTranslationPayload>
+        }
+        aggregate: {
+          args: Prisma.ContentTranslationAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateContentTranslation>
+        }
+        groupBy: {
+          args: Prisma.ContentTranslationGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ContentTranslationGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.ContentTranslationCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ContentTranslationCountAggregateOutputType> | number
+        }
+      }
+    }
     User: {
       payload: Prisma.$UserPayload<ExtArgs>
       fields: Prisma.UserFieldRefs
@@ -1485,6 +1560,20 @@ export const InterviewFeedbackScalarFieldEnum = {
 } as const
 
 export type InterviewFeedbackScalarFieldEnum = (typeof InterviewFeedbackScalarFieldEnum)[keyof typeof InterviewFeedbackScalarFieldEnum]
+
+
+export const ContentTranslationScalarFieldEnum = {
+  id: 'id',
+  entityType: 'entityType',
+  entityId: 'entityId',
+  locale: 'locale',
+  sourceHash: 'sourceHash',
+  payload: 'payload',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type ContentTranslationScalarFieldEnum = (typeof ContentTranslationScalarFieldEnum)[keyof typeof ContentTranslationScalarFieldEnum]
 
 
 export const UserScalarFieldEnum = {
@@ -1954,6 +2043,7 @@ export type GlobalOmitConfig = {
   weakAnswer?: Prisma.WeakAnswerOmit
   topicCoverage?: Prisma.TopicCoverageOmit
   interviewFeedback?: Prisma.InterviewFeedbackOmit
+  contentTranslation?: Prisma.ContentTranslationOmit
   user?: Prisma.UserOmit
   sessionQuotaEvent?: Prisma.SessionQuotaEventOmit
   userTokenUsage?: Prisma.UserTokenUsageOmit
