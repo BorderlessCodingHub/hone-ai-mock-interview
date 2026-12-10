@@ -24,10 +24,12 @@ type StudyTopicCardProps = {
   item: Pick<ReviewItem, "topic" | "angle" | "description" | "priority">;
   /** Heading level of the title, to fit the surrounding outline. */
   headingLevel?: HeadingLevel;
-  /** Rendered before the header row (e.g. a selection checkbox). */
+  /** Rendered at the start of the eyebrow row (e.g. a selection checkbox). */
   leading?: ReactNode;
   /** Small line under the description (date, learned on …). */
   meta?: ReactNode;
+  /** Compact control at the end of the meta line (e.g. a delete icon). */
+  metaAction?: ReactNode;
   /** Buttons pinned to the bottom of the card. */
   actions?: ReactNode;
   selected?: boolean;
@@ -45,6 +47,7 @@ export function StudyTopicCard({
   headingLevel = 3,
   leading,
   meta,
+  metaAction,
   actions,
   selected = false,
   className,
@@ -78,24 +81,20 @@ export function StudyTopicCard({
         className,
       )}
     >
-      <div className="flex min-w-0 items-start gap-3">
+      <div className="flex min-h-5 min-w-0 items-center gap-3">
         {leading}
-        <div className="min-w-0 flex-1">
-          <div className="flex min-h-5 items-center justify-between gap-3">
-            {eyebrow ? (
-              <p className="min-w-0 truncate text-xs font-medium text-text-base">
-                {eyebrow}
-              </p>
-            ) : (
-              <span aria-hidden="true" />
-            )}
-            <ReviewPriorityIndicator priority={item.priority} />
-          </div>
-          <Heading className="mt-1.5 text-base leading-snug font-semibold text-balance text-ink-black">
-            {title}
-          </Heading>
-        </div>
+        {eyebrow ? (
+          <p className="min-w-0 flex-1 truncate text-xs font-medium text-text-base">
+            {eyebrow}
+          </p>
+        ) : (
+          <span aria-hidden="true" className="flex-1" />
+        )}
+        <ReviewPriorityIndicator priority={item.priority} />
       </div>
+      <Heading className="mt-1.5 text-base leading-snug font-semibold wrap-break-word text-ink-black">
+        {title}
+      </Heading>
 
       {item.description && (
         <div className="mt-2">
@@ -130,14 +129,20 @@ export function StudyTopicCard({
         </div>
       )}
 
-      {(meta || actions) && (
+      {(meta || metaAction || actions) && (
         <div className="mt-auto pt-4">
-          {meta && <p className="text-xs text-text-base">{meta}</p>}
+          {(meta || metaAction) && (
+            <div className="flex min-h-5 items-center justify-between gap-3">
+              {meta && <p className="text-xs text-text-base">{meta}</p>}
+              {metaAction}
+            </div>
+          )}
           {actions && (
             <div
               className={cn(
                 "flex flex-wrap items-center gap-2",
-                meta && "mt-3 border-t border-border-hairline pt-3",
+                (meta || metaAction) &&
+                  "mt-3 border-t border-border-hairline pt-3",
               )}
             >
               {actions}
