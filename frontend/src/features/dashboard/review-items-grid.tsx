@@ -1,8 +1,18 @@
-import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+"use client";
 
-import { ReviewPriorityBadge } from "@/features/study/review-priority-badge";
-import { formatTopicAngleLabel } from "@/features/study/lib/format-topic-angle";
+import Link from "next/link";
+import { ArrowRight, Check, Loader2, Play } from "lucide-react";
+
+import { formatDate } from "@/features/app-locale/lib/format";
+import { getTopicCardLabels } from "@/features/study/lib/format-topic-angle";
+import {
+  StudyTopicCard,
+  topicCardPrimaryActionClass,
+  topicCardSecondaryActionClass,
+} from "@/features/study/study-topic-card";
+import { useStartReviewSession } from "@/features/study/use-start-review-session";
+import { useSessionQuota } from "@/lib/query/hooks/use-session-quota";
+import { useUpdateReviewItemStatus } from "@/lib/query/hooks/use-update-review-item-status";
 import type { ReviewItem } from "@/types/review-items";
 import { AppCard } from "@/components/app/app-card";
 import { AppEmptyState } from "@/components/app/app-empty-state";
@@ -11,13 +21,24 @@ import { useAppLocale } from "@/features/app-locale/app-locale-provider";
 export function ReviewItemsGrid({
   items,
   limit,
+  headingLevel = 3,
+  showDate = true,
 }: {
   items: ReviewItem[];
   limit?: number;
+  /** Heading level of each card title, one below the section heading. */
+  headingLevel?: 2 | 3 | 4;
+  /** Show when each topic was added (off where the list is one interview's). */
+  showDate?: boolean;
 }) {
-  const { t } = useAppLocale();
+  const { t, locale } = useAppLocale();
   const copy = t.dashboard.reviewItems;
   const visible = limit ? items.slice(0, limit) : items;
+  const startReviewSession = useStartReviewSession();
+  const updateStatus = useUpdateReviewItemStatus();
+  const quotaQuery = useSessionQuota();
+  const quotaExhausted =
+    quotaQuery.isSuccess && quotaQuery.data?.study.remaining === 0;
 
   if (visible.length === 0) {
     return (
@@ -39,29 +60,81 @@ export function ReviewItemsGrid({
     );
   }
 
+  // Columns follow the space the grid gets (the feedback page puts it beside
+  // a report list), not the viewport: 1 → 2 → 3 as the container widens.
   return (
-    <ul className="grid list-none gap-4 md:grid-cols-2 lg:grid-cols-3">
-      {visible.map((item) => {
-        return (
-          <li
-            key={item.id}
-            className="landing-artifact flex min-w-0 flex-col p-5!"
-          >
-            <div className="pb-3">
-              <ReviewPriorityBadge priority={item.priority} />
-            </div>
-            <div className="border-t border-border-hairline pt-3">
-              <p className="manrope font-medium text-ink-black">
-                {formatTopicAngleLabel(item.topic, item.angle)}
-              </p>
-              <p className="manrope mt-1 text-xs leading-relaxed text-text-base">
-                {item.description}
-              </p>
-            </div>
-          </li>
-        );
-      })}
-    </ul>
+    <div className="@container">
+      <ul className="grid list-none gap-4 @xl:grid-cols-2 @4xl:grid-cols-3">
+        {visible.map((item) => {
+          const { title } = getTopicCardLabels(item.topic, item.angle);
+          const isStarting = startReviewSession.isStartingItem(item.id);
+          const isUpdating =
+            updateStatus.isPending && updateStatus.variables?.itemId === item.id;
+
+          return (
+            <StudyTopicCard
+              key={item.id}
+              item={item}
+              headingLevel={headingLevel}
+              meta={
+                showDate
+                  ? t.study.item.addedOn(formatDate(locale, item.createdAt))
+                  : undefined
+              }
+              actions={
+                <>
+                  {quotaExhausted ? (
+                    // No study sessions left: send them to Study, which says
+                    // when the next one opens, instead of a dead button.
+                    <Link
+                      href="/study"
+                      title={t.study.item.practiceQuotaExhausted}
+                      className={topicCardPrimaryActionClass}
+                    >
+                      <Play aria-hidden="true" className="h-3.5 w-3.5" />
+                      {t.study.item.practice}
+                    </Link>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => void startReviewSession.start([item.id])}
+                      disabled={startReviewSession.isStarting}
+                      aria-busy={isStarting}
+                      aria-label={t.study.item.practiceLabel(title)}
+                      className={topicCardPrimaryActionClass}
+                    >
+                      {isStarting ? (
+                        <Loader2
+                          aria-hidden="true"
+                          className="h-3.5 w-3.5 animate-spin"
+                        />
+                      ) : (
+                        <Play aria-hidden="true" className="h-3.5 w-3.5" />
+                      )}
+                      {isStarting
+                        ? t.study.selection.starting
+                        : t.study.item.practice}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() =>
+                      updateStatus.mutate({ itemId: item.id, status: "learned" })
+                    }
+                    disabled={isUpdating || isStarting}
+                    aria-label={t.study.item.markLearnedLabel(title)}
+                    className={topicCardSecondaryActionClass}
+                  >
+                    <Check aria-hidden="true" className="h-3.5 w-3.5" />
+                    {t.study.item.markLearnedShort}
+                  </button>
+                </>
+              }
+            />
+          );
+        })}
+      </ul>
+    </div>
   );
 }
 

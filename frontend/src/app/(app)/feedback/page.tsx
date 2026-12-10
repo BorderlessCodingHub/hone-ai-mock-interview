@@ -169,7 +169,13 @@ function SessionFeedbackDetail({
           )}
         {!reviewQuery.isLoading &&
           !reviewQuery.error &&
-          sessionItems.length > 0 && <ReviewItemsGrid items={sessionItems} />}
+          sessionItems.length > 0 && (
+            <ReviewItemsGrid
+              items={sessionItems}
+              headingLevel={4}
+              showDate={false}
+            />
+          )}
       </div>
     </div>
   );

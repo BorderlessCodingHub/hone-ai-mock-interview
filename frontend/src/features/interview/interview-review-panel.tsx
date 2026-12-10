@@ -147,7 +147,11 @@ export function InterviewReviewPanel({
           />
         )}
         {showGrid && !isLoading && !error && (
-          <ReviewItemsGrid items={sessionItems} />
+          <ReviewItemsGrid
+            items={sessionItems}
+            headingLevel={4}
+            showDate={false}
+          />
         )}
       </div>
     </AppCard>
