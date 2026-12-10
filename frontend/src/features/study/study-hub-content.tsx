@@ -2,15 +2,11 @@
 
 import { useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { AlertTriangle, BookOpen, Loader2 } from "lucide-react";
 
 import { useAppLocale } from "@/features/app-locale/app-locale-provider";
-import { useAuth } from "@/features/auth/session-provider";
 import { InterviewLocaleSelector } from "@/features/interview-locale/interview-locale-selector";
-import { useInterviewLocale } from "@/features/interview-locale/use-interview-locale";
 import { SessionQuotaNotice } from "@/features/session-quota/session-quota-notice";
 import { StudyItemCard } from "@/features/study/study-item-card";
 import { StudyResumeBanner } from "@/features/study/study-resume-banner";
@@ -21,11 +17,8 @@ import {
   StudyTabs,
   type StudyTab,
 } from "@/features/study/study-tabs";
+import { useStartReviewSession } from "@/features/study/use-start-review-session";
 import { WeakAnswerCard } from "@/features/study/weak-answer-card";
-import { setLastReviewSessionId } from "@/features/study/lib/review-session-storage";
-import { trackEvent } from "@/lib/analytics";
-import { ApiError } from "@/lib/api/client";
-import { reviewSessionsApi } from "@/lib/api/review-sessions";
 import { useDeleteReviewItem } from "@/lib/query/hooks/use-delete-review-item";
 import { useDeleteWeakAnswer } from "@/lib/query/hooks/use-delete-weak-answer";
 import { useOpenReviewSessions } from "@/lib/query/hooks/use-open-review-sessions";
@@ -33,10 +26,9 @@ import { useReviewItems } from "@/lib/query/hooks/use-review-items";
 import { useSessionQuota } from "@/lib/query/hooks/use-session-quota";
 import { useUpdateReviewItemStatus } from "@/lib/query/hooks/use-update-review-item-status";
 import { useWeakAnswers } from "@/lib/query/hooks/use-weak-answers";
-import { queryKeys } from "@/lib/query/keys";
 import { AppEmptyState } from "@/components/app/app-empty-state";
 import { AppPageHeader } from "@/components/app/app-page-header";
-import { AppErrorState, getErrorMessage } from "@/components/app/app-error-state";
+import { AppErrorState } from "@/components/app/app-error-state";
 
 const ALL_TABS: StudyTab[] = ["active", "learned", "insufficient"];
 
@@ -57,18 +49,14 @@ function removeFromSelection(
 }
 
 export function StudyHubContent() {
-  const router = useRouter();
-  const queryClient = useQueryClient();
-  const { getAccessToken } = useAuth();
-  const { locale } = useInterviewLocale();
   const { t } = useAppLocale();
+  const startReviewSession = useStartReviewSession();
   const updateStatus = useUpdateReviewItemStatus();
   const deleteReviewItem = useDeleteReviewItem();
   const deleteWeakAnswer = useDeleteWeakAnswer();
 
   const [activeTab, setActiveTab] = useState<StudyTab>("active");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
-  const [isStarting, setIsStarting] = useState(false);
 
   const reviewQuery = useReviewItems(
     activeTab === "learned" ? "learned" : "active",
@@ -142,43 +130,9 @@ export function StudyHubContent() {
   }
 
   async function handleStartSession() {
-    if (effectiveSelectedIds.size === 0 || isStarting) {
-      return;
-    }
-
-    const token = await getAccessToken();
-    if (!token) {
-      toast.error(t.study.notAuthenticated);
-      return;
-    }
-
-    setIsStarting(true);
-    try {
-      const response = await reviewSessionsApi.create(token, {
-        reviewItemIds: [...effectiveSelectedIds],
-        interviewLocale: locale,
-      });
-      trackEvent({
-        name: "review_session_started",
-        properties: { items: effectiveSelectedIds.size },
-      });
-      setLastReviewSessionId(response.id);
-      void queryClient.invalidateQueries({ queryKey: queryKeys.sessionQuota });
-      router.push(`/review-session/${response.id}`);
-    } catch (err) {
-      toast.error(
-        getErrorMessage(err, t.study.hub.startFailed),
-      );
-      if (err instanceof ApiError && err.status === 404) {
-        setSelectedIds(new Set());
-        void queryClient.invalidateQueries({ queryKey: ["review-items"] });
-      }
-      if (err instanceof ApiError && err.status === 429) {
-        void queryClient.invalidateQueries({ queryKey: queryKeys.sessionQuota });
-      }
-    } finally {
-      setIsStarting(false);
-    }
+    await startReviewSession.start([...effectiveSelectedIds], {
+      onNotFound: () => setSelectedIds(new Set()),
+    });
   }
 
   const showSelection = activeTab === "active" && items.length > 0;
@@ -301,7 +255,7 @@ export function StudyHubContent() {
           <StudySelectionBar
             selectedCount={effectiveSelectedIds.size}
             onStart={() => void handleStartSession()}
-            isStarting={isStarting}
+            isStarting={startReviewSession.isStarting}
             quotaExhausted={quotaExhausted}
             quotaNoticeId={STUDY_QUOTA_NOTICE_ID}
             quotaHint={
