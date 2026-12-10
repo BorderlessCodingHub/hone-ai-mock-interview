@@ -17,18 +17,20 @@ import {
 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import { useAppLocale } from "@/features/app-locale/app-locale-provider";
+import { AppLocaleSwitcher } from "@/features/app-locale/app-locale-switcher";
 import { useAuth } from "@/features/auth/session-provider";
 import { usePwaInstall } from "@/features/pwa/use-pwa-install";
 import { ComingSoonBadge } from "@/components/coming-soon-badge";
 
 const NAV_ITEMS = [
-  { icon: LayoutDashboard, label: "Dashboard", href: "/dashboard", tour: undefined },
-  { icon: Dumbbell, label: "Practice", href: "/practice", tour: "tour-nav-practice" },
-  { icon: MessageSquare, label: "Feedback", href: "/feedback", tour: "tour-nav-feedback" },
-  { icon: BookOpen, label: "Study", href: "/study", tour: "tour-nav-study" },
-  { icon: FileText, label: "Resumes", href: "/resumes", tour: "tour-nav-resumes" },
-  { icon: User, label: "Profile", href: "/profile", tour: undefined },
-  { icon: HelpCircle, label: "How to use", href: "/dashboard?tour=1", tour: undefined },
+  { icon: LayoutDashboard, labelKey: "dashboard", href: "/dashboard", tour: undefined },
+  { icon: Dumbbell, labelKey: "practice", href: "/practice", tour: "tour-nav-practice" },
+  { icon: MessageSquare, labelKey: "feedback", href: "/feedback", tour: "tour-nav-feedback" },
+  { icon: BookOpen, labelKey: "study", href: "/study", tour: "tour-nav-study" },
+  { icon: FileText, labelKey: "resumes", href: "/resumes", tour: "tour-nav-resumes" },
+  { icon: User, labelKey: "profile", href: "/profile", tour: undefined },
+  { icon: HelpCircle, labelKey: "howToUse", href: "/dashboard?tour=1", tour: undefined },
 ] as const;
 
 export function isNavItemActive(pathname: string, href: string): boolean {
@@ -53,6 +55,7 @@ export function AppSidebar({ isOpen, onClose }: AppSidebarProps) {
   const pathname = usePathname();
   const { user, logout } = useAuth();
   const { isInstalled } = usePwaInstall();
+  const { t } = useAppLocale();
   const mobileDialogRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -126,14 +129,14 @@ export function AppSidebar({ isOpen, onClose }: AppSidebarProps) {
           <p className="instrument-serif text-2xl font-normal tracking-tight text-ink-black">
             Hone
           </p>
-          <p className="mt-1 text-xs text-text-base">AI Interview Expert</p>
+          <p className="mt-1 text-xs text-text-base">{t.shell.tagline}</p>
         </div>
         {onClose && (
           <button
             type="button"
             onClick={onClose}
             className="-mt-1 -mr-2 inline-flex size-11 cursor-pointer items-center justify-center rounded-full text-text-base transition-colors hover:bg-mist-gray hover:text-ink-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jade-deep focus-visible:ring-offset-2 md:hidden"
-            aria-label="Close navigation"
+            aria-label={t.shell.closeNavigation}
             data-drawer-close
           >
             <X className="h-5 w-5" aria-hidden="true" />
@@ -141,8 +144,8 @@ export function AppSidebar({ isOpen, onClose }: AppSidebarProps) {
         )}
       </div>
 
-      <nav className="flex-1 space-y-1 px-3" aria-label="App navigation">
-        {NAV_ITEMS.map(({ icon: Icon, label, href, tour }) => {
+      <nav className="flex-1 space-y-1 px-3" aria-label={t.shell.appNavigation}>
+        {NAV_ITEMS.map(({ icon: Icon, labelKey, href, tour }) => {
           const active = isNavItemActive(pathname, href);
           return (
             <Link
@@ -159,7 +162,7 @@ export function AppSidebar({ isOpen, onClose }: AppSidebarProps) {
               )}
             >
               <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-              {label}
+              {t.shell.nav[labelKey]}
             </Link>
           );
         })}
@@ -176,7 +179,7 @@ export function AppSidebar({ isOpen, onClose }: AppSidebarProps) {
             {/* The 240px sidebar can't fit the label and badge on one row, so
                 stack them instead of squeezing the label into one word per line. */}
             <span className="flex min-w-0 flex-col items-start gap-1">
-              <span className="whitespace-nowrap">Install the app</span>
+              <span className="whitespace-nowrap">{t.shell.installApp}</span>
               <ComingSoonBadge />
             </span>
           </Link>
@@ -187,8 +190,12 @@ export function AppSidebar({ isOpen, onClose }: AppSidebarProps) {
           className="manrope inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-(--radius-buttons) border border-jade-deep bg-jade-deep px-5 text-base font-normal text-paper-white transition-colors hover:bg-ink-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jade-deep focus-visible:ring-offset-2"
         >
           <Dumbbell className="h-4 w-4" aria-hidden="true" />
-          Start Practice
+          {t.shell.startPractice}
         </Link>
+        <div className="flex items-center justify-between gap-2 px-2">
+          <span className="text-xs text-text-base">{t.common.language}</span>
+          <AppLocaleSwitcher />
+        </div>
         {user && (
           <p className="truncate px-2 text-xs text-text-base" title={user.name}>
             {user.name}
@@ -200,7 +207,7 @@ export function AppSidebar({ isOpen, onClose }: AppSidebarProps) {
           className="flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-xs text-text-base transition-colors hover:bg-mist-gray hover:text-ink-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jade-deep focus-visible:ring-offset-2"
         >
           <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-          Sign out
+          {t.shell.signOut}
         </button>
       </div>
     </aside>
@@ -219,7 +226,7 @@ export function AppSidebar({ isOpen, onClose }: AppSidebarProps) {
           className="fixed inset-0 z-[60] bg-black/50 md:hidden"
           role="dialog"
           aria-modal="true"
-          aria-label="App navigation"
+          aria-label={t.shell.appNavigation}
           tabIndex={-1}
           onMouseDown={(event) => {
             if (event.target === event.currentTarget) {

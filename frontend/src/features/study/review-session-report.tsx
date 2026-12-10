@@ -12,6 +12,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
+import { useAppLocale } from "@/features/app-locale/app-locale-provider";
 import { useAuth } from "@/features/auth/session-provider";
 import { ReviewReportCard } from "@/features/study/review-report-card";
 import { ApiError } from "@/lib/api/client";
@@ -49,6 +50,7 @@ function ReportCardsForm({ sessionId, items, locale }: ReportCardsFormProps) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { getAccessToken, accessToken } = useAuth();
+  const { t } = useAppLocale();
 
   const [cards, setCards] = useState(() => items.map(initReportCardState));
   const [isApplying, setIsApplying] = useState(false);
@@ -126,7 +128,7 @@ function ReportCardsForm({ sessionId, items, locale }: ReportCardsFormProps) {
 
   const finishApply = useCallback(() => {
     appliedRef.current = true;
-    toast.success("Review suggestions applied");
+    toast.success(t.review.report.applied);
     clearLastReviewSessionId();
     void queryClient.invalidateQueries({ queryKey: ["review-items"] });
     void queryClient.invalidateQueries({
@@ -136,7 +138,7 @@ function ReportCardsForm({ sessionId, items, locale }: ReportCardsFormProps) {
       queryKey: queryKeys.reviewSession(sessionId),
     });
     router.push("/study");
-  }, [queryClient, router, sessionId]);
+  }, [queryClient, router, sessionId, t]);
 
   const handleApply = async () => {
     if (appliedRef.current || applyingRef.current) {
@@ -148,7 +150,7 @@ function ReportCardsForm({ sessionId, items, locale }: ReportCardsFormProps) {
       payload = buildApplyPayload(cards);
     } catch (error) {
       if (error instanceof ApplyPayloadValidationError) {
-        toast.error(error.message);
+        toast.error(t.review.report.missingPriority(error.topic));
         return;
       }
       throw error;
@@ -160,7 +162,7 @@ function ReportCardsForm({ sessionId, items, locale }: ReportCardsFormProps) {
     try {
       const token = await getAccessToken();
       if (!token) {
-        toast.error("Not authenticated");
+        toast.error(t.study.notAuthenticated);
         return;
       }
 
@@ -177,7 +179,7 @@ function ReportCardsForm({ sessionId, items, locale }: ReportCardsFormProps) {
       }
 
       toast.error(
-        getErrorMessage(error, "Failed to apply review suggestions"),
+        getErrorMessage(error, t.review.report.applyFailed),
       );
     } finally {
       applyingRef.current = false;
@@ -186,18 +188,20 @@ function ReportCardsForm({ sessionId, items, locale }: ReportCardsFormProps) {
   };
 
   const summary = deriveReviewResultsSummary(items, "suggested");
-  const topicLabel =
-    summary.topicCount === 1 ? "topic reviewed" : "topics reviewed";
 
   return (
     <div className="mx-auto w-full max-w-3xl space-y-4 sm:space-y-6 md:p-6">
       <AppPageHeader
-        title="Review results"
-        description="See how the session went, then confirm what happens to your study list."
+        title={t.review.report.title}
+        description={t.review.report.description}
       />
 
       <p className="text-sm text-text-base">
-        {`${summary.topicCount} ${topicLabel} · ${summary.learnedCount} suggested as learned · ${summary.priorityChangeCount} priority changes`}
+        {[
+          t.review.summary.topicsReviewed(summary.topicCount),
+          t.review.summary.suggestedLearned(summary.learnedCount),
+          t.review.summary.priorityChanges(summary.priorityChangeCount),
+        ].join(" · ")}
       </p>
 
       <ul className="list-none space-y-4">
@@ -227,10 +231,10 @@ function ReportCardsForm({ sessionId, items, locale }: ReportCardsFormProps) {
             {isApplying ? (
               <>
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                Applying…
+                {t.review.report.applying}
               </>
             ) : (
-              "Apply"
+              t.review.report.apply
             )}
           </button>
         </div>
@@ -241,6 +245,7 @@ function ReportCardsForm({ sessionId, items, locale }: ReportCardsFormProps) {
 
 export function ReviewSessionReport({ sessionId }: ReviewSessionReportProps) {
   const router = useRouter();
+  const { t } = useAppLocale();
   const sessionQuery = useReviewSession(sessionId);
   const session = sessionQuery.data;
 
@@ -264,11 +269,11 @@ export function ReviewSessionReport({ sessionId }: ReviewSessionReportProps) {
       sessionQuery.error instanceof ApiError &&
       sessionQuery.error.status === 404
     ) {
-      toast.error("Review session not found");
+      toast.error(t.study.sessionNotFound);
       clearLastReviewSessionId();
       router.replace("/study");
     }
-  }, [router, sessionQuery.error]);
+  }, [router, sessionQuery.error, t]);
 
   const isNotFound =
     sessionQuery.error instanceof ApiError &&
@@ -277,12 +282,12 @@ export function ReviewSessionReport({ sessionId }: ReviewSessionReportProps) {
   if (!session && sessionQuery.isError && !isNotFound) {
     return (
       <AppErrorState
-        title="We couldn't load this review report"
+        title={t.review.report.errorTitle}
         error={sessionQuery.error}
         onRetry={() => void sessionQuery.refetch()}
         isRetrying={sessionQuery.isFetching}
         backHref="/study"
-        backLabel="Back to Study"
+        backLabel={t.study.backToStudy}
         headingLevel={1}
         className="min-h-[40vh]"
       />
@@ -296,7 +301,7 @@ export function ReviewSessionReport({ sessionId }: ReviewSessionReportProps) {
         role="status"
       >
         <Loader2 className="h-5 w-5 animate-spin text-jade-deep" />
-        Loading review report…
+        {t.review.report.loading}
       </div>
     );
   }

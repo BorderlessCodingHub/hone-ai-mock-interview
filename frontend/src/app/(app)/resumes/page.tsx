@@ -15,6 +15,8 @@ import {
   Download,
 } from "lucide-react";
 
+import { useAppLocale } from "@/features/app-locale/app-locale-provider";
+import { formatDate, formatNumber } from "@/features/app-locale/lib/format";
 import { AppShell } from "@/features/dashboard/app-shell";
 import { useConfirmDialog } from "@/components/providers/confirm-dialog-provider";
 import { useAuth } from "@/features/auth/session-provider";
@@ -47,6 +49,8 @@ const READY_CONFIRMATION_MS = 2500;
 
 export default function ResumesPage() {
   const { getAccessToken } = useAuth();
+  const { t, locale } = useAppLocale();
+  const copy = t.resumes;
   const queryClient = useQueryClient();
   const confirmDialog = useConfirmDialog();
   const deleteResumeMutation = useDeleteResume();
@@ -107,13 +111,13 @@ export default function ResumesPage() {
     if (!file) return;
 
     if (!isAllowedResumeFile(file)) {
-      setUploadError("Only PDF and TeX files are allowed");
+      setUploadError(copy.upload.invalidType);
       return;
     }
 
     const token = await getAccessToken();
     if (!token) {
-      toast.error("Not authenticated");
+      toast.error(t.errors.sessionExpired);
       return;
     }
 
@@ -143,7 +147,7 @@ export default function ResumesPage() {
         setActiveResumeId(preview.id);
       }
     } catch (err) {
-      const message = getErrorMessage(err, "Upload failed");
+      const message = getErrorMessage(err, copy.upload.failed, locale);
       setUploadError(message);
       toast.error(message);
     } finally {
@@ -155,9 +159,10 @@ export default function ResumesPage() {
   async function handleDelete(id: string) {
     if (deleteResumeMutation.isPending) return;
     const confirmed = await confirmDialog({
-      title: "Delete this resume?",
-      description:
-        "This resume file will be permanently deleted. Interview sessions and study data are kept.",
+      title: copy.confirmDelete.title,
+      description: copy.confirmDelete.description,
+      confirmLabel: t.common.delete,
+      cancelLabel: t.common.cancel,
     });
     if (!confirmed) return;
 
@@ -180,7 +185,7 @@ export default function ResumesPage() {
   function handleSetActive(id: string) {
     setStoredResumeId(id);
     setActiveResumeId(id);
-    toast.success("Active resume updated!");
+    toast.success(copy.activeUpdated);
   }
 
   async function handleDownload(resume: { id: string; name: string }) {
@@ -194,6 +199,11 @@ export default function ResumesPage() {
         name: resume.name,
         getToken: getAccessToken,
         fetchBlob: getResumeFile,
+        messages: {
+          notAuthenticated: t.errors.sessionExpired,
+          downloadFailed: copy.downloadFailed,
+        },
+        locale,
       });
     } finally {
       downloadingIdRef.current = null;
@@ -205,14 +215,14 @@ export default function ResumesPage() {
     <AppShell>
       <div className="mx-auto max-w-4xl space-y-5 sm:space-y-8">
         <AppPageHeader
-          title="My resumes"
-          description="Upload, manage, and select your active resumes for AI mock interviews."
+          title={copy.title}
+          description={copy.description}
         />
 
         {/* Upload Form */}
         <AppCard variant="mist" className="p-4 sm:p-6">
           <h2 className="mb-4 text-base font-semibold text-ink-black">
-            Upload New Resume
+            {copy.upload.title}
           </h2>
           <form onSubmit={handleUpload} className="space-y-4">
             <input
@@ -225,7 +235,7 @@ export default function ResumesPage() {
                 if (selected && !isAllowedResumeFile(selected)) {
                   setFile(null);
                   if (fileInputRef.current) fileInputRef.current.value = "";
-                  setUploadError("Only PDF and TeX files are allowed");
+                  setUploadError(copy.upload.invalidType);
                   return;
                 }
                 setFile(selected);
@@ -255,17 +265,21 @@ export default function ResumesPage() {
                         {file.name}
                       </span>
                       <span className="text-xs text-text-base">
-                        {(file.size / 1024 / 1024).toFixed(2)} MB
+                        {formatNumber(locale, file.size / 1024 / 1024, {
+                          minimumFractionDigits: 2,
+                          maximumFractionDigits: 2,
+                        })}{" "}
+                        MB
                       </span>
                     </>
                   ) : (
                     <>
                       <Upload className="h-10 w-10 text-text-base" />
                       <span className="text-sm font-medium text-ink-black">
-                        Click to select a resume
+                        {copy.upload.selectPrompt}
                       </span>
                       <span className="text-xs text-text-base">
-                        PDF and LaTeX (.tex) files are supported
+                        {copy.upload.supportedFormats}
                       </span>
                     </>
                   )}
@@ -290,8 +304,8 @@ export default function ResumesPage() {
                     <Loader2 className="h-4 w-4 animate-spin" />
                   )}
                   {uploadState === "uploading"
-                    ? "Uploading & Enqueuing…"
-                    : "Upload resume"}
+                    ? copy.upload.uploading
+                    : copy.upload.submit}
                 </button>
               </>
             )}
@@ -301,7 +315,7 @@ export default function ResumesPage() {
         {/* Resumes List */}
         <AppCard className="space-y-4 p-4 sm:p-6">
           <h2 className="text-base font-semibold text-ink-black">
-            Saved Resumes
+            {copy.list.title}
           </h2>
 
           {isLoading && (
@@ -310,16 +324,16 @@ export default function ResumesPage() {
               role="status"
             >
               <Loader2 className="h-5 w-5 animate-spin" />
-              Loading resumes…
+              {copy.list.loading}
             </div>
           )}
 
           {error && (
             <AppErrorState
               variant="inline"
-              title="Your resumes didn't load"
+              title={copy.list.errorTitle}
               error={error}
-              fallbackMessage="Failed to load resumes"
+              fallbackMessage={copy.list.errorFallback}
               onRetry={() => void refetch()}
               isRetrying={isFetching}
             />
@@ -329,8 +343,8 @@ export default function ResumesPage() {
             <AppEmptyState
               icon={<FileText className="h-6 w-6" />}
               headingLevel={3}
-              title="No resumes yet"
-              description="Upload your first resume above to start practicing."
+              title={copy.list.emptyTitle}
+              description={copy.list.emptyDescription}
             />
           )}
 
@@ -364,7 +378,7 @@ export default function ResumesPage() {
                         <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-text-base">
                           <span className="flex items-center gap-1">
                             <Calendar className="h-3.5 w-3.5" />
-                            {new Date(resume.createdAt).toLocaleDateString()}
+                            {formatDate(locale, resume.createdAt)}
                           </span>
                           <span>•</span>
                           {/* Status Badge */}
@@ -383,11 +397,14 @@ export default function ResumesPage() {
                             )}
                             {isReady && <CheckCircle className="h-2.5 w-2.5" />}
                             {isFailed && <XCircle className="h-2.5 w-2.5" />}
-                            {resume.status}
+                            {copy.status[resume.status]}
                           </span>
                           {isFailed && (
                             <span className="text-(--status-critical-foreground)">
-                              {getResumeFailureMessage(resume.failureReason)}
+                              {getResumeFailureMessage(
+                                resume.failureReason,
+                                locale,
+                              )}
                             </span>
                           )}
                         </div>
@@ -411,7 +428,7 @@ export default function ResumesPage() {
                           {isActive && (
                             <Star className="h-3.5 w-3.5 fill-current text-yellow-300" />
                           )}
-                          {isActive ? "Active" : "Set Active"}
+                          {isActive ? copy.active : copy.setActive}
                         </button>
                       )}
 
@@ -420,8 +437,8 @@ export default function ResumesPage() {
                         disabled={downloadingId === resume.id}
                         onClick={() => void handleDownload(resume)}
                         className="flex size-11 cursor-pointer items-center justify-center rounded-full border border-border-hairline text-ink-black transition-colors hover:bg-mist-gray disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jade focus-visible:ring-offset-2"
-                        aria-label={`Download ${resume.name}`}
-                        title="Download resume"
+                        aria-label={copy.downloadLabel(resume.name)}
+                        title={copy.downloadTitle}
                       >
                         {downloadingId === resume.id ? (
                           <Loader2 className="h-4 w-4 animate-spin" />
@@ -435,8 +452,8 @@ export default function ResumesPage() {
                         disabled={deletingId === resume.id}
                         onClick={() => handleDelete(resume.id)}
                         className="flex size-11 cursor-pointer items-center justify-center rounded-full border border-border-hairline text-red-700 transition-colors hover:bg-red-50 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600 focus-visible:ring-offset-2"
-                        aria-label={`Delete ${resume.name}`}
-                        title="Delete resume"
+                        aria-label={copy.deleteLabel(resume.name)}
+                        title={copy.deleteTitle}
                       >
                         {deletingId === resume.id ? (
                           <Loader2 className="h-4 w-4 animate-spin" />

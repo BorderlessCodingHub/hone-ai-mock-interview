@@ -9,6 +9,8 @@ import {
   AlertCircle,
 } from "lucide-react";
 
+import { useAppLocale } from "@/features/app-locale/app-locale-provider";
+import { formatDate } from "@/features/app-locale/lib/format";
 import { AppShell } from "@/features/dashboard/app-shell";
 import { useConfirmDialog } from "@/components/providers/confirm-dialog-provider";
 import { useSessions } from "@/lib/query/hooks/use-sessions";
@@ -49,6 +51,7 @@ function SessionFeedbackDetail({
   resumeName: string;
   endedEarly: boolean;
 }) {
+  const { t, locale } = useAppLocale();
   const messagesQuery = useSessionMessages(sessionId);
   const reviewQuery = useReviewItems();
 
@@ -70,7 +73,7 @@ function SessionFeedbackDetail({
         role="status"
       >
         <Loader2 className="h-5 w-5 animate-spin text-jade-deep" />
-        Loading feedback details…
+        {t.feedback.detail.loading}
       </div>
     );
   }
@@ -80,13 +83,13 @@ function SessionFeedbackDetail({
       <div className="h-full space-y-4 overflow-y-auto overscroll-contain p-4 sm:space-y-6 sm:p-6">
         <AppPageHeader
           headingLevel={2}
-          title="Feedback details"
-          description={`Source CV: ${resumeName}`}
+          title={t.feedback.detail.title}
+          description={t.feedback.detail.sourceResume(resumeName)}
         />
         <AppErrorState
-          title="We couldn't load this feedback"
+          title={t.feedback.detail.errorTitle}
           error={messagesQuery.error}
-          fallbackMessage="Failed to load feedback details"
+          fallbackMessage={t.feedback.detail.errorFallback}
           onRetry={() => void messagesQuery.refetch()}
           isRetrying={messagesQuery.isFetching}
         />
@@ -98,8 +101,8 @@ function SessionFeedbackDetail({
     <div className="h-full space-y-4 overflow-y-auto overscroll-contain p-4 sm:space-y-6 sm:p-6">
       <AppPageHeader
         headingLevel={2}
-        title="Feedback details"
-        description={`Source CV: ${resumeName}`}
+        title={t.feedback.detail.title}
+        description={t.feedback.detail.sourceResume(resumeName)}
       />
 
       {(endedEarly || skippedCount > 0) && (
@@ -107,7 +110,7 @@ function SessionFeedbackDetail({
           {endedEarly && <EndedEarlyBadge />}
           {skippedCount > 0 && (
             <SkippedCountBadge
-              label={getInterviewActionsCopy("en").skippedCount(skippedCount)}
+              label={getInterviewActionsCopy(locale).skippedCount(skippedCount)}
             />
           )}
         </div>
@@ -116,7 +119,7 @@ function SessionFeedbackDetail({
       {closingFeedback ? (
         <div className="space-y-2 border-t border-border-hairline pt-4">
           <h3 className="text-sm font-semibold text-ink-black">
-            General Feedback
+            {t.feedback.detail.generalFeedback}
           </h3>
           <AppCard
             variant="mist"
@@ -132,25 +135,25 @@ function SessionFeedbackDetail({
         <AppEmptyState
           compact
           headingLevel={3}
-          title="No general feedback found"
+          title={t.feedback.detail.noGeneralFeedback}
         />
       )}
 
       <div className="space-y-3 border-t border-border-hairline pt-4">
         <h3 className="text-sm font-semibold text-ink-black">
-          Study Topics Generated
+          {t.feedback.detail.studyTopics}
         </h3>
         {reviewQuery.isLoading && (
           <p className="text-xs text-text-base" role="status">
-            Loading topics…
+            {t.feedback.detail.loadingTopics}
           </p>
         )}
         {!reviewQuery.isLoading && reviewQuery.error && (
           <AppErrorState
             variant="inline"
-            title="Study topics didn't load"
+            title={t.feedback.detail.topicsErrorTitle}
             error={reviewQuery.error}
-            fallbackMessage="Failed to load study topics"
+            fallbackMessage={t.feedback.detail.topicsErrorFallback}
             onRetry={() => void reviewQuery.refetch()}
             isRetrying={reviewQuery.isFetching}
           />
@@ -161,7 +164,7 @@ function SessionFeedbackDetail({
             <AppEmptyState
               compact
               headingLevel={3}
-              title="No study topics generated"
+              title={t.feedback.detail.noStudyTopics}
             />
           )}
         {!reviewQuery.isLoading &&
@@ -175,6 +178,7 @@ function SessionFeedbackDetail({
 function FeedbackContent() {
   const deleteSession = useDeleteSession();
   const confirmDialog = useConfirmDialog();
+  const { t, locale } = useAppLocale();
 
   const [selectedSessionId, setSelectedSessionId] = useState<string | null>(
     null,
@@ -205,9 +209,8 @@ function FeedbackContent() {
     e.stopPropagation(); // Stop click from selecting
     if (deleteSession.isPending) return;
     const confirmed = await confirmDialog({
-      title: "Delete this feedback?",
-      description:
-        "This will permanently delete this interview and its conversation. Study topics and weak answers are kept.",
+      title: t.feedback.deleteDialog.title,
+      description: t.feedback.deleteDialog.description,
     });
     if (!confirmed) return;
 
@@ -228,7 +231,7 @@ function FeedbackContent() {
   const selectedSession = finishedSessions.find(
     (s) => s.id === resolvedSessionId,
   );
-  const selectedResumeName = selectedSession?.resumeName ?? "Resume";
+  const selectedResumeName = selectedSession?.resumeName ?? t.feedback.resumeFallback;
 
   return (
     <div className="flex h-full min-h-0 flex-col overflow-hidden lg:flex-row">
@@ -254,15 +257,15 @@ function FeedbackContent() {
               !isMobileListOpen && selectedSession && "max-lg:sr-only",
             )}
           >
-            Feedback
+            {t.feedback.title}
           </h1>
           {!isMobileListOpen && selectedSession && (
             <p className="flex min-w-0 flex-1 items-baseline text-xs text-text-base lg:hidden">
               <span className="min-w-0 truncate font-semibold text-ink-black">
                 {selectedResumeName}
               </span>
-              <span className="shrink-0 whitespace-pre capitalize">
-                {` · ${selectedSession.level} · ${new Date(selectedSession.createdAt).toLocaleDateString()}`}
+              <span className="shrink-0 whitespace-pre">
+                {` · ${t.feedback.levels[selectedSession.level]} · ${formatDate(locale, selectedSession.createdAt)}`}
               </span>
             </p>
           )}
@@ -270,8 +273,10 @@ function FeedbackContent() {
             open={isMobileListOpen}
             onToggle={() => setMobileListOpen(!isMobileListOpen)}
             controls="feedback-report-list"
-            label="feedback reports"
-            hideText={resolvedSessionId ? "Back to report" : undefined}
+            label={t.feedback.list.toggleLabel}
+            hideText={
+              resolvedSessionId ? t.feedback.list.backToReport : undefined
+            }
             // Collapsed, the whole row is the tap target.
             className={cn(!isMobileListOpen && "after:absolute after:inset-0")}
           />
@@ -290,14 +295,14 @@ function FeedbackContent() {
               role="status"
             >
               <Loader2 className="h-4 w-4 animate-spin" />
-              Loading feedbacks…
+              {t.feedback.list.loading}
             </div>
           ) : sessionsError ? (
             <AppErrorState
               variant="inline"
-              title="Reports didn't load"
+              title={t.feedback.list.errorTitle}
               error={sessionsError}
-              fallbackMessage="Failed to load feedback reports"
+              fallbackMessage={t.feedback.list.errorFallback}
               onRetry={() => void refetchSessions()}
               isRetrying={isFetchingSessions}
               className="m-3"
@@ -307,14 +312,14 @@ function FeedbackContent() {
               compact
               headingLevel={2}
               icon={<AlertCircle className="h-5 w-5" />}
-              title="No feedback yet"
-              description="Complete an interview to see its feedback here."
+              title={t.feedback.list.emptyTitle}
+              description={t.feedback.list.emptyDescription}
               action={
                 <a
                   href="/practice"
                   className="inline-flex min-h-11 cursor-pointer items-center rounded-full bg-jade-deep px-3 py-1.5 text-xs font-semibold text-white hover:bg-ink-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jade focus-visible:ring-offset-2"
                 >
-                  Go practice
+                  {t.feedback.list.goPractice}
                 </a>
               }
             />
@@ -342,13 +347,13 @@ function FeedbackContent() {
                     <span className="truncate text-xs font-semibold text-ink-black">
                       {resumeName}
                     </span>
-                    <span className="flex items-center gap-2 text-[10px] text-text-base">
-                      <span className="font-semibold capitalize text-text-base">
-                        {sess.level}
+                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] text-text-base">
+                      <span className="font-semibold text-text-base">
+                        {t.feedback.levels[sess.level]}
                       </span>
                       <span>•</span>
-                      <span>
-                        {new Date(sess.createdAt).toLocaleDateString()}
+                      <span className="whitespace-nowrap">
+                        {formatDate(locale, sess.createdAt)}
                       </span>
                       {sess.endedEarly && <EndedEarlyBadge />}
                     </span>
@@ -359,8 +364,8 @@ function FeedbackContent() {
                     disabled={deletingId === sess.id}
                     onClick={(e) => handleDeleteSession(sess.id, e)}
                     className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-border-hairline text-red-700 transition-colors hover:bg-red-50 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600 focus-visible:ring-offset-2"
-                    aria-label={`Delete feedback for ${resumeName}`}
-                    title="Delete feedback"
+                    aria-label={t.feedback.list.deleteAriaLabel(resumeName)}
+                    title={t.feedback.list.deleteTitle}
                   >
                     {deletingId === sess.id ? (
                       <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -385,8 +390,7 @@ function FeedbackContent() {
         {sessionsError ? (
           <div className="flex flex-1 items-center justify-center p-8">
             <p className="text-sm text-(--status-critical-foreground)">
-              Feedback details are unavailable because reports could not be
-              loaded.
+              {t.feedback.detailsUnavailable}
             </p>
           </div>
         ) : resolvedSessionId ? (
@@ -399,8 +403,8 @@ function FeedbackContent() {
           <div className="flex flex-1 items-center justify-center bg-paper-white p-8">
             <AppEmptyState
               icon={<MessageSquare className="h-6 w-6" />}
-              title="Select a feedback report"
-              description="Choose a completed interview evaluation to review its details and generated topics."
+              title={t.feedback.selectTitle}
+              description={t.feedback.selectDescription}
             />
           </div>
         )}

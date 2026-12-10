@@ -4,10 +4,11 @@ import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { ArrowRight, Hourglass } from "lucide-react";
 
+import { useAppLocale } from "@/features/app-locale/app-locale-provider";
 import { cn } from "@/lib/utils";
 import type { QuotaBucket } from "@/types/session-quota";
 
-import { quotaCopy, type QuotaKind } from "./lib/quota-copy";
+import type { QuotaKind } from "./lib/quota-copy";
 import { formatCountdown, nextSlotAt } from "./lib/quota-countdown";
 import { getQuotaStatus, getSlotDots } from "./lib/quota-status";
 import { useQuotaCountdown } from "./use-quota-countdown";
@@ -50,6 +51,8 @@ export function SessionQuotaNotice({
   variant = "panel",
   className,
 }: SessionQuotaNoticeProps) {
+  const { t, locale } = useAppLocale();
+  const quotaCopy = t.quota;
   const status = getQuotaStatus({ bucket, isError, isLoading });
   const target =
     status.kind === "exhausted"
@@ -134,7 +137,7 @@ export function SessionQuotaNotice({
       <>
         {quotaCopy.nextIn}{" "}
         <span className="font-semibold tabular-nums text-jade-deep">
-          {formatCountdown(secondsLeft)}
+          {formatCountdown(secondsLeft, locale)}
         </span>
       </>
     );

@@ -28,6 +28,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { useAppLocale } from "@/features/app-locale/app-locale-provider";
+import { formatDate } from "@/features/app-locale/lib/format";
 import { AppShell } from "@/features/dashboard/app-shell";
 import { useAuth } from "@/features/auth/session-provider";
 import { InterviewLocaleSelector } from "@/features/interview-locale/interview-locale-selector";
@@ -65,17 +67,17 @@ import { AppEmptyState } from "@/components/app/app-empty-state";
 import { MobilePanelToggle } from "@/components/app/mobile-panel-toggle";
 import { getErrorMessage } from "@/components/app/app-error-state";
 
-const LEVELS: { value: InterviewLevel; label: string }[] = [
-  { value: "entry", label: "Entry Level" },
-  { value: "mid", label: "Mid Level" },
-  { value: "senior", label: "Senior Level" },
-];
+const LEVELS: InterviewLevel[] = ["entry", "mid", "senior"];
 
 const PRACTICE_QUOTA_NOTICE_ID = "practice-quota-notice";
 
 function PracticeContent() {
   const { getAccessToken } = useAuth();
+  // The interview language (sent with the new session); the labels below
+  // follow the app language (`t`).
   const { locale } = useInterviewLocale();
+  const { t, locale: appLocale } = useAppLocale();
+  const copy = t.practice;
   const queryClient = useQueryClient();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -184,8 +186,7 @@ function PracticeContent() {
   // session (otherwise "10 turns" sat next to "Turn 4 / 6"); with none, the
   // setup the next practice will use.
   const openSession = sessions.find((s) => s.id === resolvedSessionId);
-  const shortLevel = (value: InterviewLevel) =>
-    LEVELS.find((opt) => opt.value === value)?.label.split(" ")[0];
+  const shortLevel = (value: InterviewLevel) => copy.levels[value];
   const activeResumeName = openSession
     ? openSession.resumeName
     : readyResumes.find((r) => r.id === resolvedResumeId)?.name;
@@ -193,30 +194,31 @@ function PracticeContent() {
     openSession
       ? [
           shortLevel(openSession.level),
-          `${toDisplayTurns(openSession.turnCount, openSession.maxTurns).maxTurns} turns`,
+          copy.turnsCount(
+            toDisplayTurns(openSession.turnCount, openSession.maxTurns)
+              .maxTurns,
+          ),
         ]
-      : [locale.toUpperCase(), shortLevel(level), `${turns} turns`]
+      : [locale.toUpperCase(), shortLevel(level), copy.turnsCount(turns)]
   )
     .filter(Boolean)
     .join(" · ");
 
   async function handleStartNewInterview() {
     if (!resolvedResumeId) {
-      toast.error("Please upload and select a CV first.");
+      toast.error(copy.panel.selectResumeFirst);
       return;
     }
 
     const token = await getAccessToken();
     if (!token) {
-      toast.error("Not authenticated");
+      toast.error(copy.notAuthenticated);
       return;
     }
 
     const trimmedJobDescription = jobDescription.trim();
     if (trimmedJobDescription.length > MAX_JOB_DESCRIPTION_LENGTH) {
-      toast.error(
-        `Job description must be at most ${MAX_JOB_DESCRIPTION_LENGTH} characters.`,
-      );
+      toast.error(copy.jobDescriptionTooLong(MAX_JOB_DESCRIPTION_LENGTH));
       return;
     }
 
@@ -238,7 +240,7 @@ function PracticeContent() {
         name: "practice_session_started",
         properties: { level, turns },
       });
-      toast.success("New interview session created!");
+      toast.success(copy.panel.sessionCreated);
 
       // Invalidate query to refresh list
       void queryClient.invalidateQueries({ queryKey: queryKeys.sessions });
@@ -249,7 +251,7 @@ function PracticeContent() {
       setMobilePanelOpen(false);
       router.push(`/practice?sessionId=${id}`);
     } catch (err) {
-      toast.error(getErrorMessage(err, "Failed to create interview session"));
+      toast.error(getErrorMessage(err, copy.panel.createFailed));
       if (err instanceof ApiError && err.status === 429) {
         void queryClient.invalidateQueries({
           queryKey: queryKeys.sessionQuota,
@@ -271,7 +273,7 @@ function PracticeContent() {
     const result = await fetchNextPage();
     if (result.isError) {
       toast.error(
-        getErrorMessage(result.error, "Failed to load more sessions"),
+        getErrorMessage(result.error, copy.panel.loadMoreFailed),
       );
     }
   }
@@ -321,7 +323,7 @@ function PracticeContent() {
                 !isMobilePanelOpen && "max-lg:sr-only",
               )}
             >
-              Practice panel
+              {copy.panel.title}
             </h1>
             {!isMobilePanelOpen && (
               <p className="flex min-w-0 flex-1 items-baseline text-xs text-text-base lg:hidden">
@@ -339,8 +341,8 @@ function PracticeContent() {
               open={isMobilePanelOpen}
               onToggle={() => setMobilePanelOpen(!isMobilePanelOpen)}
               controls="practice-panel-body"
-              label="practice settings and history"
-              hideText={resolvedSessionId ? "Back to chat" : undefined}
+              label={copy.panel.toggleLabel}
+              hideText={resolvedSessionId ? copy.panel.backToChat : undefined}
               // Collapsed, the whole summary row is the tap target.
               className={cn(
                 !isMobilePanelOpen && "after:absolute after:inset-0",
@@ -358,32 +360,32 @@ function PracticeContent() {
                 htmlFor="practice-resume"
                 className="text-xs font-semibold text-text-base"
               >
-                Active CV
+                {copy.panel.activeResume}
               </label>
               {isLoadingResumes ? (
                 <div className="flex items-center gap-2 py-2 text-xs text-text-base">
                   <Loader2 className="h-3 w-3 animate-spin" />
-                  Loading CVs…
+                  {copy.panel.loadingResumes}
                 </div>
               ) : resumesError ? (
                 <p
                   className="rounded-2xl bg-(--status-critical-surface) p-3 text-xs text-text-base"
                   role="alert"
                 >
-                  {getErrorMessage(resumesError, "Failed to load CVs")}
+                  {getErrorMessage(resumesError, copy.panel.resumesLoadFailed)}
                 </p>
               ) : readyResumes.length === 0 ? (
                 <div className="flex items-start gap-2 rounded-2xl bg-jade-pale p-3">
                   <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-jade-deep" />
                   <div className="text-[11px] font-medium text-jade-deep">
-                    No ready CV found.{" "}
+                    {copy.panel.noResumeBefore}{" "}
                     <Link
                       href="/resumes"
                       className="cursor-pointer rounded-sm py-3 font-bold underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jade focus-visible:ring-offset-2"
                     >
-                      Upload one
+                      {copy.panel.noResumeLink}
                     </Link>{" "}
-                    first to practice.
+                    {copy.panel.noResumeAfter}
                   </div>
                 </div>
               ) : (
@@ -416,23 +418,23 @@ function PracticeContent() {
             {/* Choose level */}
             <fieldset className="space-y-1.5">
               <legend className="text-xs font-semibold text-text-base">
-                Difficulty Level
+                {copy.panel.difficulty}
               </legend>
               <div className="grid grid-cols-3 gap-1">
-                {LEVELS.map((opt) => (
+                {LEVELS.map((value) => (
                   <button
-                    key={opt.value}
+                    key={value}
                     type="button"
-                    onClick={() => handleLevelChange(opt.value)}
-                    aria-pressed={level === opt.value}
+                    onClick={() => handleLevelChange(value)}
+                    aria-pressed={level === value}
                     className={cn(
                       "flex min-h-11 cursor-pointer flex-col items-center justify-center rounded-2xl border px-1 py-2 text-center transition-colors md:min-h-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jade focus-visible:ring-offset-2",
-                      level === opt.value
+                      level === value
                         ? "border-jade bg-jade-pale font-semibold text-jade-deep"
                         : "border-border-hairline bg-paper-white text-ink-black hover:bg-mist-gray",
                     )}
                   >
-                    <span className="text-xs">{opt.label.split(" ")[0]}</span>
+                    <span className="text-xs">{copy.levels[value]}</span>
                   </button>
                 ))}
               </div>
@@ -444,7 +446,7 @@ function PracticeContent() {
                 id="practice-turns-label"
                 className="text-xs font-semibold text-text-base"
               >
-                Number of turns
+                {copy.numberOfTurns}
               </span>
               <div
                 role="group"
@@ -452,13 +454,13 @@ function PracticeContent() {
                 className="flex items-center justify-between rounded-2xl border border-border-hairline bg-paper-white py-0.5 pr-1 pl-3 md:px-3 md:py-1.5"
               >
                 <span className="text-sm font-medium text-ink-black">
-                  {turns} turns
+                  {copy.turnsCount(turns)}
                 </span>
                 {/* Row of 44px targets on touch screens, compact stack from md. */}
                 <div className="flex flex-row-reverse md:flex-col">
                   <button
                     type="button"
-                    aria-label="Increase number of turns"
+                    aria-label={copy.increaseTurns}
                     disabled={turns >= MAX_INTERVIEW_TURNS}
                     onClick={handleIncreaseTurns}
                     className="inline-flex size-11 cursor-pointer items-center justify-center rounded-full text-text-base md:size-auto md:rounded-none transition-colors hover:text-jade-deep disabled:pointer-events-none disabled:opacity-30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jade"
@@ -467,7 +469,7 @@ function PracticeContent() {
                   </button>
                   <button
                     type="button"
-                    aria-label="Decrease number of turns"
+                    aria-label={copy.decreaseTurns}
                     disabled={turns <= MIN_INTERVIEW_TURNS}
                     onClick={handleDecreaseTurns}
                     className="inline-flex size-11 cursor-pointer items-center justify-center rounded-full text-text-base md:size-auto md:rounded-none transition-colors hover:text-jade-deep disabled:pointer-events-none disabled:opacity-30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jade"
@@ -488,7 +490,7 @@ function PracticeContent() {
                 aria-controls="practice-job-description"
                 className="flex min-h-11 w-full cursor-pointer items-center justify-between text-xs font-semibold text-text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jade focus-visible:ring-offset-2"
               >
-                <span>Job description (optional)</span>
+                <span>{copy.jobDescription}</span>
                 <ChevronRight
                   className={cn(
                     "h-3.5 w-3.5 transition-transform",
@@ -503,7 +505,7 @@ function PracticeContent() {
                     aria-labelledby="practice-job-description-label"
                     value={jobDescription}
                     onChange={(e) => setJobDescription(e.target.value)}
-                    placeholder="Paste a job posting to tailor questions to a specific role…"
+                    placeholder={copy.jobDescriptionPlaceholder}
                     rows={4}
                     maxLength={MAX_JOB_DESCRIPTION_LENGTH}
                     className="w-full resize-y rounded-2xl border border-border-hairline bg-paper-white px-3 py-2 text-base text-ink-black md:text-xs placeholder:text-text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jade focus-visible:ring-offset-2"
@@ -548,7 +550,7 @@ function PracticeContent() {
               ) : (
                 <Plus className="h-4 w-4" />
               )}
-              Start New Practice
+              {copy.panel.startNew}
             </button>
           </div>
         </div>
@@ -563,7 +565,7 @@ function PracticeContent() {
           <div className="flex items-center gap-2 border-b border-border-hairline bg-mist-gray p-3">
             <Clock className="h-3.5 w-3.5 text-text-base" />
             <span className="text-xs font-semibold text-text-base">
-              Previous Conversations
+              {copy.history.title}
             </span>
           </div>
 
@@ -571,7 +573,7 @@ function PracticeContent() {
             {isLoadingSessions ? (
               <div className="flex items-center justify-center gap-2 py-8 text-xs text-text-base">
                 <Loader2 className="h-4 w-4 animate-spin" />
-                Loading sessions…
+                {copy.history.loading}
               </div>
             ) : sessionsError ? (
               <p
@@ -580,15 +582,15 @@ function PracticeContent() {
               >
                 {getErrorMessage(
                   sessionsError,
-                  "Failed to load previous sessions",
+                  copy.history.loadFailed,
                 )}
               </p>
             ) : sessions.length === 0 ? (
               <AppEmptyState
                 compact
                 headingLevel={2}
-                title="No previous sessions"
-                description="Start a new practice above to build your history."
+                title={copy.history.emptyTitle}
+                description={copy.history.emptyDescription}
               />
             ) : (
               sessions.map((sess) => {
@@ -624,23 +626,31 @@ function PracticeContent() {
                                 : "bg-jade-pale text-jade-deep",
                             )}
                           >
-                            {sess.isFinished ? "Finished" : "Active"}
+                            {sess.isFinished
+                              ? copy.history.finished
+                              : copy.history.active}
                           </span>
                         )}
                       </div>
 
                       <div className="flex items-center justify-between text-[10px] text-text-base">
-                        <span className="capitalize font-medium">
-                          {`${sess.level} level · ${display.turnCount}/${display.maxTurns} turns`}
+                        <span className="font-medium">
+                          {copy.history.sessionMeta(
+                            copy.levels[sess.level],
+                            display.turnCount,
+                            display.maxTurns,
+                          )}
                         </span>
                         <span>
-                          {new Date(sess.createdAt).toLocaleDateString()}
+                          {formatDate(appLocale, sess.createdAt, {
+                            dateStyle: "short",
+                          })}
                         </span>
                       </div>
                     </button>
                     <button
                       type="button"
-                      aria-label="Delete conversation"
+                      aria-label={copy.history.deleteLabel}
                       onClick={() => setSessionPendingDelete(sess.id)}
                       className="flex w-11 shrink-0 cursor-pointer items-center justify-center text-text-base transition-colors hover:text-red-700 md:w-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-jade"
                     >
@@ -666,10 +676,10 @@ function PracticeContent() {
                 {isFetchingNextPage ? (
                   <>
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    Loading…
+                    {t.common.loading}
                   </>
                 ) : (
-                  "Load more"
+                  copy.history.loadMore
                 )}
               </button>
             </div>
@@ -685,19 +695,18 @@ function PracticeContent() {
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete this conversation?</AlertDialogTitle>
+            <AlertDialogTitle>{copy.history.deleteTitle}</AlertDialogTitle>
             <AlertDialogDescription>
-              This will permanently delete the interview session and its
-              messages. This cannot be undone.
+              {copy.history.deleteDescription}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{t.common.cancel}</AlertDialogCancel>
             <AlertDialogAction
               variant="destructive"
               onClick={handleConfirmDelete}
             >
-              Delete
+              {t.common.delete}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -716,7 +725,7 @@ function PracticeContent() {
               className="max-w-md text-center text-sm text-(--status-critical-foreground)"
               role="alert"
             >
-              Session data could not be loaded. Interview chat is unavailable.
+              {copy.pane.sessionsUnavailable}
             </p>
           </div>
         ) : resolvedSessionId ? (
@@ -732,29 +741,28 @@ function PracticeContent() {
               className="max-w-md text-center text-sm text-(--status-critical-foreground)"
               role="alert"
             >
-              Resume data could not be loaded. Starting a new interview is
-              unavailable.
+              {copy.pane.resumesUnavailable}
             </p>
           </div>
         ) : (
           <div className="flex flex-1 items-center justify-center overflow-y-auto bg-paper-white p-6 sm:p-8">
             <AppEmptyState
               icon={<MessageSquare className="h-6 w-6" />}
-              title="AI mock interview"
-              description="Improve your system design and coding communication skills with a real-time AI interviewer."
+              title={copy.pane.emptyTitle}
+              description={copy.pane.emptyDescription}
               action={
                 <div className="flex flex-col items-center gap-3">
                   <p className="max-w-md text-xs leading-5 text-text-base">
                     {readyResumes.length === 0
-                      ? "Upload your resume PDF first to start practicing."
-                      : "Select a previous conversation from history or start a new practice in the sidebar panel to begin."}
+                      ? copy.pane.uploadFirst
+                      : copy.pane.selectOrStart}
                   </p>
                   {readyResumes.length === 0 && (
                     <Link
                       href="/resumes"
                       className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full bg-jade-deep px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-ink-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jade focus-visible:ring-offset-2"
                     >
-                      Go to Resumes
+                      {copy.pane.goToResumes}
                     </Link>
                   )}
                 </div>
@@ -768,13 +776,16 @@ function PracticeContent() {
 }
 
 export default function PracticePage() {
+  const { t } = useAppLocale();
   return (
     <AppShell noPadding={true}>
       <Suspense
         fallback={
           <div className="flex h-dvh items-center justify-center gap-2">
             <Loader2 className="h-6 w-6 animate-spin text-jade-deep" />
-            <span className="text-sm text-text-base">Loading Practice…</span>
+            <span className="text-sm text-text-base">
+              {t.practice.panel.loading}
+            </span>
           </div>
         }
       >

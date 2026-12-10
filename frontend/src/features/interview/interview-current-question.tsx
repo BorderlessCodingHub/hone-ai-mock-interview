@@ -4,6 +4,7 @@ import { useId, useLayoutEffect, useRef, useState } from "react";
 import { ChevronDown, MessageSquareText } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 
+import { useAppLocale } from "@/features/app-locale/app-locale-provider";
 import { cn } from "@/lib/utils";
 
 import { markdownClassName } from "./interview-message-bubble";
@@ -33,6 +34,8 @@ type InterviewCurrentQuestionProps = {
 export function InterviewCurrentQuestion({
   content,
 }: InterviewCurrentQuestionProps) {
+  const { t } = useAppLocale();
+  const copy = t.interview.currentQuestion;
   const headingId = useId();
   const bodyId = useId();
   const bodyRef = useRef<HTMLDivElement>(null);
@@ -83,7 +86,7 @@ export function InterviewCurrentQuestion({
           className="inline-flex items-center gap-1.5 text-xs font-semibold text-jade-deep"
         >
           <MessageSquareText className="size-3.5" aria-hidden />
-          Current question
+          {copy.title}
         </h3>
         {(isOverflowing || isExpanded) && (
           <button
@@ -93,7 +96,7 @@ export function InterviewCurrentQuestion({
             aria-controls={bodyId}
             className="-my-1 inline-flex min-h-11 cursor-pointer items-center gap-1 rounded-full px-2 text-xs font-medium text-text-base transition-colors hover:text-ink-black md:min-h-8 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jade focus-visible:ring-offset-2"
           >
-            {isExpanded ? "Show less" : "Show more"}
+            {isExpanded ? copy.showLess : copy.showMore}
             <ChevronDown
               className={cn(
                 "size-3.5 transition-transform",

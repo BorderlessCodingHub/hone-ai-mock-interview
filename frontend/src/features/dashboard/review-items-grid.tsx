@@ -6,6 +6,7 @@ import { formatTopicAngleLabel } from "@/features/study/lib/format-topic-angle";
 import type { ReviewItem } from "@/types/review-items";
 import { AppCard } from "@/components/app/app-card";
 import { AppEmptyState } from "@/components/app/app-empty-state";
+import { useAppLocale } from "@/features/app-locale/app-locale-provider";
 
 export function ReviewItemsGrid({
   items,
@@ -14,6 +15,8 @@ export function ReviewItemsGrid({
   items: ReviewItem[];
   limit?: number;
 }) {
+  const { t } = useAppLocale();
+  const copy = t.dashboard.reviewItems;
   const visible = limit ? items.slice(0, limit) : items;
 
   if (visible.length === 0) {
@@ -21,14 +24,14 @@ export function ReviewItemsGrid({
       <AppCard>
         <AppEmptyState
           headingLevel={3}
-          title="Your review backlog is clear"
-          description="Complete an interview to reveal topics worth revisiting."
+          title={copy.emptyTitle}
+          description={copy.emptyDescription}
           action={
             <Link
               href="/practice"
               className="manrope inline-flex h-10 items-center justify-center rounded-full border border-jade-deep bg-jade-deep px-4 text-sm font-medium text-paper-white transition-colors hover:border-ink-black hover:bg-ink-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-jade-deep"
             >
-              Start practice
+              {copy.startPractice}
             </Link>
           }
         />
@@ -63,22 +66,24 @@ export function ReviewItemsGrid({
 }
 
 export function ReviewItemsSectionHeader() {
+  const { t } = useAppLocale();
+  const copy = t.dashboard.reviewItems;
   return (
     <div className="flex flex-wrap items-end justify-between gap-3">
       <div>
-        <p className="landing-tag mb-1 text-text-base!">Feedback</p>
+        <p className="landing-tag mb-1 text-text-base!">{copy.eyebrow}</p>
         <h2 className="instrument-serif text-2xl leading-tight text-ink-black">
-          Review backlog
+          {copy.title}
         </h2>
         <p className="manrope mt-1 text-xs text-text-base">
-          Topics identified after your mock interviews.
+          {copy.description}
         </p>
       </div>
       <Link
         href="/feedback"
         className="manrope flex min-h-11 items-center gap-1.5 text-sm font-medium text-jade-deep underline-offset-4 transition-colors hover:text-ink-black hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-jade-deep"
       >
-        View all
+        {t.common.viewAll}
         <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
       </Link>
     </div>

@@ -1,5 +1,8 @@
+"use client";
+
 import { Flag, SkipForward, type LucideIcon } from "lucide-react";
 
+import { useAppLocale } from "@/features/app-locale/app-locale-provider";
 import { cn } from "@/lib/utils";
 
 function SessionNoteBadge({
@@ -32,16 +35,17 @@ function SessionNoteBadge({
  * as the session status badges ("Finished" / "Active"), with a flag.
  */
 export function EndedEarlyBadge({
-  label = "Ended early",
+  label,
   className,
 }: {
   label?: string;
   className?: string;
 }) {
+  const { t } = useAppLocale();
   return (
     <SessionNoteBadge
       icon={Flag}
-      label={label}
+      label={label ?? t.interview.actions.endedEarly}
       className={className}
       testId="ended-early-badge"
     />

@@ -51,6 +51,20 @@ describe("formatCountdown", () => {
   });
 });
 
+describe("formatCountdown in Portuguese", () => {
+  const cases = [
+    [4800, "1h 20min"],
+    [1918, "32min"],
+    [545, "9min 05s"],
+    [59, "59s"],
+  ] as const;
+  for (const [seconds, expected] of cases) {
+    it(`${seconds} seconds -> ${expected}`, () => {
+      expect(formatCountdown(seconds, "pt")).toBe(expected);
+    });
+  }
+});
+
 describe("nextTickDelay", () => {
   it("is null once the countdown is over", () => {
     expect(nextTickDelay(0)).toBeNull();

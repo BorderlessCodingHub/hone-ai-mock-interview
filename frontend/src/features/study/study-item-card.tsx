@@ -1,5 +1,7 @@
 "use client";
 
+import { useAppLocale } from "@/features/app-locale/app-locale-provider";
+import { formatDate } from "@/features/app-locale/lib/format";
 import { useConfirmDialog } from "@/components/providers/confirm-dialog-provider";
 import { ReviewPriorityBadge } from "@/features/study/review-priority-badge";
 import { formatTopicAngleLabel } from "@/features/study/lib/format-topic-angle";
@@ -26,14 +28,15 @@ export function StudyItemCard({
   onReactivate,
   onDelete,
 }: StudyItemCardProps) {
+  const { t, locale } = useAppLocale();
   const confirmDialog = useConfirmDialog();
   const isActive = item.status === "active";
   const topicAngleLabel = formatTopicAngleLabel(item.topic, item.angle);
 
   async function handleDelete() {
     const confirmed = await confirmDialog({
-      title: "Delete review item?",
-      description: `Delete "${topicAngleLabel}" from your study backlog? This cannot be undone.`,
+      title: t.study.item.deleteTitle,
+      description: t.study.item.deleteDescription(topicAngleLabel),
     });
     if (confirmed) onDelete?.();
   }
@@ -57,7 +60,7 @@ export function StudyItemCard({
                 checked={selected}
                 onChange={onSelectToggle}
                 className="mt-1 h-5 w-5 cursor-pointer accent-jade focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jade focus-visible:ring-offset-2 md:h-4 md:w-4"
-                aria-label={`Select ${topicAngleLabel}`}
+                aria-label={t.study.item.select(topicAngleLabel)}
               />
             </label>
           )}
@@ -70,10 +73,7 @@ export function StudyItemCard({
               </p>
               {!isActive && item.learnedAt && (
                 <p className="mt-2 text-xs text-text-base">
-                  Learned on{" "}
-                  {new Date(item.learnedAt).toLocaleDateString(undefined, {
-                    dateStyle: "medium",
-                  })}
+                  {t.study.item.learnedOn(formatDate(locale, item.learnedAt))}
                 </p>
               )}
             </div>
@@ -89,14 +89,14 @@ export function StudyItemCard({
               onClick={onMarkLearned}
               className="min-h-11 cursor-pointer rounded-full border border-border-hairline px-3 py-1.5 text-xs font-medium text-ink-black transition-colors hover:bg-mist-gray focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jade focus-visible:ring-offset-2"
             >
-              Mark as learned
+              {t.study.item.markLearned}
             </button>
             <button
               type="button"
               onClick={handleDelete}
               className="min-h-11 cursor-pointer rounded-full px-3 py-1.5 text-xs font-medium text-red-700 transition-colors hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600 focus-visible:ring-offset-2"
             >
-              Delete
+              {t.common.delete}
             </button>
           </>
         ) : (
@@ -106,14 +106,14 @@ export function StudyItemCard({
               onClick={onReactivate}
               className="min-h-11 cursor-pointer rounded-full border border-border-hairline px-3 py-1.5 text-xs font-medium text-ink-black transition-colors hover:bg-mist-gray focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jade focus-visible:ring-offset-2"
             >
-              Reactivate
+              {t.study.item.reactivate}
             </button>
             <button
               type="button"
               onClick={handleDelete}
               className="min-h-11 cursor-pointer rounded-full px-3 py-1.5 text-xs font-medium text-red-700 transition-colors hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600 focus-visible:ring-offset-2"
             >
-              Delete
+              {t.common.delete}
             </button>
           </>
         )}

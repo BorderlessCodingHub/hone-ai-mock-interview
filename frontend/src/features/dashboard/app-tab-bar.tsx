@@ -12,14 +12,15 @@ import {
 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import { useAppLocale } from "@/features/app-locale/app-locale-provider";
 
 import { isNavItemActive } from "./app-sidebar";
 
 const TAB_ITEMS = [
-  { icon: LayoutDashboard, label: "Dashboard", href: "/dashboard" },
-  { icon: Dumbbell, label: "Practice", href: "/practice" },
-  { icon: BookOpen, label: "Study", href: "/study" },
-  { icon: MessageSquare, label: "Feedback", href: "/feedback" },
+  { icon: LayoutDashboard, labelKey: "dashboard", href: "/dashboard" },
+  { icon: Dumbbell, labelKey: "practice", href: "/practice" },
+  { icon: BookOpen, labelKey: "study", href: "/study" },
+  { icon: MessageSquare, labelKey: "feedback", href: "/feedback" },
 ] as const;
 
 const TAB_CLASS =
@@ -34,7 +35,8 @@ type AppTabBarProps = {
 
 /**
  * Phone-only bottom navigation for the main sections, like an installed
- * app's tab bar. "More" opens the drawer (Resumes, Profile, help, sign out).
+ * app's tab bar. "More" opens the drawer (Resumes, Profile, help, language,
+ * sign out).
  * Pads for the home indicator; hidden from md up, where the sidebar is
  * always visible.
  */
@@ -44,14 +46,15 @@ export function AppTabBar({
   moreButtonRef,
 }: AppTabBarProps) {
   const pathname = usePathname();
+  const { t } = useAppLocale();
 
   return (
     <nav
-      aria-label="Main sections"
+      aria-label={t.shell.mainSections}
       data-tour="tour-mobile-menu"
       className="app-tab-bar flex shrink-0 border-t border-border-hairline bg-paper-white pb-[env(safe-area-inset-bottom)] md:hidden"
     >
-      {TAB_ITEMS.map(({ icon: Icon, label, href }) => {
+      {TAB_ITEMS.map(({ icon: Icon, labelKey, href }) => {
         const active = isNavItemActive(pathname, href);
         return (
           <Link
@@ -68,7 +71,7 @@ export function AppTabBar({
               strokeWidth={active ? 2.25 : 1.75}
               aria-hidden="true"
             />
-            <span className="max-w-full truncate">{label}</span>
+            <span className="max-w-full truncate">{t.shell.nav[labelKey]}</span>
           </Link>
         );
       })}
@@ -85,7 +88,7 @@ export function AppTabBar({
           strokeWidth={1.75}
           aria-hidden="true"
         />
-        <span>More</span>
+        <span>{t.shell.more}</span>
       </button>
     </nav>
   );

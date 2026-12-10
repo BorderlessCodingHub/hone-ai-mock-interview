@@ -3,6 +3,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
+import { useAppLocale } from "@/features/app-locale/app-locale-provider";
 import { useAuth } from "@/features/auth/session-provider";
 import { ApiError } from "@/lib/api/client";
 import { reviewItemsApi } from "@/lib/api/review-items";
@@ -23,6 +24,7 @@ type UpdateReviewItemStatusVars = {
 export function useUpdateReviewItemStatus() {
   const queryClient = useQueryClient();
   const { fetchWithAuth } = useAuth();
+  const { t } = useAppLocale();
 
   return useMutation({
     mutationFn: ({ itemId, status }: UpdateReviewItemStatusVars) =>
@@ -49,15 +51,15 @@ export function useUpdateReviewItemStatus() {
         err instanceof ApiError
           ? err.message
           : vars.status === "learned"
-            ? "Failed to mark topic as learned"
-            : "Failed to reactivate topic",
+            ? t.study.toasts.markLearnedFailed
+            : t.study.toasts.reactivateFailed,
       );
     },
     onSuccess: (_data, vars) => {
       toast.success(
         vars.status === "learned"
-          ? "Topic marked as learned"
-          : "Topic reactivated",
+          ? t.study.toasts.markedLearned
+          : t.study.toasts.reactivated,
       );
     },
     onSettled: () => {

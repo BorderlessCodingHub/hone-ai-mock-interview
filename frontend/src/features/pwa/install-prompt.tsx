@@ -25,8 +25,6 @@ const SHOW_DELAY_MS = 3000;
 // Only on "home" screens: never over an interview/study session, and not on
 // /download, which renders its own install UI.
 const ALLOWED_PATHS = new Set(["/", "/dashboard"]);
-// Public pages whose UI follows the site-locale cookie (EN/PT).
-const PUBLIC_PATHS = new Set(["/"]);
 
 function wasDismissedRecently() {
   try {
@@ -75,13 +73,11 @@ export function InstallPrompt() {
     <InstallBanner canPrompt={canPrompt} onDismiss={dismiss} />
   );
 
-  // The banner mounts after hydration, so the provider reads the cookie
-  // directly; the logged-in app keeps the English default.
-  return PUBLIC_PATHS.has(pathname) ? (
-    <SiteLocaleProvider initialLocale="en">{banner}</SiteLocaleProvider>
-  ) : (
-    banner
-  );
+  // Rendered by the root layout, outside the app/site locale providers. The
+  // banner mounts after hydration, so this provider reads the shared locale
+  // cookie directly: the landing and the logged-in app (/dashboard) both get
+  // the language the user picked (`initialLocale` is never rendered).
+  return <SiteLocaleProvider initialLocale="en">{banner}</SiteLocaleProvider>;
 }
 
 function InstallBanner({

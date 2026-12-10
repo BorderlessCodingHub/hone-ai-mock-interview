@@ -1,12 +1,21 @@
 import { toast } from "sonner";
 
-import { getErrorMessage } from "@/components/app/app-error-state";
+import type { AppLocale } from "@/features/app-locale/app-locale";
+import { getErrorMessage } from "@/lib/api/error-copy";
 
 export type DownloadResumeFileParams = {
   id: string;
   name: string;
   getToken: () => Promise<string | null>;
   fetchBlob: (id: string, token: string) => Promise<Blob>;
+  /** Toast copy in the app language; English when omitted. */
+  messages?: { notAuthenticated: string; downloadFailed: string };
+  locale?: AppLocale;
+};
+
+const DEFAULT_MESSAGES = {
+  notAuthenticated: "Your session has expired. Sign in again to continue.",
+  downloadFailed: "Failed to download resume",
 };
 
 function triggerDownload(blob: Blob, filename: string): void {
@@ -25,19 +34,19 @@ export async function downloadResumeFile({
   name,
   getToken,
   fetchBlob,
+  messages = DEFAULT_MESSAGES,
+  locale,
 }: DownloadResumeFileParams): Promise<void> {
   try {
     const token = await getToken();
     if (!token) {
-      toast.error("Not authenticated");
+      toast.error(messages.notAuthenticated);
       return;
     }
 
     const blob = await fetchBlob(id, token);
     triggerDownload(blob, name);
   } catch (err) {
-    const message =
-      getErrorMessage(err, "Failed to download resume");
-    toast.error(message);
+    toast.error(getErrorMessage(err, messages.downloadFailed, locale));
   }
 }

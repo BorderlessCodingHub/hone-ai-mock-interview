@@ -23,7 +23,3 @@ export function deriveDashboardStats(sessions: SessionSummary[]) {
     highestLevel,
   };
 }
-
-export function formatLevel(level: InterviewLevel): string {
-  return level.charAt(0).toUpperCase() + level.slice(1);
-}

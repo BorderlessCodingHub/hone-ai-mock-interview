@@ -14,8 +14,8 @@ import {
   WifiOff,
 } from "lucide-react";
 
+import { useAppLocale } from "@/features/app-locale/app-locale-provider";
 import { ComposerButton } from "@/features/interview/composer-button";
-import { getComposerEditorCopy } from "@/features/interview/composer-editor-copy";
 import {
   InterviewMicControl,
   isVoiceBarPhase,
@@ -149,9 +149,12 @@ export function InterviewChatInput({
   // The </> button leaves the block from its fence lines too.
   const isCaretInBlock =
     caretPosition !== null && isInCodeBlock(draft, caretPosition);
-  const editorCopy = getComposerEditorCopy(locale ?? "en");
+  // Labels follow the app language; `locale` (the interview language) only
+  // turns voice answers on.
+  const { t } = useAppLocale();
+  const editorCopy = t.interview.composer;
   const hasSpeechToText = Boolean(locale && getAccessToken);
-  const voice = useVoiceAnswer({ locale: locale ?? "en", getAccessToken });
+  const voice = useVoiceAnswer({ getAccessToken });
   // Recording, a recorded clip or a transcription in progress: the voice
   // controls take the composer's action row.
   const isVoiceBar = hasSpeechToText && isVoiceBarPhase(voice.phase);
@@ -192,12 +195,12 @@ export function InterviewChatInput({
   const isEnterSend = !isCoarsePointer && enterSends(draft);
   const canExpand = Boolean(onExpandedChange) && !isFinished;
   const placeholder = canSend
-    ? "Type your answer…"
+    ? editorCopy.placeholder
     : isFinished
-      ? "Interview finished"
+      ? editorCopy.placeholderFinished
       : isStreaming
-        ? "AI is responding…"
-        : "Cannot send right now";
+        ? editorCopy.aiResponding
+        : editorCopy.placeholderBlocked;
 
   // Grow with the content up to the CSS max-height; the rest scrolls.
   // Expanded, CSS stretches the field over the pane instead.
@@ -498,7 +501,7 @@ export function InterviewChatInput({
           className={cn("flex min-h-0 flex-col", isExpanded && "flex-1")}
         >
           <label htmlFor={inputId} className="sr-only">
-            Interview response
+            {editorCopy.label}
           </label>
           <textarea
             ref={textareaRef}
@@ -590,20 +593,20 @@ export function InterviewChatInput({
               role="status"
             >
               {isStreaming ? (
-                "AI is responding…"
+                editorCopy.aiResponding
               ) : sendBlockedHint ? (
                 <span aria-hidden className="font-medium text-jade-deep">
                   {sendBlockedHint}
                 </span>
               ) : isEnterSend ? (
                 <span aria-hidden className="pointer-coarse:hidden">
-                  Enter to send · Shift+Enter for a new line
+                  {editorCopy.enterToSend}
                 </span>
               ) : (
                 <span aria-hidden>
                   <span className="pointer-coarse:hidden">
-                    Ctrl/⌘+Enter to send
-                    {isCaretInCode && " · Tab indents · Esc then Tab to leave"}
+                    {editorCopy.modEnterToSend}
+                    {isCaretInCode && ` · ${editorCopy.codeKeys}`}
                   </span>
                   <span
                     className={cn(
@@ -614,7 +617,7 @@ export function InterviewChatInput({
                   >
                     {isCaretInBlock
                       ? editorCopy.codeBlockCue
-                      : "Return adds a line"}
+                      : editorCopy.returnAddsLine}
                   </span>
                 </span>
               )}
@@ -639,8 +642,8 @@ export function InterviewChatInput({
                 voice.isPending ||
                 !draft.trim()
               }
-              aria-label="Send"
-              title={sendBlockedHint ?? "Send"}
+              aria-label={editorCopy.send}
+              title={sendBlockedHint ?? editorCopy.send}
               className="disabled:opacity-100"
               visualClassName="group-disabled:bg-mist-gray group-disabled:text-smoke-gray"
             >
@@ -650,14 +653,11 @@ export function InterviewChatInput({
         </form>
       </div>
       <p id={hintId} className="sr-only">
-        {isEnterSend
-          ? "Enter sends. Shift+Enter adds a new line."
-          : "Enter adds a new line. Press Control or Command plus Enter to send."}{" "}
-        The code button inserts a code block.
-        {isCaretInCode &&
-          " Inside a code block, Tab indents and Shift+Tab outdents. To leave the field with the keyboard, press Escape, then Tab."}
+        {isEnterSend ? editorCopy.srEnterSends : editorCopy.srModEnterSends}{" "}
+        {editorCopy.srCodeButton}
+        {isCaretInCode && ` ${editorCopy.srInCode}`}
         {isCaretInBlock && ` ${editorCopy.codeBlockCueLabel}`}
-        {isExpanded && " The editor is expanded; press Escape to collapse it."}
+        {isExpanded && ` ${editorCopy.srExpanded}`}
         {sendBlockedHint && ` ${sendBlockedHint}.`}
       </p>
     </div>

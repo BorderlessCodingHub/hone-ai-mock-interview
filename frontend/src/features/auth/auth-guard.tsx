@@ -3,11 +3,14 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 
+import { useAppLocale } from "@/features/app-locale/app-locale-provider";
+
 import { useAuth } from "./session-provider";
 
 export function AuthGuard({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, isReady } = useAuth();
   const router = useRouter();
+  const { t } = useAppLocale();
 
   useEffect(() => {
     if (isReady && !isAuthenticated) {
@@ -22,7 +25,7 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
         role="status"
         aria-live="polite"
       >
-        Loading…
+        {t.common.loading}
       </div>
     );
   }

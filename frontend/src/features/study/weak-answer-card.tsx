@@ -3,6 +3,7 @@
 import ReactMarkdown from "react-markdown";
 import remarkBreaks from "remark-breaks";
 
+import { useAppLocale } from "@/features/app-locale/app-locale-provider";
 import { useConfirmDialog } from "@/components/providers/confirm-dialog-provider";
 import { AppCard } from "@/components/app/app-card";
 import { ReviewPriorityBadge } from "@/features/study/review-priority-badge";
@@ -17,12 +18,13 @@ type WeakAnswerCardProps = {
 };
 
 export function WeakAnswerCard({ item, onDelete }: WeakAnswerCardProps) {
+  const { t } = useAppLocale();
   const confirmDialog = useConfirmDialog();
 
   async function handleDelete() {
     const confirmed = await confirmDialog({
-      title: "Delete this answer?",
-      description: `Delete this weak answer from "${item.topic}"? This cannot be undone.`,
+      title: t.study.weakAnswer.deleteTitle,
+      description: t.study.weakAnswer.deleteDescription(item.topic),
     });
     if (confirmed) onDelete?.();
   }
@@ -38,14 +40,14 @@ export function WeakAnswerCard({ item, onDelete }: WeakAnswerCardProps) {
       <div className="space-y-3 text-sm">
         <div>
           <p className="text-xs font-semibold tracking-wide text-text-base uppercase">
-            Question
+            {t.study.weakAnswer.question}
           </p>
           <p className="mt-1 leading-relaxed text-ink-black">{item.question}</p>
         </div>
 
         <div>
           <p className="text-xs font-semibold tracking-wide text-text-base uppercase">
-            Your answer
+            {t.study.weakAnswer.yourAnswer}
           </p>
           {/* Rendered like the chat bubble it came from, so a code answer
               keeps its block and indentation. */}
@@ -64,7 +66,7 @@ export function WeakAnswerCard({ item, onDelete }: WeakAnswerCardProps) {
 
         <div>
           <p className="text-xs font-semibold tracking-wide text-text-base uppercase">
-            Feedback
+            {t.study.weakAnswer.feedback}
           </p>
           <p className="mt-1 leading-relaxed text-text-base">{item.feedback}</p>
         </div>
@@ -76,7 +78,7 @@ export function WeakAnswerCard({ item, onDelete }: WeakAnswerCardProps) {
           onClick={handleDelete}
           className="min-h-11 cursor-pointer rounded-full px-3 py-1.5 text-xs font-medium text-red-700 transition-colors hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600 focus-visible:ring-offset-2"
         >
-          Delete
+          {t.common.delete}
         </button>
       </div>
     </AppCard>

@@ -1,4 +1,7 @@
+"use client";
+
 import { AppCard } from "@/components/app/app-card";
+import { useAppLocale } from "@/features/app-locale/app-locale-provider";
 import type { InterviewLocale } from "@/types/interview";
 import type { ReviewSessionItemReport } from "@/types/review-sessions";
 
@@ -12,6 +15,8 @@ export type ReviewHistoryResultCardProps = {
 };
 
 function AppliedOutcome({ item }: { item: ReviewSessionItemReport }) {
+  const { t } = useAppLocale();
+
   if (item.confirmedStatus === null) {
     return null;
   }
@@ -19,14 +24,14 @@ function AppliedOutcome({ item }: { item: ReviewSessionItemReport }) {
   if (item.confirmedStatus === "learned") {
     return (
       <p className="inline-flex items-center rounded-full bg-jade-pale px-2.5 py-1 text-[11px] font-semibold text-jade-deep">
-        Marked as learned
+        {t.study.transcript.markedLearned}
       </p>
     );
   }
 
   return (
     <div className="flex flex-wrap items-center gap-2 text-xs text-text-base">
-      <span>Kept active</span>
+      <span>{t.study.transcript.keptActive}</span>
       {item.confirmedPriority ? (
         <ReviewPriorityBadge priority={item.confirmedPriority} />
       ) : null}

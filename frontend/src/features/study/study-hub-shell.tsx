@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
+import { useAppLocale } from "@/features/app-locale/app-locale-provider";
 import { AppErrorState } from "@/components/app/app-error-state";
 import { ApiError } from "@/lib/api/client";
 import { useReviewSession } from "@/lib/query/hooks/use-review-session";
@@ -28,6 +29,7 @@ function MainPanelLoading({ label }: { label: string }) {
 
 export function StudyHubShell() {
   const router = useRouter();
+  const { t } = useAppLocale();
   const searchParams = useSearchParams();
   const sessionId = searchParams.get("sessionId");
 
@@ -46,9 +48,9 @@ export function StudyHubShell() {
       return;
     }
 
-    toast.error("Review session not found");
+    toast.error(t.study.sessionNotFound);
     router.replace("/study");
-  }, [isNotFound, router, sessionId]);
+  }, [isNotFound, router, sessionId, t]);
 
   useEffect(() => {
     if (!session) {
@@ -117,18 +119,20 @@ export function StudyHubShell() {
       >
         {showSessionError ? (
           <AppErrorState
-            title="We couldn't load this session"
+            title={t.study.session.errorTitle}
             error={sessionQuery.error}
             onRetry={() => void sessionQuery.refetch()}
             isRetrying={sessionQuery.isFetching}
             backHref="/study"
-            backLabel="Back to Study"
+            backLabel={t.study.backToStudy}
             headingLevel={1}
             className="m-3 flex-1 sm:m-6"
           />
         ) : showSessionLoading ? (
           <MainPanelLoading
-            label={isRedirecting ? "Opening session…" : "Loading session…"}
+            label={
+              isRedirecting ? t.study.session.opening : t.study.session.loading
+            }
           />
         ) : showTranscript && sessionId ? (
           <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden px-3 pt-2 pb-2 sm:p-4">

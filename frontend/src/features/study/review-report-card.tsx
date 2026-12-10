@@ -2,6 +2,7 @@
 
 import { AlertCircle, Sparkles } from "lucide-react";
 
+import { useAppLocale } from "@/features/app-locale/app-locale-provider";
 import { AppCard } from "@/components/app/app-card";
 import { ReviewPriorityBadge } from "@/features/study/review-priority-badge";
 import { cn } from "@/lib/utils";
@@ -32,11 +33,13 @@ type ReviewReportCardProps = {
 };
 
 function SuggestionLine({ card }: { card: ReportCardState }) {
+  const { t } = useAppLocale();
+
   if (card.evaluationFailed) {
     return (
       <div className="flex items-start gap-2 rounded-2xl border border-border-hairline bg-(--status-critical-surface) px-3 py-2 text-xs text-text-base">
         <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-(--status-critical-foreground)" />
-        <span>Evaluation unavailable — choose an outcome below</span>
+        <span>{t.review.card.evaluationUnavailable}</span>
       </div>
     );
   }
@@ -45,7 +48,7 @@ function SuggestionLine({ card }: { card: ReportCardState }) {
     return (
       <p className="flex items-center gap-2 text-xs text-text-base">
         <Sparkles className="h-3.5 w-3.5 shrink-0 text-jade-deep" aria-hidden />
-        Suggested: mark as learned
+        {t.review.card.suggestedLearned}
       </p>
     );
   }
@@ -54,12 +57,12 @@ function SuggestionLine({ card }: { card: ReportCardState }) {
     return (
       <p className="flex items-center gap-2 text-xs text-text-base">
         <Sparkles className="h-3.5 w-3.5 shrink-0 text-jade-deep" aria-hidden />
-        {`Suggested: ${card.suggestedPriority} priority`}
+        {t.review.card.suggestedPriority[card.suggestedPriority]}
       </p>
     );
   }
 
-  return <p className="text-xs text-text-base">No suggestion</p>;
+  return <p className="text-xs text-text-base">{t.review.card.noSuggestion}</p>;
 }
 
 export function ReviewReportCard({
@@ -67,6 +70,7 @@ export function ReviewReportCard({
   locale = "en",
   onChange,
 }: ReviewReportCardProps) {
+  const { t } = useAppLocale();
   const isActive = card.status === "active";
   const selectedPriority = card.priority ?? card.currentPriority;
 
@@ -96,7 +100,7 @@ export function ReviewReportCard({
       <div className="flex flex-wrap gap-x-8 gap-y-3 border-t border-border-hairline px-4 py-4 sm:px-5">
         <fieldset>
           <legend className="mb-2 text-xs font-medium text-text-base">
-            Review outcome
+            {t.review.card.outcome}
           </legend>
           <div
             className="inline-flex rounded-full border border-border-hairline bg-mist-gray p-0.5"
@@ -113,7 +117,7 @@ export function ReviewReportCard({
                   : "text-text-base hover:text-ink-black",
               )}
             >
-              Keep active
+              {t.review.card.keepActive}
             </button>
             <button
               type="button"
@@ -126,7 +130,7 @@ export function ReviewReportCard({
                   : "text-text-base hover:text-ink-black",
               )}
             >
-              Mark as learned
+              {t.review.card.markLearned}
             </button>
           </div>
         </fieldset>
@@ -134,7 +138,7 @@ export function ReviewReportCard({
         {isActive && (
           <fieldset>
             <legend className="mb-2 text-xs font-medium text-text-base">
-              Priority
+              {t.review.card.priority}
             </legend>
             <div className="flex flex-wrap gap-1.5" role="radiogroup">
               {PRIORITY_OPTIONS.map((priority) => {
@@ -148,13 +152,13 @@ export function ReviewReportCard({
                     aria-checked={isSelected}
                     onClick={() => onChange({ priority })}
                     className={cn(
-                      "min-h-11 cursor-pointer rounded-full border px-3 py-1.5 text-xs font-medium capitalize transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jade focus-visible:ring-offset-2",
+                      "min-h-11 cursor-pointer rounded-full border px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jade focus-visible:ring-offset-2",
                       isSelected
                         ? PRIORITY_PILL_SELECTED[priority]
                         : "border-border-hairline bg-paper-white text-ink-black hover:bg-mist-gray",
                     )}
                   >
-                    {priority}
+                    {t.review.card.priorities[priority]}
                   </button>
                 );
               })}

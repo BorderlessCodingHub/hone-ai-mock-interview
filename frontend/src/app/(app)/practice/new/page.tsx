@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 
+import { useAppLocale } from "@/features/app-locale/app-locale-provider";
 import { AppShell } from "@/features/dashboard/app-shell";
 import { useAuth } from "@/features/auth/session-provider";
 import { getStoredResumeId } from "@/features/auth/session-storage";
@@ -34,11 +35,7 @@ import { AppEmptyState } from "@/components/app/app-empty-state";
 import { AppPageHeader } from "@/components/app/app-page-header";
 import { AppErrorState, getErrorMessage } from "@/components/app/app-error-state";
 
-const LEVELS: { value: InterviewLevel; label: string }[] = [
-  { value: "entry", label: "Entry" },
-  { value: "mid", label: "Mid" },
-  { value: "senior", label: "Senior" },
-];
+const LEVELS: InterviewLevel[] = ["entry", "mid", "senior"];
 
 function turnOptions(): number[] {
   const options: number[] = [];
@@ -55,7 +52,11 @@ function NewSessionContent() {
   const searchParams = useSearchParams();
   const resumeId = searchParams.get("resumeId") ?? getStoredResumeId() ?? "";
   const { fetchWithAuth } = useAuth();
+  // The interview language goes with the new session; labels follow the
+  // app language (`t`).
   const { locale } = useInterviewLocale();
+  const { t } = useAppLocale();
+  const copy = t.practice;
   const queryClient = useQueryClient();
   const [level, setLevel] = useState<InterviewLevel>(
     () => getStoredInterviewLevel() ?? "mid",
@@ -91,20 +92,18 @@ function NewSessionContent() {
 
   async function handleStart() {
     if (!resumeId) {
-      toast.error("Missing resume. Upload a PDF first.");
+      toast.error(copy.newSession.missingResume);
       router.push("/practice");
       return;
     }
     if (resumeQuery.data?.status !== "ready") {
-      toast.error("Resume is not ready yet.");
+      toast.error(copy.newSession.resumeNotReady);
       return;
     }
 
     const trimmedJobDescription = jobDescription.trim();
     if (trimmedJobDescription.length > MAX_JOB_DESCRIPTION_LENGTH) {
-      toast.error(
-        `Job description must be at most ${MAX_JOB_DESCRIPTION_LENGTH} characters.`,
-      );
+      toast.error(copy.jobDescriptionTooLong(MAX_JOB_DESCRIPTION_LENGTH));
       return;
     }
 
@@ -127,7 +126,7 @@ function NewSessionContent() {
       router.push(`/interview/${id}`);
     } catch (err) {
       toast.error(
-        getErrorMessage(err, "Failed to create session"),
+        getErrorMessage(err, copy.newSession.createFailed),
       );
       if (err instanceof ApiError && err.status === 429) {
         void queryClient.invalidateQueries({ queryKey: queryKeys.sessionQuota });
@@ -141,14 +140,14 @@ function NewSessionContent() {
     return (
       <AppEmptyState
         headingLevel={1}
-        title="No resume selected"
-        description="Choose or upload a resume before starting an interview."
+        title={copy.newSession.noResumeTitle}
+        description={copy.newSession.noResumeDescription}
         action={
           <a
             href="/practice"
             className="inline-flex min-h-11 items-center rounded-full bg-jade-deep px-4 py-2 text-sm font-semibold text-white hover:bg-ink-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jade focus-visible:ring-offset-2"
           >
-            Choose a resume
+            {copy.newSession.chooseResume}
           </a>
         }
       />
@@ -158,13 +157,13 @@ function NewSessionContent() {
   return (
     <div className="mx-auto max-w-xl space-y-6">
       <AppPageHeader
-        title="Choose interview level"
+        title={copy.newSession.title}
         description={
           resumeQuery.data ? (
             <>
-              Resume: {resumeQuery.data.name}
+              {copy.newSession.resumeLabel(resumeQuery.data.name)}
               {resumeQuery.data.status !== "ready" &&
-                ` (${resumeQuery.data.status})`}
+                ` (${copy.newSession.resumeStatus[resumeQuery.data.status]})`}
             </>
           ) : undefined
         }
@@ -173,9 +172,9 @@ function NewSessionContent() {
       {resumeQuery.error && (
         <AppErrorState
           variant="inline"
-          title="Your resume didn't load"
+          title={copy.newSession.resumeLoadFailedTitle}
           error={resumeQuery.error}
-          fallbackMessage="Failed to load the selected resume"
+          fallbackMessage={copy.newSession.resumeLoadFailedMessage}
           onRetry={() => void resumeQuery.refetch()}
           isRetrying={resumeQuery.isFetching}
         />
@@ -183,23 +182,25 @@ function NewSessionContent() {
 
       <fieldset>
         <legend className="mb-2 text-sm font-medium text-ink-black">
-          Difficulty
+          {copy.newSession.difficulty}
         </legend>
         <AppCard variant="mist" className="space-y-2 p-5">
-          {LEVELS.map((opt) => (
+          {LEVELS.map((value) => (
             <button
-              key={opt.value}
+              key={value}
               type="button"
-              onClick={() => handleLevelChange(opt.value)}
-              aria-pressed={level === opt.value}
+              onClick={() => handleLevelChange(value)}
+              aria-pressed={level === value}
               className={cn(
                 "flex min-h-11 w-full items-center justify-between rounded-2xl border px-4 py-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jade focus-visible:ring-offset-2",
-                level === opt.value
+                level === value
                   ? "border-jade bg-jade-pale"
                   : "border-border-hairline bg-paper-white hover:bg-fog-white",
               )}
             >
-              <span className="font-medium text-ink-black">{opt.label}</span>
+              <span className="font-medium text-ink-black">
+                {copy.levels[value]}
+              </span>
             </button>
           ))}
         </AppCard>
@@ -207,7 +208,7 @@ function NewSessionContent() {
 
       <fieldset>
         <legend className="mb-2 text-sm font-medium text-ink-black">
-          Number of turns
+          {copy.numberOfTurns}
         </legend>
         <AppCard variant="mist" className="flex flex-wrap gap-2 p-5">
           {turnOptions().map((option) => (
@@ -234,13 +235,13 @@ function NewSessionContent() {
           htmlFor="job-description"
           className="text-sm font-medium text-ink-black"
         >
-          Job description (optional)
+          {copy.jobDescription}
         </label>
         <textarea
           id="job-description"
           value={jobDescription}
           onChange={(e) => setJobDescription(e.target.value)}
-          placeholder="Paste a job posting to tailor questions to a specific role…"
+          placeholder={copy.jobDescriptionPlaceholder}
           rows={5}
           maxLength={MAX_JOB_DESCRIPTION_LENGTH}
           className="w-full resize-y rounded-2xl border border-border-hairline bg-paper-white px-4 py-3 text-base text-ink-black md:text-sm placeholder:text-text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jade focus-visible:ring-offset-2"
@@ -278,16 +279,19 @@ function NewSessionContent() {
         }
         className="w-full rounded-full bg-jade-deep py-2.5 text-sm font-semibold text-white transition-colors hover:bg-ink-black disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jade focus-visible:ring-offset-2"
       >
-        {isSubmitting ? "Starting…" : "Start interview"}
+        {isSubmitting ? copy.newSession.starting : copy.newSession.start}
       </button>
     </div>
   );
 }
 
 export default function NewSessionPage() {
+  const { t } = useAppLocale();
   return (
     <AppShell>
-      <Suspense fallback={<p className="text-sm text-text-base">Loading…</p>}>
+      <Suspense
+        fallback={<p className="text-sm text-text-base">{t.common.loading}</p>}
+      >
         <NewSessionContent />
       </Suspense>
     </AppShell>

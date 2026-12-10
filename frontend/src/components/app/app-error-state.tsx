@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 
 import { getErrorKind, getErrorMessage, type ErrorKind } from "@/lib/api/error-copy";
+import { useAppLocale } from "@/features/app-locale/app-locale-provider";
 import { cn } from "@/lib/utils";
 
 export { getErrorMessage };
@@ -27,11 +28,15 @@ const ICONS: Record<ErrorKind, LucideIcon> = {
 type AppErrorStateProps = {
   title: string;
   error: unknown;
-  /** Shown when the error carries no user-facing message. */
+  /**
+   * Shown when the error carries no user-facing message. Defaults to
+   * "Please try again." in the app language.
+   */
   fallbackMessage?: string;
   onRetry?: () => void;
   isRetrying?: boolean;
   backHref?: string;
+  /** Defaults to "Go back" in the app language. */
   backLabel?: string;
   headingLevel?: 1 | 2 | 3;
   /**
@@ -51,6 +56,7 @@ function RetryButton({
   isRetrying: boolean;
   size: "md" | "sm";
 }) {
+  const { t } = useAppLocale();
   return (
     <button
       type="button"
@@ -66,7 +72,7 @@ function RetryButton({
       ) : (
         <RotateCw className="h-4 w-4" aria-hidden />
       )}
-      {isRetrying ? "Trying again…" : "Try again"}
+      {isRetrying ? t.errors.retrying : t.common.tryAgain}
     </button>
   );
 }
@@ -75,18 +81,23 @@ function RetryButton({
 export function AppErrorState({
   title,
   error,
-  fallbackMessage = "Please try again.",
+  fallbackMessage,
   onRetry,
   isRetrying = false,
   backHref,
-  backLabel = "Go back",
+  backLabel,
   headingLevel = 2,
   variant = "panel",
   className,
 }: AppErrorStateProps) {
+  const { t, locale } = useAppLocale();
   const Heading = headingLevel === 1 ? "h1" : headingLevel === 2 ? "h2" : "h3";
   const Icon = ICONS[getErrorKind(error)];
-  const message = getErrorMessage(error, fallbackMessage);
+  const message = getErrorMessage(
+    error,
+    fallbackMessage ?? t.errors.fallback,
+    locale,
+  );
 
   if (variant === "inline") {
     return (
@@ -151,7 +162,7 @@ export function AppErrorState({
               className="inline-flex h-11 items-center justify-center gap-1.5 rounded-full border border-border-hairline bg-paper-white px-5 text-sm font-medium text-ink-black transition-colors hover:border-ink-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jade focus-visible:ring-offset-2"
             >
               <ArrowLeft className="h-4 w-4" aria-hidden />
-              {backLabel}
+              {backLabel ?? t.errors.goBack}
             </Link>
           )}
         </div>

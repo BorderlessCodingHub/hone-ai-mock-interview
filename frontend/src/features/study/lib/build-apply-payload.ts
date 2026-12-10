@@ -2,10 +2,14 @@ import type { ApplyReviewSessionRequest } from "@/types/review-sessions";
 
 import type { ReportCardState } from "./report-card-state";
 
+/** An active card has no priority; `topic` names it for the UI message. */
 export class ApplyPayloadValidationError extends Error {
-  constructor(message: string) {
-    super(message);
+  readonly topic: string;
+
+  constructor(topic: string) {
+    super(`Active card "${topic}" is missing priority`);
     this.name = "ApplyPayloadValidationError";
+    this.topic = topic;
   }
 }
 
@@ -14,9 +18,7 @@ export function buildApplyPayload(
 ): ApplyReviewSessionRequest {
   for (const card of cards) {
     if (card.status === "active" && card.priority === null) {
-      throw new ApplyPayloadValidationError(
-        `Active card "${card.topic}" is missing priority`,
-      );
+      throw new ApplyPayloadValidationError(card.topic);
     }
   }
 

@@ -5,6 +5,7 @@ import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { Loader2, X } from "lucide-react";
 import { toast } from "sonner";
 
+import { useAppLocale } from "@/features/app-locale/app-locale-provider";
 import { useAuth } from "@/features/auth/session-provider";
 import { trackEvent } from "@/lib/analytics";
 import { interviewApi } from "@/lib/api/interview";
@@ -74,6 +75,8 @@ export function InterviewFeedbackWidget({
   feedback,
 }: InterviewFeedbackWidgetProps) {
   const { getAccessToken } = useAuth();
+  const { t } = useAppLocale();
+  const copy = t.interview.rating;
   const queryClient = useQueryClient();
   const dismissed = useFeedbackPromptDismissed(sessionId);
   const [comment, setComment] = useState(feedback?.comment ?? "");
@@ -96,7 +99,7 @@ export function InterviewFeedbackWidget({
 
     const token = await getAccessToken();
     if (!token) {
-      toast.error("Not authenticated");
+      toast.error(t.interview.chat.notAuthenticated);
       return;
     }
 
@@ -120,7 +123,7 @@ export function InterviewFeedbackWidget({
       });
     } catch (err) {
       toast.error(
-        getErrorMessage(err, "Failed to submit feedback"),
+        getErrorMessage(err, copy.submitFailed),
       );
     } finally {
       setIsSubmitting(false);
@@ -142,15 +145,14 @@ export function InterviewFeedbackWidget({
     return (
       <div className="mt-2 flex items-center justify-between gap-2 border-t border-jade/20 pt-2">
         <p className="text-xs text-jade-deep" role="status">
-          Thanks for your feedback! You rated this interview{" "}
-          {feedback.rating === "up" ? "helpful" : "not helpful"}.
+          {copy.rated(feedback.rating === "up")}
         </p>
         <button
           type="button"
           onClick={() => setIsEditing(true)}
           className="min-h-11 cursor-pointer rounded-sm text-xs font-semibold text-jade-deep underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jade focus-visible:ring-offset-2"
         >
-          Edit
+          {t.common.edit}
         </button>
       </div>
     );
@@ -164,7 +166,7 @@ export function InterviewFeedbackWidget({
           onClick={() => setIsEditing(true)}
           className="min-h-11 cursor-pointer rounded-sm text-xs font-semibold text-jade-deep underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jade focus-visible:ring-offset-2"
         >
-          Rate this interview
+          {copy.rateInterview}
         </button>
       </div>
     );
@@ -177,13 +179,13 @@ export function InterviewFeedbackWidget({
     >
       <div className="flex items-center justify-between gap-2">
         <p className="text-xs font-medium text-ink-black">
-          Was this interview helpful?
+          {copy.question}
         </p>
         <button
           type="button"
           onClick={handleCancel}
           disabled={isSubmitting}
-          aria-label={isRated ? "Cancel editing feedback" : "Not now"}
+          aria-label={isRated ? copy.cancelEditLabel : copy.notNow}
           className="-my-2 flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-full text-text-base transition-colors hover:text-ink-black disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jade focus-visible:ring-offset-2"
         >
           <X className="h-4 w-4" aria-hidden="true" />
@@ -203,7 +205,7 @@ export function InterviewFeedbackWidget({
               : "border-border-hairline bg-paper-white text-ink-black hover:bg-mist-gray",
           )}
         >
-          👍 Helpful
+          <span aria-hidden>👍</span> {copy.helpful}
         </button>
 
         <button
@@ -218,7 +220,7 @@ export function InterviewFeedbackWidget({
               : "border-border-hairline bg-paper-white text-ink-black hover:bg-mist-gray",
           )}
         >
-          👎 Not helpful
+          <span aria-hidden>👎</span> {copy.notHelpful}
         </button>
       </div>
 
@@ -227,14 +229,14 @@ export function InterviewFeedbackWidget({
           htmlFor={`interview-feedback-comment-${sessionId}`}
           className="sr-only"
         >
-          Optional comment
+          {copy.commentLabel}
         </label>
         <textarea
           id={`interview-feedback-comment-${sessionId}`}
           value={comment}
           onChange={(e) => setComment(e.target.value)}
           maxLength={MAX_COMMENT_LENGTH}
-          placeholder="Optional comment…"
+          placeholder={copy.commentPlaceholder}
           rows={1}
           disabled={isSubmitting}
           className="w-full resize-none rounded-2xl border border-border-hairline bg-paper-white px-3 py-2 text-base text-ink-black md:text-sm placeholder:text-text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jade focus-visible:ring-offset-2 disabled:opacity-50"
@@ -249,12 +251,12 @@ export function InterviewFeedbackWidget({
         {isSubmitting ? (
           <>
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            Saving…
+            {t.common.saving}
           </>
         ) : isRated ? (
-          "Update feedback"
+          copy.update
         ) : (
-          "Submit feedback"
+          copy.submit
         )}
       </button>
     </form>

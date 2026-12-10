@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import { ArrowLeft, Loader2 } from "lucide-react";
 
+import { useAppLocale } from "@/features/app-locale/app-locale-provider";
 import { AppEmptyState } from "@/components/app/app-empty-state";
 import { InterviewMessageBubble } from "@/features/interview/interview-message-bubble";
 import {
@@ -47,6 +48,7 @@ export function StudySessionTranscript({
   sessionId,
   onBack,
 }: StudySessionTranscriptProps) {
+  const { t } = useAppLocale();
   const sessionQuery = useReviewSession(sessionId);
   const session = sessionQuery.data;
 
@@ -91,11 +93,11 @@ export function StudySessionTranscript({
             className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-sm text-sm font-medium text-jade-deep transition-colors md:min-h-0 hover:text-ink-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jade focus-visible:ring-offset-2"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden />
-            Back
+            {t.common.back}
           </button>
         )}
         <h1 className="instrument-serif text-2xl leading-tight text-ink-black">
-          Session results
+          {t.study.transcript.title}
         </h1>
       </div>
 
@@ -105,16 +107,16 @@ export function StudySessionTranscript({
           role="status"
         >
           <Loader2 className="h-4 w-4 animate-spin" />
-          Loading transcript…
+          {t.study.transcript.loading}
         </div>
       )}
 
       {sessionQuery.error && (
         <AppErrorState
           variant="inline"
-          title="The transcript didn't load"
+          title={t.study.transcript.errorTitle}
           error={sessionQuery.error}
-          fallbackMessage="Failed to load transcript"
+          fallbackMessage={t.study.transcript.errorFallback}
           onRetry={() => void sessionQuery.refetch()}
           isRetrying={sessionQuery.isFetching}
           className="my-6"
@@ -124,9 +126,13 @@ export function StudySessionTranscript({
       {!sessionQuery.isLoading && !sessionQuery.error && session && resultsSummary && (
         <div className="flex min-h-0 flex-1 flex-col gap-4">
           <p className="shrink-0 text-sm text-text-base">
-            {resultsSummary.topicCount} topics reviewed ·{" "}
-            {resultsSummary.learnedCount} marked as learned ·{" "}
-            {resultsSummary.priorityChangeCount} priority changes
+            {[
+              t.review.summary.topicsReviewed(resultsSummary.topicCount),
+              t.review.summary.markedLearned(resultsSummary.learnedCount),
+              t.review.summary.priorityChanges(
+                resultsSummary.priorityChangeCount,
+              ),
+            ].join(" · ")}
           </p>
 
           <ul className="list-none space-y-4">
@@ -140,13 +146,13 @@ export function StudySessionTranscript({
           </ul>
 
           <h2 className="instrument-serif shrink-0 text-xl leading-tight text-ink-black">
-            Session transcript
+            {t.study.transcript.heading}
           </h2>
 
           {qaMessages.length === 0 ? (
             <AppEmptyState
-              title="No transcript available"
-              description="This session has no stored Q&A turns."
+              title={t.study.transcript.emptyTitle}
+              description={t.study.transcript.emptyDescription}
             />
           ) : hasTopicDividers ? (
             <div className="flex-1 space-y-4 overflow-y-auto rounded-[20px] bg-paper-white p-4 shadow-(--shadow-subtle-3)">
