@@ -17,6 +17,8 @@ describe("isLocalizedQueryKey", () => {
       true,
     );
     expect(isLocalizedQueryKey(queryKeys.weakAnswers)).toBe(true);
+    // The closing feedback inside an interview's messages is translated.
+    expect(isLocalizedQueryKey(queryKeys.sessionMessages("s1"))).toBe(true);
   });
 
   it("leaves untranslated data alone", () => {
@@ -26,7 +28,6 @@ describe("isLocalizedQueryKey", () => {
     expect(isLocalizedQueryKey(queryKeys.sessions)).toBe(false);
     expect(isLocalizedQueryKey(queryKeys.sessionsList)).toBe(false);
     expect(isLocalizedQueryKey(queryKeys.session("s1"))).toBe(false);
-    expect(isLocalizedQueryKey(queryKeys.sessionMessages("s1"))).toBe(false);
     expect(isLocalizedQueryKey([])).toBe(false);
   });
 });

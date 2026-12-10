@@ -8,8 +8,12 @@ import type { AppLocale } from "../../features/app-locale/app-locale";
  * items (also the feedback page's and dashboard's review lists), review
  * sessions (questions, evaluations, recaps/reports) and weak answers.
  *
- * Interview sessions/messages, resumes, quota and the user are not here:
- * they hold no translated text, so a language switch must not refetch them.
+ * An interview's messages count too: the API translates the closing feedback
+ * (the last AI message of a finished interview) inside them.
+ *
+ * Interview session lists/summaries, resumes, quota and the user are not
+ * localized: they hold no translated text, so a language switch must not
+ * refetch them.
  */
 export const LOCALIZED_QUERY_ROOTS = [
   "review-items",
@@ -17,12 +21,22 @@ export const LOCALIZED_QUERY_ROOTS = [
   "weak-answers",
 ] as const;
 
+/** `["interview", "sessions", id, "messages"]`: a session's chat messages. */
+function isInterviewMessagesKey(queryKey: QueryKey): boolean {
+  return (
+    queryKey[0] === "interview" &&
+    queryKey[1] === "sessions" &&
+    queryKey[3] === "messages"
+  );
+}
+
 /** True when the query's data depends on the UI language. */
 export function isLocalizedQueryKey(queryKey: QueryKey): boolean {
   const root = queryKey[0];
   return (
-    typeof root === "string" &&
-    (LOCALIZED_QUERY_ROOTS as readonly string[]).includes(root)
+    (typeof root === "string" &&
+      (LOCALIZED_QUERY_ROOTS as readonly string[]).includes(root)) ||
+    isInterviewMessagesKey(queryKey)
   );
 }
 
