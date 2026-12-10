@@ -4,16 +4,13 @@ import { useEffect, useState } from "react";
 import { Check, CheckCircle2, FileText, Loader2 } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 
+import { useAppLocale } from "@/features/app-locale/app-locale-provider";
 import { cn } from "@/lib/utils";
 
 export type ResumeProcessingPhase = "uploading" | "processing" | "ready";
 
-const STEPS = [
-  "Uploading your file",
-  "Reading your experience",
-  "Collecting your skills and projects",
-  "Building your interview profile",
-] as const;
+/** Processing steps, in order (labels in `t.resumes.processing.steps`). */
+const STEPS = ["upload", "experience", "skills", "profile"] as const;
 
 const STEP_MS = 1500;
 const PROGRESS = [18, 45, 70, 88] as const;
@@ -41,6 +38,8 @@ export function ResumeProcessingPanel({
   phase: ResumeProcessingPhase;
 }) {
   const reduceMotion = useReducedMotion();
+  const { t } = useAppLocale();
+  const copy = t.resumes.processing;
   const step = useCurrentStep(phase);
   const isReady = phase === "ready";
   const progress = isReady
@@ -113,19 +112,19 @@ export function ResumeProcessingPanel({
 
       <div className="w-full min-w-0 flex-1">
         <p className="text-center text-base font-semibold text-ink-black sm:text-left">
-          {isReady ? "Your resume is ready!" : "Analyzing your resume"}
+          {isReady ? copy.ready : copy.analyzing}
         </p>
         <p className="mt-0.5 truncate text-center text-xs text-text-base sm:text-left">
           {fileName}
         </p>
 
         <ol className="mt-4 space-y-2">
-          {STEPS.map((label, index) => {
+          {STEPS.map((stepKey, index) => {
             const done = index < step;
             const current = index === step && !isReady;
             return (
               <li
-                key={label}
+                key={stepKey}
                 className={cn(
                   "flex items-center gap-2.5 text-sm transition-colors duration-300",
                   done && "text-ink-black",
@@ -158,7 +157,7 @@ export function ResumeProcessingPanel({
                     <Loader2 className="h-3 w-3 animate-spin text-jade-deep" />
                   ) : null}
                 </span>
-                {label}
+                {copy.steps[stepKey]}
               </li>
             );
           })}
@@ -187,8 +186,8 @@ export function ResumeProcessingPanel({
         </div>
         <p className="mt-2 text-center text-xs text-text-base sm:text-left">
           {isReady
-            ? "You can start a practice interview with it now."
-            : "This takes just a few seconds."}
+            ? copy.readyHint
+            : copy.waitHint}
         </p>
       </div>
     </motion.div>

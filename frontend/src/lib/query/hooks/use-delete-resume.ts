@@ -3,6 +3,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
+import { useAppLocale } from "@/features/app-locale/app-locale-provider";
 import { useAuth } from "@/features/auth/session-provider";
 import { deleteResume, type ResumePreview } from "@/lib/api/resumes";
 
@@ -14,6 +15,7 @@ type ListResumesResponse = { resumes: ResumePreview[] };
 export function useDeleteResume() {
   const queryClient = useQueryClient();
   const { fetchWithAuth } = useAuth();
+  const { t, locale } = useAppLocale();
 
   return useMutation({
     mutationFn: (resumeId: string) =>
@@ -36,11 +38,11 @@ export function useDeleteResume() {
         queryClient.setQueryData(queryKeys.resumes, context.previous);
       }
       toast.error(
-        getErrorMessage(err, "Failed to delete resume"),
+        getErrorMessage(err, t.resumes.deleteFailed, locale),
       );
     },
     onSuccess: () => {
-      toast.success("Resume deleted successfully");
+      toast.success(t.resumes.deleted);
     },
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.resumes });

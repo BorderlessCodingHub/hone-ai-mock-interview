@@ -1,6 +1,7 @@
 import { Clock, Dumbbell, ListChecks, Award } from "lucide-react";
 
-import { formatLevel } from "./lib/stats";
+import { useAppLocale } from "@/features/app-locale/app-locale-provider";
+import { formatNumber } from "@/features/app-locale/lib/format";
 import type { InterviewLevel } from "@/types/interview";
 
 type DashboardStatsProps = {
@@ -11,10 +12,10 @@ type DashboardStatsProps = {
 };
 
 const CARDS = [
-  { key: "completed", label: "Sessions completed", icon: Clock },
-  { key: "active", label: "Active sessions", icon: Dumbbell },
-  { key: "review", label: "Review items", icon: ListChecks },
-  { key: "level", label: "Highest level", icon: Award },
+  { key: "completed", icon: Clock },
+  { key: "active", icon: Dumbbell },
+  { key: "review", icon: ListChecks },
+  { key: "level", icon: Award },
 ] as const;
 
 export function DashboardStats({
@@ -23,32 +24,27 @@ export function DashboardStats({
   reviewItemsCount,
   highestLevel,
 }: DashboardStatsProps) {
+  const { t, locale } = useAppLocale();
+  const copy = t.dashboard.stats;
   const values: Record<string, string> = {
-    completed: String(completedCount),
-    active: String(activeCount),
-    review: String(reviewItemsCount),
-    level: highestLevel ? formatLevel(highestLevel) : "—",
-  };
-
-  const subs: Record<string, string> = {
-    completed: "Finished mock interviews",
-    active: "In progress",
-    review: "Topics in your backlog",
-    level: "Among completed sessions",
+    completed: formatNumber(locale, completedCount),
+    active: formatNumber(locale, activeCount),
+    review: formatNumber(locale, reviewItemsCount),
+    level: highestLevel ? t.dashboard.levels[highestLevel] : "—",
   };
 
   return (
     <ul
-      aria-label="Interview activity summary"
+      aria-label={copy.ariaLabel}
       className="grid grid-cols-2 gap-3 lg:grid-cols-4"
     >
-      {CARDS.map(({ key, label, icon: Icon }) => (
+      {CARDS.map(({ key, icon: Icon }) => (
         <li
           key={key}
           className="landing-mist-card flex min-w-0 flex-col gap-3 p-4! sm:p-5!"
         >
           <div className="flex items-start justify-between gap-3">
-            <p className="landing-tag pt-1 text-text-base!">{label}</p>
+            <p className="landing-tag pt-1 text-text-base!">{copy[key].label}</p>
             <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-jade-mist sm:size-10">
               <Icon
                 aria-hidden="true"
@@ -62,7 +58,7 @@ export function DashboardStats({
               {values[key]}
             </p>
             <p className="manrope mt-2 text-xs leading-relaxed text-text-base">
-              {subs[key]}
+              {copy[key].sub}
             </p>
           </div>
         </li>

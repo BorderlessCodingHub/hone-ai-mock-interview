@@ -1,8 +1,17 @@
 import { describe, expect, it } from "vitest";
 
 import { ApiError } from "./api-error";
-import { ERROR_COPY, getErrorKind, getErrorMessage } from "./error-copy";
-import { StreamError, StreamInterruptedError } from "./sse-stream";
+import {
+  ERROR_COPY,
+  getErrorCopy,
+  getErrorKind,
+  getErrorMessage,
+} from "./error-copy";
+import {
+  StreamError,
+  StreamInterruptedError,
+  toStreamError,
+} from "./sse-stream";
 
 describe("getErrorMessage", () => {
   it("explains a 503 as a temporary outage", () => {
@@ -41,6 +50,11 @@ describe("getErrorMessage", () => {
     );
   });
 
+  it("localizes the stand-in for an SSE error event without a code", () => {
+    const err = toStreamError({ message: "raw server text" });
+    expect(getErrorMessage(err, "x", "pt")).toBe(getErrorCopy("pt").server);
+  });
+
   it("explains a dropped stream", () => {
     expect(getErrorMessage(new StreamInterruptedError(), "x")).toBe(
       ERROR_COPY.interrupted,
@@ -52,5 +66,27 @@ describe("getErrorMessage", () => {
     expect(getErrorMessage(new TypeError("Failed to fetch"), "x")).toBe(
       ERROR_COPY.network,
     );
+  });
+
+  it("treats a 401 as an expired session", () => {
+    expect(getErrorMessage(new ApiError("Not authenticated", 401), "x")).toBe(
+      ERROR_COPY.sessionExpired,
+    );
+  });
+
+  it("uses the copy of the given locale", () => {
+    const pt = getErrorCopy("pt");
+    expect(
+      getErrorMessage(new ApiError("Service Unavailable", 503), "x", "pt"),
+    ).toBe(pt.unavailable);
+    expect(getErrorMessage(new TypeError("Failed to fetch"), "x", "pt")).toBe(
+      pt.network,
+    );
+    expect(pt.network).not.toBe(ERROR_COPY.network);
+    // Messages written by the API and caller fallbacks pass through as-is.
+    expect(
+      getErrorMessage(new ApiError("Interview session is finished", 409), "x", "pt"),
+    ).toBe("Interview session is finished");
+    expect(getErrorMessage(new Error("boom"), "Falhou", "pt")).toBe("Falhou");
   });
 });

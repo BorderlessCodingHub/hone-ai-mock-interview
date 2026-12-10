@@ -1,4 +1,7 @@
+import type { AppLocale } from "../../app-locale/app-locale";
 import { formatRetryAfter } from "../format-retry-after";
+
+import { countdownCopy } from "./quota-copy";
 
 /**
  * At or under this many seconds the countdown shows seconds and ticks every
@@ -30,22 +33,27 @@ export function secondsUntil(target: number, now: number): number {
 /**
  * "1h 20m", "32m" above ten minutes; "9m 05s", "45s" at or under it.
  * Minutes round up so the label never says "0m" while still blocked.
+ * PT uses "min" for minutes ("1h 20min", "9min 05s").
  */
-export function formatCountdown(seconds: number): string {
+export function formatCountdown(
+  seconds: number,
+  locale: AppLocale = "en",
+): string {
+  const copy = countdownCopy(locale);
   const total = Math.max(0, Math.ceil(seconds));
 
   if (total > SECONDS_PRECISION_THRESHOLD) {
-    return formatRetryAfter(total);
+    return formatRetryAfter(total, locale);
   }
 
   const minutes = Math.floor(total / 60);
   const secs = total % 60;
 
   if (minutes === 0) {
-    return `${secs}s`;
+    return copy.seconds(secs);
   }
 
-  return `${minutes}m ${String(secs).padStart(2, "0")}s`;
+  return copy.minutesSeconds(minutes, String(secs).padStart(2, "0"));
 }
 
 /**

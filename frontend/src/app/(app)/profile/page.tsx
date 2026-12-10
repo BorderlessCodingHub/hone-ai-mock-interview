@@ -12,6 +12,7 @@ import {
   AlertCircle,
 } from "lucide-react";
 
+import { useAppLocale } from "@/features/app-locale/app-locale-provider";
 import { AppShell } from "@/features/dashboard/app-shell";
 import { useResumes } from "@/lib/query/hooks/use-resumes";
 import { useResume } from "@/lib/query/hooks/use-resume";
@@ -33,6 +34,8 @@ const getProfileTabId = (tab: TabType) => `profile-tab-${tab}`;
 const getProfilePanelId = (tab: TabType) => `profile-panel-${tab}`;
 
 export default function ProfilePage() {
+  const { t } = useAppLocale();
+  const copy = t.profile;
   const {
     data: resumesData,
     isLoading: isLoadingList,
@@ -71,11 +74,11 @@ export default function ProfilePage() {
   const parsed = resume?.structuredSummary;
 
   const tabs: { value: TabType; label: string; icon: typeof User }[] = [
-    { value: "personal", label: "Personal Info", icon: User },
-    { value: "experiences", label: "Work Experience", icon: Briefcase },
-    { value: "projects", label: "Projects", icon: FolderGit2 },
-    { value: "skills", label: "Skills", icon: Code },
-    { value: "certifications", label: "Certifications", icon: Award },
+    { value: "personal", label: copy.tabs.personal, icon: User },
+    { value: "experiences", label: copy.tabs.experiences, icon: Briefcase },
+    { value: "projects", label: copy.tabs.projects, icon: FolderGit2 },
+    { value: "skills", label: copy.tabs.skills, icon: Code },
+    { value: "certifications", label: copy.tabs.certifications, icon: Award },
   ];
 
   function handleTabKeyDown(
@@ -106,8 +109,8 @@ export default function ProfilePage() {
     <AppShell>
       <div className="mx-auto max-w-4xl space-y-4 sm:space-y-6">
         <AppPageHeader
-          title="Resume profile"
-          description="Parsed data automatically extracted by AI from your uploaded CV."
+          title={copy.title}
+          description={copy.description}
           actions={
             readyResumes.length > 1 ? (
               <div className="flex items-center gap-2">
@@ -115,7 +118,7 @@ export default function ProfilePage() {
                   htmlFor="resume-select"
                   className="text-xs font-semibold text-text-base"
                 >
-                  Select CV:
+                  {copy.selectResume}
                 </label>
                 <select
                   id="resume-select"
@@ -140,16 +143,16 @@ export default function ProfilePage() {
             role="status"
           >
             <Loader2 className="h-5 w-5 animate-spin" />
-            Loading profiles…
+            {copy.loadingProfiles}
           </div>
         )}
 
         {!isLoadingList && listError && (
           <AppErrorState
             variant="inline"
-            title="Your profiles didn't load"
+            title={copy.listErrorTitle}
             error={listError}
-            fallbackMessage="Failed to load resume profiles"
+            fallbackMessage={copy.listErrorFallback}
             onRetry={() => void refetchList()}
             isRetrying={isFetchingList}
           />
@@ -159,14 +162,14 @@ export default function ProfilePage() {
           <AppEmptyState
             icon={<AlertCircle className="h-6 w-6" />}
             headingLevel={2}
-            title="No ready CV found"
-            description="We couldn't find a successfully processed resume. Upload a resume first."
+            title={copy.emptyTitle}
+            description={copy.emptyDescription}
             action={
               <a
                 href="/resumes"
                 className="inline-flex min-h-11 cursor-pointer items-center rounded-full bg-jade-deep px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-ink-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jade focus-visible:ring-offset-2"
               >
-                Go to Resumes
+                {copy.goToResumes}
               </a>
             }
           />
@@ -178,7 +181,7 @@ export default function ProfilePage() {
             <div
               className="flex gap-4 overflow-x-auto border-b border-border-hairline"
               role="tablist"
-              aria-label="Resume profile sections"
+              aria-label={copy.sectionsLabel}
             >
               {tabs.map((tab, index) => {
                 const Icon = tab.icon;
@@ -227,15 +230,15 @@ export default function ProfilePage() {
                       role="status"
                     >
                       <Loader2 className="h-5 w-5 animate-spin" />
-                      Parsing CV details…
+                      {copy.parsing}
                     </div>
                   )}
                   {!isLoadingResume && resumeError && (
                     <AppErrorState
                       variant="inline"
-                      title="Profile details didn't load"
+                      title={copy.detailsErrorTitle}
                       error={resumeError}
-                      fallbackMessage="Failed to load profile details"
+                      fallbackMessage={copy.detailsErrorFallback}
                       onRetry={() => void refetchResume()}
                       isRetrying={isFetchingResume}
                       className="my-6"
@@ -243,7 +246,7 @@ export default function ProfilePage() {
                   )}
                   {!isLoadingResume && !resumeError && !parsed && (
                     <p className="py-12 text-center text-sm text-text-base">
-                      Parsed profile details are unavailable.
+                      {copy.detailsUnavailable}
                     </p>
                   )}
                   {!isLoadingResume && !resumeError && parsed && (
@@ -267,11 +270,11 @@ export default function ProfilePage() {
 
                           <div className="border-t border-border-hairline pt-4">
                             <h3 className="mb-2 text-sm font-semibold text-ink-black">
-                              About
+                              {copy.about}
                             </h3>
                             <p className="whitespace-pre-line text-sm leading-relaxed text-text-base">
                               {parsed.personal_info.about ||
-                                "No summary provided."}
+                                copy.noSummary}
                             </p>
                           </div>
 
@@ -279,7 +282,7 @@ export default function ProfilePage() {
                             <div className="flex items-center gap-2.5 text-text-base">
                               <FileText className="h-4 w-4 shrink-0" />
                               <span className="truncate text-ink-black">
-                                Source: {resume.name}
+                                {copy.source(resume.name)}
                               </span>
                             </div>
                           </div>
@@ -290,13 +293,13 @@ export default function ProfilePage() {
                       {activeTab === "experiences" && (
                         <div className="space-y-6">
                           <h2 className="border-b border-border-hairline pb-2 text-lg font-semibold text-ink-black">
-                            Work History
+                            {copy.workHistory}
                           </h2>
                           {parsed.experiences.length === 0 ? (
                             <AppEmptyState
                               compact
                               headingLevel={3}
-                              title="No work experiences found"
+                              title={copy.noExperiences}
                             />
                           ) : (
                             <div className="relative space-y-6 before:absolute before:bottom-2 before:left-3 before:top-2 before:w-px before:bg-border-hairline">
@@ -330,13 +333,13 @@ export default function ProfilePage() {
                       {activeTab === "projects" && (
                         <div className="space-y-6">
                           <h2 className="border-b border-border-hairline pb-2 text-lg font-semibold text-ink-black">
-                            Technical Projects
+                            {copy.technicalProjects}
                           </h2>
                           {parsed.projects.length === 0 ? (
                             <AppEmptyState
                               compact
                               headingLevel={3}
-                              title="No projects found"
+                              title={copy.noProjects}
                             />
                           ) : (
                             <div className="grid grid-cols-1 gap-6">
@@ -387,13 +390,13 @@ export default function ProfilePage() {
                       {activeTab === "skills" && (
                         <div className="space-y-4">
                           <h2 className="border-b border-border-hairline pb-2 text-lg font-semibold text-ink-black">
-                            Professional Skills
+                            {copy.professionalSkills}
                           </h2>
                           {parsed.skills.length === 0 ? (
                             <AppEmptyState
                               compact
                               headingLevel={3}
-                              title="No skills found"
+                              title={copy.noSkills}
                             />
                           ) : (
                             <div className="flex flex-wrap gap-2 pt-2">
@@ -414,13 +417,13 @@ export default function ProfilePage() {
                       {activeTab === "certifications" && (
                         <div className="space-y-4">
                           <h2 className="border-b border-border-hairline pb-2 text-lg font-semibold text-ink-black">
-                            Certifications & Licenses
+                            {copy.certificationsTitle}
                           </h2>
                           {parsed.certifications.length === 0 ? (
                             <AppEmptyState
                               compact
                               headingLevel={3}
-                              title="No certifications found"
+                              title={copy.noCertifications}
                             />
                           ) : (
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">

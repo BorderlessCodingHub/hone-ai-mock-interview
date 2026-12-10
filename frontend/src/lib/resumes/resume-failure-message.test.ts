@@ -30,4 +30,16 @@ describe("getResumeFailureMessage", () => {
       getResumeFailureMessage("brand_new_reason" as ResumeFailureReason),
     ).toBe("Something went wrong — please upload it again.");
   });
+
+  it("returns Portuguese copy for the pt locale", () => {
+    expect(getResumeFailureMessage("unreadable_file", "pt")).toBe(
+      "Não conseguimos ler este currículo — tente outro formato.",
+    );
+    expect(getResumeFailureMessage(undefined, "pt")).toBe(
+      "Algo deu errado — envie o arquivo de novo.",
+    );
+    expect(
+      getResumeFailureMessage("brand_new_reason" as ResumeFailureReason, "pt"),
+    ).toBe("Algo deu errado — envie o arquivo de novo.");
+  });
 });
