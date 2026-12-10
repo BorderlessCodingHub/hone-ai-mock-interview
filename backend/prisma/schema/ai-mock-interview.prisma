@@ -261,3 +261,23 @@ model InterviewFeedback {
   @@unique([sessionId, userId])
   @@index([userId])
 }
+
+/// Cached translation of AI-generated content (review items, weak answers,
+/// study recaps, closing feedback) into a UI locale other than the one the
+/// content was generated in. `entityType` + `entityId` point at the source
+/// record (polymorphic, so no foreign key); `sourceHash` is a hash of the
+/// source text, so an edited source is translated again instead of serving a
+/// stale copy. `payload` holds the translated fields, same shape as the source.
+model ContentTranslation {
+  id         String          @id @default(uuid())
+  entityType String          @map("entity_type")
+  entityId   String          @map("entity_id")
+  locale     InterviewLocale
+  sourceHash String          @map("source_hash")
+  payload    Json
+  createdAt  DateTime        @default(now()) @map("created_at")
+  updatedAt  DateTime        @default(now()) @updatedAt @map("updated_at")
+
+  @@map("content_translations")
+  @@unique([entityType, entityId, locale])
+}

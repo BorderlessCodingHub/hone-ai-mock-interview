@@ -1,14 +1,24 @@
+import type { WeakAnswersLocalizer } from "@/modules/weak-answers/service/weak-answers-localizer";
 import type { WeakAnswersService } from "@/modules/weak-answers/service/weak-answers-service";
+import { getContentLocale } from "@/shared";
 import type { Request, Response } from "express";
 
 export class WeakAnswersController {
-  constructor(private readonly weakAnswersService: WeakAnswersService) {}
+  constructor(
+    private readonly weakAnswersService: WeakAnswersService,
+    private readonly weakAnswersLocalizer: WeakAnswersLocalizer,
+  ) {}
 
   list = async (req: Request, res: Response): Promise<void> => {
     const weakAnswers = await this.weakAnswersService.listForUser(
       req.userId!,
     );
-    res.status(200).json({ weakAnswers });
+    res.status(200).json({
+      weakAnswers: await this.weakAnswersLocalizer.localize(
+        weakAnswers,
+        getContentLocale(req),
+      ),
+    });
   };
 
   remove = async (req: Request, res: Response): Promise<void> => {

@@ -52,3 +52,22 @@ export function createReviewModel(): ChatOpenAI {
     ...requestLimits(),
   });
 }
+
+/** Most a single translation call may take; list pages stop waiting sooner. */
+const TRANSLATION_TIMEOUT_MS = 45_000;
+
+/**
+ * Model for translating stored AI content into the UI language: the cheap
+ * review model, with minimal reasoning (translation needs none) and at most
+ * one retry, so a slow call fails fast instead of piling up.
+ */
+export function createTranslationModel(): ChatOpenAI {
+  const model = env.OPENAI_MODEL_REVIEW;
+  return new ChatOpenAI({
+    model,
+    apiKey: env.OPENAI_API_KEY,
+    timeout: Math.min(env.OPENAI_TIMEOUT_MS, TRANSLATION_TIMEOUT_MS),
+    maxRetries: Math.min(env.OPENAI_MAX_RETRIES, 1),
+    ...(isReasoningModel(model) ? { reasoning: { effort: "minimal" } } : {}),
+  });
+}

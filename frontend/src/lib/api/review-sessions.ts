@@ -7,7 +7,7 @@ import type {
   ReviewSession,
 } from "@/types/review-sessions";
 
-import { apiRequest } from "./client";
+import { apiRequest, honeLocaleHeader } from "./client";
 
 export const reviewSessionsApi = {
   create(token: string, body: CreateReviewSessionInput) {
@@ -64,17 +64,16 @@ export const reviewSessionsApi = {
     sessionId: string,
     body: ApplyReviewSessionRequest,
   ): void {
-    void fetch(
-      `${env.NEXT_PUBLIC_SERVER_URL}/api/review-sessions/${sessionId}/apply`,
-      {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(body),
-        keepalive: true,
+    const url = `${env.NEXT_PUBLIC_SERVER_URL}/api/review-sessions/${sessionId}/apply`;
+    void fetch(url, {
+      method: "POST",
+      headers: {
+        ...honeLocaleHeader(url),
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
       },
-    );
+      body: JSON.stringify(body),
+      keepalive: true,
+    });
   },
 };

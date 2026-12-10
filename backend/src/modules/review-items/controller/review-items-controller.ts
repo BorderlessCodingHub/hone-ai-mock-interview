@@ -1,11 +1,16 @@
+import type { ReviewItemsLocalizer } from "@/modules/review-items/service/review-items-localizer";
 import type { ReviewItemsService } from "@/modules/review-items/service/review-items-service";
 import type { PatchReviewItemInput } from "@/modules/review-items/validations/review-items-schemas";
 import { listReviewItemsQuerySchema } from "@/modules/review-items/validations/review-items-schemas";
+import { getContentLocale } from "@/shared";
 import type { Request, Response } from "express";
 import { z } from "zod";
 
 export class ReviewItemsController {
-  constructor(private readonly reviewItemsService: ReviewItemsService) {}
+  constructor(
+    private readonly reviewItemsService: ReviewItemsService,
+    private readonly reviewItemsLocalizer: ReviewItemsLocalizer,
+  ) {}
 
   list = async (req: Request, res: Response): Promise<void> => {
     const queryResult = listReviewItemsQuerySchema.safeParse(req.query);
@@ -22,7 +27,12 @@ export class ReviewItemsController {
       req.userId!,
       queryResult.data.status,
     );
-    res.status(200).json({ reviewItems });
+    res.status(200).json({
+      reviewItems: await this.reviewItemsLocalizer.localize(
+        reviewItems,
+        getContentLocale(req),
+      ),
+    });
   };
 
   updateStatus = async (req: Request, res: Response): Promise<void> => {
@@ -33,7 +43,11 @@ export class ReviewItemsController {
       id,
       status,
     );
-    res.status(200).json(item);
+    res
+      .status(200)
+      .json(
+        await this.reviewItemsLocalizer.localizeOne(item, getContentLocale(req)),
+      );
   };
 
   remove = async (req: Request, res: Response): Promise<void> => {

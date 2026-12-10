@@ -11,7 +11,7 @@ import {
   makeBorderlessSessionController,
   makeCheckAuth,
 } from "@/factories/auth/check-auth-factory";
-import { asyncHandler } from "@/shared";
+import { asyncHandler, CONTENT_LOCALE_HEADER } from "@/shared";
 import { setupRoutes } from "./routes";
 
 const READY_CHECK_TIMEOUT_MS = 2000;
@@ -59,6 +59,7 @@ export async function createApp(): Promise<Express> {
         "Content-Type",
         "Authorization",
         "X-Internal-Auth-Secret",
+        CONTENT_LOCALE_HEADER,
       ],
       credentials: true,
     }),

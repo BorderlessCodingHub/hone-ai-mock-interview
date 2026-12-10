@@ -60,6 +60,7 @@ export const ModelName = {
   WeakAnswer: 'WeakAnswer',
   TopicCoverage: 'TopicCoverage',
   InterviewFeedback: 'InterviewFeedback',
+  ContentTranslation: 'ContentTranslation',
   User: 'User',
   SessionQuotaEvent: 'SessionQuotaEvent',
   UserTokenUsage: 'UserTokenUsage'
@@ -224,6 +225,20 @@ export const InterviewFeedbackScalarFieldEnum = {
 } as const
 
 export type InterviewFeedbackScalarFieldEnum = (typeof InterviewFeedbackScalarFieldEnum)[keyof typeof InterviewFeedbackScalarFieldEnum]
+
+
+export const ContentTranslationScalarFieldEnum = {
+  id: 'id',
+  entityType: 'entityType',
+  entityId: 'entityId',
+  locale: 'locale',
+  sourceHash: 'sourceHash',
+  payload: 'payload',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type ContentTranslationScalarFieldEnum = (typeof ContentTranslationScalarFieldEnum)[keyof typeof ContentTranslationScalarFieldEnum]
 
 
 export const UserScalarFieldEnum = {

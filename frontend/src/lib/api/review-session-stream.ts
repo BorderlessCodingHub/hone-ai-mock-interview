@@ -2,7 +2,7 @@ import { env } from "@/config/env";
 import type { InterviewLocale } from "@/types/interview";
 import type { ReviewSessionStreamMeta } from "@/types/review-sessions";
 
-import { ApiError } from "./client";
+import { ApiError, honeLocaleHeader } from "./client";
 import { readSseStream } from "./sse-stream";
 
 export type StreamReviewSessionCallbacks = {
@@ -18,24 +18,21 @@ export async function streamReviewSessionTurn(
   token: string,
   callbacks: StreamReviewSessionCallbacks,
 ): Promise<void> {
-  const res = await fetch(
-    `${env.NEXT_PUBLIC_SERVER_URL}/api/review-sessions/${sessionId}/stream`,
-    {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${token}`,
-        "Content-Type": "application/json",
-        Accept: "text/event-stream",
-      },
-      body: JSON.stringify(
-        answer !== undefined
-          ? { answer, interviewLocale }
-          : { interviewLocale },
-      ),
-      credentials: "include",
-      signal: callbacks.signal,
+  const url = `${env.NEXT_PUBLIC_SERVER_URL}/api/review-sessions/${sessionId}/stream`;
+  const res = await fetch(url, {
+    method: "POST",
+    headers: {
+      ...honeLocaleHeader(url),
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+      Accept: "text/event-stream",
     },
-  );
+    body: JSON.stringify(
+      answer !== undefined ? { answer, interviewLocale } : { interviewLocale },
+    ),
+    credentials: "include",
+    signal: callbacks.signal,
+  });
 
   if (!res.ok) {
     const data = await res.json().catch(() => null);

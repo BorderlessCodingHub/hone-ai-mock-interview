@@ -93,6 +93,16 @@ For other `Intl` APIs use `intlLocale(locale)` from `./app-locale` ("en" / "pt-B
 - Values sent to the API (enums, ids, query params). Translate only the label
   shown for them.
 
+## AI-generated content follows the UI language
+
+Every request to the Hone API sends `X-Hone-Locale: en|pt` with the current
+UI locale (`honeLocaleHeader` in `lib/api/client.ts`, read from the cookie at
+request time; never sent to other hosts). The API returns AI text (study
+material, weak-answer notes, review recaps) in that language. When the locale
+changes, `useRefreshLocalizedQueries` (mounted by `AppLocaleProvider`)
+refetches the queries listed in `lib/query/localized-queries.ts`; add a new
+query root there if it returns AI-generated text.
+
 ## Notes
 
 - Pure modules that tests import must use relative imports (vitest here has no

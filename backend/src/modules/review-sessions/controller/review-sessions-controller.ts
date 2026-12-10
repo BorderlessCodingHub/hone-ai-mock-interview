@@ -1,4 +1,5 @@
 import type { ReviewSessionStreamService } from "@/modules/review-sessions/service/review-session-stream-service";
+import type { ReviewSessionsLocalizer } from "@/modules/review-sessions/service/review-sessions-localizer";
 import type { ReviewSessionsService } from "@/modules/review-sessions/service/review-sessions-service";
 import type {
   ApplyReviewSessionInput,
@@ -6,6 +7,7 @@ import type {
   ReviewSessionStreamBodyInput,
 } from "@/modules/review-sessions/validations/review-session-schemas";
 import { listReviewSessionsQuerySchema } from "@/modules/review-sessions/validations/review-session-schemas";
+import { getContentLocale } from "@/shared";
 import type { Request, Response } from "express";
 import { z } from "zod";
 
@@ -13,6 +15,7 @@ export class ReviewSessionsController {
   constructor(
     private readonly reviewSessionsService: ReviewSessionsService,
     private readonly reviewSessionStreamService: ReviewSessionStreamService,
+    private readonly reviewSessionsLocalizer: ReviewSessionsLocalizer,
   ) {}
 
   list = async (req: Request, res: Response): Promise<void> => {
@@ -32,13 +35,27 @@ export class ReviewSessionsController {
       page,
       limit,
     });
-    res.status(200).json(result);
+    res
+      .status(200)
+      .json(
+        await this.reviewSessionsLocalizer.localizeList(
+          result,
+          getContentLocale(req),
+        ),
+      );
   };
 
   create = async (req: Request, res: Response): Promise<void> => {
     const body = req.body as CreateReviewSessionInput;
     const result = await this.reviewSessionsService.create(req.userId!, body);
-    res.status(201).json(result);
+    res
+      .status(201)
+      .json(
+        await this.reviewSessionsLocalizer.localizeSummary(
+          result,
+          getContentLocale(req),
+        ),
+      );
   };
 
   stream = async (req: Request, res: Response): Promise<void> => {
@@ -59,7 +76,14 @@ export class ReviewSessionsController {
       req.userId!,
       sessionId,
     );
-    res.status(200).json(result);
+    res
+      .status(200)
+      .json(
+        await this.reviewSessionsLocalizer.localizeReport(
+          result,
+          getContentLocale(req),
+        ),
+      );
   };
 
   apply = async (req: Request, res: Response): Promise<void> => {
@@ -70,7 +94,14 @@ export class ReviewSessionsController {
       sessionId,
       items,
     );
-    res.status(200).json(result);
+    res
+      .status(200)
+      .json(
+        await this.reviewSessionsLocalizer.localizeReport(
+          result,
+          getContentLocale(req),
+        ),
+      );
   };
 
   remove = async (req: Request, res: Response): Promise<void> => {

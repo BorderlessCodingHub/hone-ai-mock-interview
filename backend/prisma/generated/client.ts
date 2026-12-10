@@ -87,6 +87,16 @@ export type TopicCoverage = Prisma.TopicCoverageModel
  */
 export type InterviewFeedback = Prisma.InterviewFeedbackModel
 /**
+ * Model ContentTranslation
+ * Cached translation of AI-generated content (review items, weak answers,
+ * study recaps, closing feedback) into a UI locale other than the one the
+ * content was generated in. `entityType` + `entityId` point at the source
+ * record (polymorphic, so no foreign key); `sourceHash` is a hash of the
+ * source text, so an edited source is translated again instead of serving a
+ * stale copy. `payload` holds the translated fields, same shape as the source.
+ */
+export type ContentTranslation = Prisma.ContentTranslationModel
+/**
  * Model User
  * 
  */
