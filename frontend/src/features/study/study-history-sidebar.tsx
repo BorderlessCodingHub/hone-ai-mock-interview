@@ -3,6 +3,7 @@
 import { Clock, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
+import { useAppLocale } from "@/features/app-locale/app-locale-provider";
 import { AppEmptyState } from "@/components/app/app-empty-state";
 import { MobilePanelToggle } from "@/components/app/mobile-panel-toggle";
 import { cn } from "@/lib/utils";
@@ -41,12 +42,13 @@ export function StudyHistorySidebar({
     isFetchingNextPage,
   } = useReviewSessionsInfinite({ status: "completed", limit: 10 });
   const deleteReviewSession = useDeleteReviewSession();
+  const { t } = useAppLocale();
 
   async function handleLoadMore() {
     const result = await fetchNextPage();
     if (result.isError) {
       toast.error(
-        getErrorMessage(result.error, "Failed to load more sessions"),
+        getErrorMessage(result.error, t.study.history.loadMoreFailed),
       );
     }
   }
@@ -63,13 +65,13 @@ export function StudyHistorySidebar({
       >
         <Clock className="h-3.5 w-3.5 text-text-base" />
         <span className="text-xs font-semibold text-text-base">
-          Previous review sessions
+          {t.study.history.title}
         </span>
         <MobilePanelToggle
           open={mobileOpen}
           onToggle={() => onMobileOpenChange(!mobileOpen)}
           controls="study-history-list"
-          label="previous review sessions"
+          label={t.study.history.toggleLabel}
           // Collapsed, the whole row is the tap target.
           className={cn(!mobileOpen && "after:absolute after:inset-0")}
         />
@@ -86,14 +88,14 @@ export function StudyHistorySidebar({
           {isLoading ? (
             <div className="flex items-center justify-center gap-2 py-8 text-xs text-text-base">
               <Loader2 className="h-4 w-4 animate-spin" />
-              Loading sessions…
+              {t.study.history.loading}
             </div>
           ) : showListError ? (
             <AppErrorState
               variant="inline"
-              title="Sessions didn't load"
+              title={t.study.history.errorTitle}
               error={error}
-              fallbackMessage="Failed to load previous sessions"
+              fallbackMessage={t.study.history.errorFallback}
               onRetry={() => void refetch()}
               isRetrying={isFetching && !isFetchingNextPage}
               className="m-3"
@@ -102,8 +104,8 @@ export function StudyHistorySidebar({
             <AppEmptyState
               compact
               headingLevel={2}
-              title="No previous review sessions"
-              description="Complete a review session to build your history."
+              title={t.study.history.emptyTitle}
+              description={t.study.history.emptyDescription}
             />
           ) : (
             sessions.map((session) => (
@@ -132,10 +134,10 @@ export function StudyHistorySidebar({
               {isFetchingNextPage ? (
                 <>
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  Loading…
+                  {t.common.loading}
                 </>
               ) : (
-                "Load more"
+                t.study.history.loadMore
               )}
             </button>
           </div>

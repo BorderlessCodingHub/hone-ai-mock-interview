@@ -13,6 +13,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { useAppLocale } from "@/features/app-locale/app-locale-provider";
+import { formatDate } from "@/features/app-locale/lib/format";
 import { cn } from "@/lib/utils";
 import type { ReviewSessionSummary } from "@/types/review-sessions";
 
@@ -29,11 +31,13 @@ export function StudyHistoryRow({
   onSelect,
   onDelete,
 }: StudyHistoryRowProps) {
+  const { t, locale } = useAppLocale();
   const [deleteOpen, setDeleteOpen] = useState(false);
   const topicsLabel = summary.topics.join(", ");
-  const dateLabel = new Date(
+  const dateLabel = formatDate(
+    locale,
     summary.completedAt ?? summary.createdAt,
-  ).toLocaleDateString();
+  );
 
   function handleConfirmDelete() {
     onDelete();
@@ -54,10 +58,10 @@ export function StudyHistoryRow({
       >
         <div className="flex min-w-0 items-start justify-between gap-2">
           <span className="line-clamp-2 min-w-0 flex-1 text-xs font-semibold text-ink-black">
-            {topicsLabel || "Untitled session"}
+            {topicsLabel || t.study.history.untitled}
           </span>
           <span className="shrink-0 rounded-full bg-(--status-neutral-surface) px-2 py-0.5 text-[10px] font-semibold text-(--status-neutral-foreground)">
-            Completed
+            {t.study.history.completed}
           </span>
         </div>
 
@@ -67,7 +71,7 @@ export function StudyHistoryRow({
       </button>
       <button
         type="button"
-        aria-label="Delete review session"
+        aria-label={t.study.history.deleteAriaLabel}
         onClick={() => setDeleteOpen(true)}
         className="flex w-11 shrink-0 cursor-pointer items-center justify-center text-text-base transition-colors hover:text-red-700 md:w-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-jade"
       >
@@ -77,19 +81,18 @@ export function StudyHistoryRow({
       <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete this review session?</AlertDialogTitle>
+            <AlertDialogTitle>{t.study.history.deleteTitle}</AlertDialogTitle>
             <AlertDialogDescription>
-              This will permanently delete this review session. This cannot
-              be undone.
+              {t.study.history.deleteDescription}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{t.common.cancel}</AlertDialogCancel>
             <AlertDialogAction
               variant="destructive"
               onClick={handleConfirmDelete}
             >
-              Delete
+              {t.common.delete}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

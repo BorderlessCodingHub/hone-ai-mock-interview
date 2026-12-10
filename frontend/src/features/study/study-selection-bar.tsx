@@ -1,5 +1,9 @@
+"use client";
+
 import type { ReactNode } from "react";
 import { Loader2 } from "lucide-react";
+
+import { useAppLocale } from "@/features/app-locale/app-locale-provider";
 
 type StudySelectionBarProps = {
   selectedCount: number;
@@ -20,6 +24,7 @@ export function StudySelectionBar({
   quotaHint,
   quotaNoticeId,
 }: StudySelectionBarProps) {
+  const { t } = useAppLocale();
   const isDisabled = selectedCount === 0 || isStarting || quotaExhausted;
   // On phones the bar shares the screen with the tab bar; until something is
   // selected it only says "0 selected", so it stays out of the way.
@@ -37,7 +42,7 @@ export function StudySelectionBar({
         <div className="mx-auto mb-2 max-w-xl sm:mr-0">{quotaHint}</div>
       )}
       <div className="flex items-end justify-between gap-4">
-        <p className="text-sm text-text-base">{selectedCount} selected</p>
+        <p className="text-sm text-text-base">{t.study.selection.selected(selectedCount)}</p>
         <div className="flex flex-col items-end gap-1.5">
           {!quotaExhausted && quotaHint}
           <button
@@ -51,10 +56,10 @@ export function StudySelectionBar({
             {isStarting ? (
               <>
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                Starting…
+                {t.study.selection.starting}
               </>
             ) : (
-              "Start review session"
+              t.study.selection.start
             )}
           </button>
         </div>

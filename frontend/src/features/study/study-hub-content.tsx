@@ -7,6 +7,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { AlertTriangle, BookOpen, Loader2 } from "lucide-react";
 
+import { useAppLocale } from "@/features/app-locale/app-locale-provider";
 import { useAuth } from "@/features/auth/session-provider";
 import { InterviewLocaleSelector } from "@/features/interview-locale/interview-locale-selector";
 import { useInterviewLocale } from "@/features/interview-locale/use-interview-locale";
@@ -60,6 +61,7 @@ export function StudyHubContent() {
   const queryClient = useQueryClient();
   const { getAccessToken } = useAuth();
   const { locale } = useInterviewLocale();
+  const { t } = useAppLocale();
   const updateStatus = useUpdateReviewItemStatus();
   const deleteReviewItem = useDeleteReviewItem();
   const deleteWeakAnswer = useDeleteWeakAnswer();
@@ -113,7 +115,7 @@ export function StudyHubContent() {
         return next;
       }
       if (next.size >= MAX_SELECTION) {
-        toast.error("You can select at most 10 topics per session");
+        toast.error(t.study.hub.maxSelection(MAX_SELECTION));
         return prev;
       }
       next.add(itemId);
@@ -146,7 +148,7 @@ export function StudyHubContent() {
 
     const token = await getAccessToken();
     if (!token) {
-      toast.error("Not authenticated");
+      toast.error(t.study.notAuthenticated);
       return;
     }
 
@@ -165,7 +167,7 @@ export function StudyHubContent() {
       router.push(`/review-session/${response.id}`);
     } catch (err) {
       toast.error(
-        getErrorMessage(err, "Failed to start review session"),
+        getErrorMessage(err, t.study.hub.startFailed),
       );
       if (err instanceof ApiError && err.status === 404) {
         setSelectedIds(new Set());
@@ -190,8 +192,8 @@ export function StudyHubContent() {
   return (
     <div className="space-y-6 pb-20">
       <AppPageHeader
-        title="Study"
-        description="Manage your study backlog and start focused review sessions."
+        title={t.study.title}
+        description={t.study.description}
         actions={
           <div className="w-full sm:w-40">
             <InterviewLocaleSelector />
@@ -216,16 +218,16 @@ export function StudyHubContent() {
             role="status"
           >
             <Loader2 className="h-4 w-4 animate-spin" />
-            Loading topics…
+            {t.study.hub.loadingTopics}
           </div>
         )}
 
         {activeTab !== "insufficient" && reviewQuery.error && (
           <AppErrorState
             variant="inline"
-            title="Study topics didn't load"
+            title={t.study.hub.topicsErrorTitle}
             error={reviewQuery.error}
-            fallbackMessage="Failed to load study topics"
+            fallbackMessage={t.study.hub.topicsErrorFallback}
             onRetry={() => void reviewQuery.refetch()}
             isRetrying={reviewQuery.isFetching}
           />
@@ -238,14 +240,14 @@ export function StudyHubContent() {
           activeTab === "active" && (
             <AppEmptyState
               icon={<BookOpen className="h-6 w-6" />}
-              title="No active study topics yet"
-              description="Complete a mock interview to generate topics from your feedback."
+              title={t.study.hub.emptyActiveTitle}
+              description={t.study.hub.emptyActiveDescription}
               action={
                 <Link
                   href="/practice"
                   className="inline-flex min-h-11 cursor-pointer items-center rounded-full bg-jade-deep px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-ink-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jade focus-visible:ring-offset-2"
                 >
-                  Go to Practice
+                  {t.study.hub.goToPractice}
                 </Link>
               }
             />
@@ -256,7 +258,7 @@ export function StudyHubContent() {
           !reviewQuery.error &&
           items.length === 0 &&
           activeTab === "learned" && (
-            <AppEmptyState title="No mastered topics yet" />
+            <AppEmptyState title={t.study.hub.emptyLearnedTitle} />
           )}
 
         {activeTab !== "insufficient" &&
@@ -327,16 +329,16 @@ export function StudyHubContent() {
             role="status"
           >
             <Loader2 className="h-4 w-4 animate-spin" />
-            Loading answers…
+            {t.study.hub.loadingAnswers}
           </div>
         )}
 
         {activeTab === "insufficient" && weakAnswersQuery.error && (
           <AppErrorState
             variant="inline"
-            title="Insufficient answers didn't load"
+            title={t.study.hub.answersErrorTitle}
             error={weakAnswersQuery.error}
-            fallbackMessage="Failed to load insufficient answers"
+            fallbackMessage={t.study.hub.answersErrorFallback}
             onRetry={() => void weakAnswersQuery.refetch()}
             isRetrying={weakAnswersQuery.isFetching}
           />
@@ -348,8 +350,8 @@ export function StudyHubContent() {
           weakAnswers.length === 0 && (
             <AppEmptyState
               icon={<AlertTriangle className="h-6 w-6" />}
-              title="No insufficient answers yet"
-              description="Answers that need more work will show up here after a mock interview."
+              title={t.study.hub.emptyAnswersTitle}
+              description={t.study.hub.emptyAnswersDescription}
             />
           )}
 

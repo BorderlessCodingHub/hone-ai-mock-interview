@@ -14,6 +14,7 @@ import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { AppErrorState, getErrorMessage } from "@/components/app/app-error-state";
+import { useAppLocale } from "@/features/app-locale/app-locale-provider";
 import { useAuth } from "@/features/auth/session-provider";
 import { useInterviewLocale } from "@/features/interview-locale/use-interview-locale";
 import { InterviewChatInput } from "@/features/interview/interview-chat-input";
@@ -151,6 +152,7 @@ function ReviewSessionChatContent({ sessionId }: ReviewSessionChatProps) {
   const queryClient = useQueryClient();
   const { getAccessToken, fetchWithAuth } = useAuth();
   const { locale } = useInterviewLocale();
+  const { t } = useAppLocale();
   const sessionQuery = useReviewSession(sessionId);
   const session = sessionQuery.data;
 
@@ -206,12 +208,12 @@ function ReviewSessionChatContent({ sessionId }: ReviewSessionChatProps) {
         items.find((entry) => entry.id === meta.reviewSessionItemId);
 
       if (!item) {
-        return "Next topic";
+        return t.review.chat.nextTopic;
       }
 
       return formatTopicAngleLabel(item.topic, item.angle);
     },
-    [],
+    [t],
   );
 
   const handleProgressMeta = useCallback(
@@ -290,10 +292,10 @@ function ReviewSessionChatContent({ sessionId }: ReviewSessionChatProps) {
       redirectForSession(nextSession);
     } catch (err) {
       toast.error(
-        getErrorMessage(err, "Failed to load review session"),
+        getErrorMessage(err, t.review.chat.loadFailed),
       );
     }
-  }, [fetchWithAuth, redirectForSession, sessionId]);
+  }, [fetchWithAuth, redirectForSession, sessionId, t]);
 
   useEffect(() => {
     if (!session) {
@@ -315,11 +317,11 @@ function ReviewSessionChatContent({ sessionId }: ReviewSessionChatProps) {
       sessionQuery.error instanceof ApiError &&
       sessionQuery.error.status === 404
     ) {
-      toast.error("Review session not found");
+      toast.error(t.study.sessionNotFound);
       clearLastReviewSessionId();
       router.replace("/study");
     }
-  }, [router, sessionQuery.error]);
+  }, [router, sessionQuery.error, t]);
 
   useEffect(() => {
     return () => abortRef.current?.abort();
@@ -380,7 +382,7 @@ function ReviewSessionChatContent({ sessionId }: ReviewSessionChatProps) {
 
     const token = await getAccessToken();
     if (!token) {
-      toast.error("Not authenticated");
+      toast.error(t.study.notAuthenticated);
       return "rejected";
     }
 
@@ -452,7 +454,7 @@ function ReviewSessionChatContent({ sessionId }: ReviewSessionChatProps) {
 
       if (kind === "turn_in_progress") {
         toast.info(
-          "Your previous answer is still being processed. Please wait a moment.",
+          t.review.chat.turnInProgress,
           { id: `review-turn-in-progress-${sessionId}` },
         );
         void queryClient.invalidateQueries({
@@ -471,7 +473,7 @@ function ReviewSessionChatContent({ sessionId }: ReviewSessionChatProps) {
         return "interrupted";
       }
 
-      toast.error(getErrorMessage(err, "Stream failed"));
+      toast.error(getErrorMessage(err, t.review.chat.streamFailed));
       void queryClient.invalidateQueries({
         queryKey: queryKeys.reviewSession(sessionId),
       });
@@ -587,7 +589,7 @@ function ReviewSessionChatContent({ sessionId }: ReviewSessionChatProps) {
   if (sessionQuery.isLoading) {
     return (
       <p className="text-sm text-text-base" role="status">
-        Loading review session…
+        {t.review.chat.loading}
       </p>
     );
   }
@@ -599,12 +601,12 @@ function ReviewSessionChatContent({ sessionId }: ReviewSessionChatProps) {
   if (!session && sessionQuery.isError && !isNotFound) {
     return (
       <AppErrorState
-        title="We couldn't load this review session"
+        title={t.review.chat.errorTitle}
         error={sessionQuery.error}
         onRetry={() => void sessionQuery.refetch()}
         isRetrying={sessionQuery.isFetching}
         backHref="/study"
-        backLabel="Back to Study"
+        backLabel={t.study.backToStudy}
         headingLevel={1}
       />
     );
@@ -613,7 +615,7 @@ function ReviewSessionChatContent({ sessionId }: ReviewSessionChatProps) {
   if (isRedirecting) {
     return (
       <p className="text-sm text-text-base" role="status">
-        Redirecting…
+        {t.review.chat.redirecting}
       </p>
     );
   }
@@ -621,7 +623,7 @@ function ReviewSessionChatContent({ sessionId }: ReviewSessionChatProps) {
   if (session && session.status !== "in_progress" && !isEvaluating) {
     return (
       <p className="text-sm text-text-base" role="status">
-        Redirecting…
+        {t.review.chat.redirecting}
       </p>
     );
   }
@@ -630,7 +632,7 @@ function ReviewSessionChatContent({ sessionId }: ReviewSessionChatProps) {
     <div className="flex h-full w-full min-h-0 flex-col">
       <div className="mb-2 flex shrink-0 items-center justify-between gap-3 sm:mb-4">
         <h1 className="instrument-serif text-xl leading-tight text-ink-black sm:text-2xl">
-          Review session
+          {t.review.chat.title}
         </h1>
         <ReviewSessionProgress meta={progressMeta} />
       </div>
@@ -671,8 +673,8 @@ function ReviewSessionChatContent({ sessionId }: ReviewSessionChatProps) {
               messages={chatOnlyMessages}
               showWelcome={showWelcome}
               onStart={handleStart}
-              welcomeText="When you're ready, click to begin your review session."
-              startLabel="Start review session"
+              welcomeText={t.review.chat.welcome}
+              startLabel={t.review.chat.start}
             />
           )}
         </div>
@@ -686,7 +688,7 @@ function ReviewSessionChatContent({ sessionId }: ReviewSessionChatProps) {
               className="h-5 w-5 shrink-0 animate-spin text-jade-deep"
               aria-hidden
             />
-            Evaluating your answers…
+            {t.review.chat.evaluating}
           </p>
         ) : null}
 
