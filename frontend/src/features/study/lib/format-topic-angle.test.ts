@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatTopicAngleLabel } from "./format-topic-angle";
+import { formatTopicAngleLabel, toSentenceCase } from "./format-topic-angle";
 
 describe("formatTopicAngleLabel", () => {
   it("joins topic and angle with an em dash", () => {
@@ -14,5 +14,34 @@ describe("formatTopicAngleLabel", () => {
     expect(formatTopicAngleLabel("caching", null)).toBe("caching");
     expect(formatTopicAngleLabel("caching", undefined)).toBe("caching");
     expect(formatTopicAngleLabel("caching", "   ")).toBe("caching");
+  });
+});
+
+describe("toSentenceCase", () => {
+  it("capitalizes only the first letter", () => {
+    expect(toSentenceCase("estratégia de testes")).toBe("Estratégia de testes");
+    expect(toSentenceCase("escolha de protocolo (sse vs WebSocket)")).toBe(
+      "Escolha de protocolo (sse vs WebSocket)",
+    );
+  });
+
+  it("handles accented first letters", () => {
+    expect(toSentenceCase("éticas de IA")).toBe("Éticas de IA");
+  });
+
+  it("keeps text that already starts uppercase or with a non-letter", () => {
+    expect(toSentenceCase("API design")).toBe("API design");
+    expect(toSentenceCase("(sse) streaming")).toBe("(sse) streaming");
+  });
+
+  it("trims and collapses whitespace", () => {
+    expect(toSentenceCase("  feedback   de IA \n")).toBe("Feedback de IA");
+  });
+
+  it("returns an empty string for missing or blank input", () => {
+    expect(toSentenceCase("")).toBe("");
+    expect(toSentenceCase("   ")).toBe("");
+    expect(toSentenceCase(null)).toBe("");
+    expect(toSentenceCase(undefined)).toBe("");
   });
 });
