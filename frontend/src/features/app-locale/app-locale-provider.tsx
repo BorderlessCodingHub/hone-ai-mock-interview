@@ -4,6 +4,7 @@ import { createContext, useContext, useMemo } from "react";
 
 import { useLocaleCookie } from "@/features/site-locale/locale-cookie-store";
 import { SiteLocaleProvider } from "@/features/site-locale/site-locale-provider";
+import { useRefreshLocalizedQueries } from "@/lib/query/hooks/use-refresh-localized-queries";
 
 import { DEFAULT_APP_LOCALE, type AppLocale } from "./app-locale";
 import { APP_MESSAGES, type AppMessages } from "./messages";
@@ -40,6 +41,8 @@ export function AppLocaleProvider({
   children: React.ReactNode;
 }) {
   const [locale, setLocale] = useLocaleCookie(initialLocale);
+  // AI-generated content comes from the API in the UI language: refetch it.
+  useRefreshLocalizedQueries(locale);
 
   const value = useMemo(
     () => ({ locale, setLocale, t: APP_MESSAGES[locale] }),

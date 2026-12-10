@@ -1,5 +1,5 @@
 import { env } from "@/config/env";
-import { ApiError } from "./client";
+import { ApiError, honeLocaleHeader } from "./client";
 
 export type ResumeStatus = "processing" | "ready" | "failed";
 
@@ -48,9 +48,10 @@ export async function uploadResume(
   const form = new FormData();
   form.append("file", file);
 
-  const res = await fetch(`${env.NEXT_PUBLIC_SERVER_URL}/api/resumes/`, {
+  const url = `${env.NEXT_PUBLIC_SERVER_URL}/api/resumes/`;
+  const res = await fetch(url, {
     method: "POST",
-    headers: { Authorization: `Bearer ${token}` },
+    headers: { ...honeLocaleHeader(url), Authorization: `Bearer ${token}` },
     body: form,
     credentials: "include",
   });
@@ -72,8 +73,9 @@ export async function getResume(
   id: string,
   token: string,
 ): Promise<ResumeDetail> {
-  const res = await fetch(`${env.NEXT_PUBLIC_SERVER_URL}/api/resumes/${id}`, {
-    headers: { Authorization: `Bearer ${token}` },
+  const url = `${env.NEXT_PUBLIC_SERVER_URL}/api/resumes/${id}`;
+  const res = await fetch(url, {
+    headers: { ...honeLocaleHeader(url), Authorization: `Bearer ${token}` },
     credentials: "include",
   });
 
@@ -90,17 +92,12 @@ export async function getResume(
   return data as ResumeDetail;
 }
 
-export async function getResumeFile(
-  id: string,
-  token: string,
-): Promise<Blob> {
-  const res = await fetch(
-    `${env.NEXT_PUBLIC_SERVER_URL}/api/resumes/${id}/file`,
-    {
-      headers: { Authorization: `Bearer ${token}` },
-      credentials: "include",
-    },
-  );
+export async function getResumeFile(id: string, token: string): Promise<Blob> {
+  const url = `${env.NEXT_PUBLIC_SERVER_URL}/api/resumes/${id}/file`;
+  const res = await fetch(url, {
+    headers: { ...honeLocaleHeader(url), Authorization: `Bearer ${token}` },
+    credentials: "include",
+  });
 
   if (!res.ok) {
     const data = await res.json().catch(() => null);
@@ -117,8 +114,9 @@ export async function getResumeFile(
 export async function listResumes(
   token: string,
 ): Promise<{ resumes: ResumePreview[] }> {
-  const res = await fetch(`${env.NEXT_PUBLIC_SERVER_URL}/api/resumes/`, {
-    headers: { Authorization: `Bearer ${token}` },
+  const url = `${env.NEXT_PUBLIC_SERVER_URL}/api/resumes/`;
+  const res = await fetch(url, {
+    headers: { ...honeLocaleHeader(url), Authorization: `Bearer ${token}` },
     credentials: "include",
   });
 
@@ -135,13 +133,11 @@ export async function listResumes(
   return data as { resumes: ResumePreview[] };
 }
 
-export async function deleteResume(
-  id: string,
-  token: string,
-): Promise<void> {
-  const res = await fetch(`${env.NEXT_PUBLIC_SERVER_URL}/api/resumes/${id}`, {
+export async function deleteResume(id: string, token: string): Promise<void> {
+  const url = `${env.NEXT_PUBLIC_SERVER_URL}/api/resumes/${id}`;
+  const res = await fetch(url, {
     method: "DELETE",
-    headers: { Authorization: `Bearer ${token}` },
+    headers: { ...honeLocaleHeader(url), Authorization: `Bearer ${token}` },
     credentials: "include",
   });
 

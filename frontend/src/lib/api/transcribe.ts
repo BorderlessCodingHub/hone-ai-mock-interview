@@ -1,5 +1,5 @@
 import { env } from "@/config/env";
-import { ApiError } from "./client";
+import { ApiError, honeLocaleHeader } from "./client";
 
 export type TranscribeResponse = {
   text: string;
@@ -42,9 +42,10 @@ export async function transcribeAudio(
   const request = createRequestSignal(options?.signal);
 
   try {
-    const res = await fetch(`${env.NEXT_PUBLIC_SERVER_URL}/api/transcribe/`, {
+    const url = `${env.NEXT_PUBLIC_SERVER_URL}/api/transcribe/`;
+    const res = await fetch(url, {
       method: "POST",
-      headers: { Authorization: `Bearer ${token}` },
+      headers: { ...honeLocaleHeader(url), Authorization: `Bearer ${token}` },
       body: form,
       credentials: "include",
       signal: request.signal,

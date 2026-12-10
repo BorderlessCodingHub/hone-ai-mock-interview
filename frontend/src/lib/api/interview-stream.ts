@@ -5,7 +5,7 @@ import {
 } from "@/features/interview/lib/interview-actions";
 import type { InterviewLocale, StreamMeta } from "@/types/interview";
 
-import { ApiError } from "./client";
+import { ApiError, honeLocaleHeader } from "./client";
 import { readSseStream } from "./sse-stream";
 
 export type { InterviewTurnInput };
@@ -27,22 +27,21 @@ export async function streamInterviewTurn(
   token: string,
   callbacks: StreamTurnCallbacks,
 ): Promise<void> {
-  const res = await fetch(
-    `${env.NEXT_PUBLIC_SERVER_URL}/api/interview/sessions/${sessionId}/stream`,
-    {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${token}`,
-        "Content-Type": "application/json",
-        Accept: "text/event-stream",
-      },
-      body: JSON.stringify(
-        buildStreamTurnBody(turn, interviewLocale, callbacks.turnId),
-      ),
-      credentials: "include",
-      signal: callbacks.signal,
+  const url = `${env.NEXT_PUBLIC_SERVER_URL}/api/interview/sessions/${sessionId}/stream`;
+  const res = await fetch(url, {
+    method: "POST",
+    headers: {
+      ...honeLocaleHeader(url),
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+      Accept: "text/event-stream",
     },
-  );
+    body: JSON.stringify(
+      buildStreamTurnBody(turn, interviewLocale, callbacks.turnId),
+    ),
+    credentials: "include",
+    signal: callbacks.signal,
+  });
 
   if (!res.ok) {
     const data = await res.json().catch(() => null);

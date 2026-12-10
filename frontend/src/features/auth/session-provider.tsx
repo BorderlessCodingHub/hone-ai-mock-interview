@@ -9,7 +9,7 @@ import {
 } from "react";
 import { useRouter } from "next/navigation";
 
-import { ApiError } from "@/lib/api/client";
+import { ApiError, honeLocaleHeader } from "@/lib/api/client";
 import { authClient } from "@/lib/auth/auth-client";
 import { env } from "@/config/env";
 import {
@@ -190,17 +190,16 @@ export function AuthSessionProvider({
     const token = getSessionSnapshot()?.accessToken;
     if (token) {
       try {
-        await fetch(
-          `${env.NEXT_PUBLIC_SERVER_URL}/internal/borderless-sessions`,
-          {
-            method: "DELETE",
-            headers: {
-              Authorization: `Bearer ${token}`,
-              "Content-Type": "application/json",
-            },
-            credentials: "include",
+        const url = `${env.NEXT_PUBLIC_SERVER_URL}/internal/borderless-sessions`;
+        await fetch(url, {
+          method: "DELETE",
+          headers: {
+            ...honeLocaleHeader(url),
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
           },
-        );
+          credentials: "include",
+        });
       } catch {
         // Best-effort: local logout still proceeds
       }
