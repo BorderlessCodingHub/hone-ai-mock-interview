@@ -42,6 +42,11 @@ export const study = {
     resume: "Resume",
   },
   /** Priority badge on topic cards. */
+  priorityShort: {
+    high: "High",
+    medium: "Medium",
+    low: "Low",
+  },
   priority: {
     high: "High Priority",
     medium: "Medium Priority",
@@ -58,6 +63,16 @@ export const study = {
     select: (topic: string) => `Select ${topic}`,
     learnedOn: (date: string) => `Learned on ${date}`,
     markLearned: "Mark as learned",
+    practice: "Practice this topic",
+    practiceLabel: (topic: string) => `Practice "${topic}"`,
+    practiceQuotaExhausted:
+      "You've used all your study sessions for now. Check the Study page for when more open up.",
+    markLearnedShort: "Mark learned",
+    markLearnedLabel: (topic: string) => `Mark "${topic}" as learned`,
+    deleteLabel: (topic: string) => `Delete "${topic}"`,
+    showMore: "Show more",
+    showLess: "Show less",
+    addedOn: (date: string) => `Added ${date}`,
     reactivate: "Reactivate",
     deleteTitle: "Delete review item?",
     deleteDescription: (topic: string) =>

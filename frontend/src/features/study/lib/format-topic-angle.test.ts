@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { formatTopicAngleLabel, toSentenceCase } from "./format-topic-angle";
+import {
+  formatTopicAngleLabel,
+  getTopicCardLabels,
+  toSentenceCase,
+} from "./format-topic-angle";
 
 describe("formatTopicAngleLabel", () => {
   it("joins topic and angle with an em dash", () => {
@@ -43,5 +47,34 @@ describe("toSentenceCase", () => {
     expect(toSentenceCase("   ")).toBe("");
     expect(toSentenceCase(null)).toBe("");
     expect(toSentenceCase(undefined)).toBe("");
+  });
+});
+
+describe("getTopicCardLabels", () => {
+  it("uses the angle as title and the topic as eyebrow, both sentence case", () => {
+    expect(
+      getTopicCardLabels("streaming", "escolha de protocolo (sse vs websocket)"),
+    ).toEqual({
+      eyebrow: "Streaming",
+      title: "Escolha de protocolo (sse vs websocket)",
+    });
+  });
+
+  it("falls back to the topic as title when the angle is blank", () => {
+    expect(getTopicCardLabels("caching", "  ")).toEqual({
+      eyebrow: null,
+      title: "Caching",
+    });
+    expect(getTopicCardLabels("caching", null)).toEqual({
+      eyebrow: null,
+      title: "Caching",
+    });
+  });
+
+  it("drops a blank topic eyebrow", () => {
+    expect(getTopicCardLabels(" ", "write-path invalidation")).toEqual({
+      eyebrow: null,
+      title: "Write-path invalidation",
+    });
   });
 });

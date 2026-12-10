@@ -45,6 +45,11 @@ export const study: StudyMessages = {
     pendingReview: "Revise as sugestões",
     resume: "Retomar",
   },
+  priorityShort: {
+    high: "Alta",
+    medium: "Média",
+    low: "Baixa",
+  },
   priority: {
     high: "Prioridade alta",
     medium: "Prioridade média",
@@ -60,6 +65,16 @@ export const study: StudyMessages = {
     select: (topic: string) => `Selecionar ${topic}`,
     learnedOn: (date: string) => `Aprendido em ${date}`,
     markLearned: "Marcar como aprendido",
+    practice: "Praticar este tópico",
+    practiceLabel: (topic: string) => `Praticar "${topic}"`,
+    practiceQuotaExhausted:
+      "Você usou todas as suas sessões de estudo por enquanto. Veja na página Estudar quando novas sessões liberam.",
+    markLearnedShort: "Já aprendi",
+    markLearnedLabel: (topic: string) => `Marcar "${topic}" como aprendido`,
+    deleteLabel: (topic: string) => `Excluir "${topic}"`,
+    showMore: "Ver mais",
+    showLess: "Ver menos",
+    addedOn: (date: string) => `Adicionado em ${date}`,
     reactivate: "Reativar",
     deleteTitle: "Excluir tópico de revisão?",
     deleteDescription: (topic: string) =>
