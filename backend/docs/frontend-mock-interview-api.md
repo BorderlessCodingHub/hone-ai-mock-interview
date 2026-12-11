@@ -714,6 +714,7 @@ Exemplos: `GET /api/review-sessions?status=completed`, `GET /api/review-sessions
     {
       "id": "770e8400-e29b-41d4-a716-446655440002",
       "status": "completed",
+      "endedEarly": false,
       "topics": ["system design", "rest apis"],
       "createdAt": "2026-07-28T12:00:00.000Z",
       "completedAt": "2026-07-28T12:30:00.000Z"
@@ -728,6 +729,7 @@ Exemplos: `GET /api/review-sessions?status=completed`, `GET /api/review-sessions
 | Campo | Descrição |
 |-------|-----------|
 | `topics` | Tópicos dos itens na ordem da sessão |
+| `endedEarly` | `true` se o usuário encerrou a sessão antes de terminar todos os itens (ação `end`) |
 | `completedAt` | ISO-8601 quando `status === "completed"`; senão `null` |
 | Ordenação | `completedAt` desc, depois `createdAt` desc (mais recentes primeiro) |
 | `hasMore` | `true` se existir próxima página (`limit + 1` fetch no servidor) |
@@ -805,9 +807,42 @@ Mesmo padrão de consumo da entrevista (`fetch` + `ReadableStream`), mas com bod
 
 ```json
 {
-  "answer": "Texto da resposta do candidato (1–4000 caracteres após trim)"
+  "answer": "Texto da resposta do candidato (1–4000 caracteres após trim)",
+  "turnId": "3f1c2d4e-5a6b-4c7d-8e9f-0a1b2c3d4e5f"
 }
 ```
+
+| Campo | Regra |
+|-------|-------|
+| `interviewLocale` | **Obrigatório.** `"en"` \| `"pt"` |
+| `action` | Opcional: `"answer"` (default) \| `"repeat"` \| `"skip"` \| `"end"`. Mesmo contrato do stream da entrevista |
+| `answer` | Texto da resposta, só para `action: "answer"`. Sem `answer`, a chamada inicia ou retoma a sessão. Ignorado nas outras ações |
+| `turnId` | Opcional. UUID gerado pelo cliente para este turno; reenviar o mesmo `turnId` nunca grava o turno duas vezes (ver abaixo) |
+
+#### Ações: repetir, pular, encerrar
+
+| `action` | Efeito |
+|----------|--------|
+| `repeat` | Reenvia a pergunta pendente (mesmo texto, sem chamada ao modelo) via `token` + `meta`. **Não conta** como pergunta do item. Grava um turno `kind: "repeat"` |
+| `skip` | Marca o item atual como `skipped`: não recebe mais perguntas, **não é avaliado** e não entra no `apply`. Segue para a primeira pergunta do próximo item. No último item, funciona como o fim da sessão (avaliação). Grava um turno `kind: "skip"` |
+| `end` | Encerra a sessão agora (`endedEarly: true`). Grava um turno `kind: "end"` na pergunta pendente, se houver. Só os itens com ao menos uma resposta real são avaliados (os já avaliados em segundo plano são mantidos); itens pulados ou sem resposta ficam sem sugestão e fora do `apply` |
+
+- `repeat` / `skip` sem pergunta pendente: `400` (`"No pending question to repeat"` / `"No pending question to skip"`).
+- **Nada para revisar** (todos os itens pulados, ou `end` antes de qualquer resposta): a sessão vai direto para `completed` (sem `apply`). O `meta` final traz `status: "completed"` e o `report` com todos os itens sem sugestão.
+- Turnos de ação nunca são enviados ao modelo como respostas (nem na próxima pergunta, nem na avaliação).
+
+#### `turnId`: reenvio seguro
+
+Mesmo contrato do stream da entrevista. Gere um UUID por turno e reutilize-o ao reenviar o **mesmo** turno (ex.: "Resume" após queda de conexão).
+
+| Situação no reenvio | Resposta |
+|---------------------|----------|
+| `turnId` ainda não gravado | Turno normal (grava com o `turnId`) |
+| `turnId` é o turno mais recente e a sessão segue `in_progress` | **Não grava de novo**; continua como retomada: reenvia a pergunta pendente, gera a que faltou ou roda a avaliação pendente |
+| `turnId` é o turno mais recente e ele encerrou a sessão | **Não grava de novo**; reenvia só o `meta` final (`status`, `interviewLocale`, `endedEarly`, `report`) |
+| `turnId` de um turno mais antigo | `409` com `code: "turn_superseded"` |
+
+Sem `turnId`, o comportamento é o de antes (clientes antigos continuam funcionando).
 
 **Headers:**
 
@@ -848,7 +883,7 @@ data: [DONE]
 | `reviewSessionItemId` | UUID | Item da sessão em foco |
 | `itemIndex` | number | Índice 0-based na ordem da sessão |
 | `totalItems` | number | Total de itens selecionados |
-| `turnsCompleted` | number | Respostas já dadas **neste** item (antes da pergunta emitida) |
+| `turnsCompleted` | number | Respostas já dadas **neste** item (antes da pergunta emitida); `repeat` / `skip` / `end` não contam |
 | `questionsPerItem` | number | N (padrão 3) |
 | `status` | `"in_progress"` | Status da sessão |
 
@@ -858,7 +893,7 @@ Após o candidato responder a última pergunta do último item, o backend avalia
 
 1. Primeiro evento: `event: meta` com `{ "status": "evaluating" }` (sinal de espera; sem `report` e sem campos de progresso).
 2. Opcional: `event: error` `{ "message": "string", "reviewSessionItemId": "uuid" }` por item cuja avaliação falhou.
-3. Depois: `event: meta` com `status: "pending_review"`, `interviewLocale` e `report[]`.
+3. Depois: `event: meta` com `status: "pending_review"` (ou `"completed"` quando não havia nada para revisar), `interviewLocale`, `endedEarly` e `report[]`.
 4. `[DONE]`.
 
 ```
@@ -869,6 +904,7 @@ event: meta
 data: {
   "status": "pending_review",
   "interviewLocale": "en",
+  "endedEarly": false,
   "report": [
     {
       "reviewSessionItemId": "880e8400-e29b-41d4-a716-446655440003",
@@ -879,7 +915,9 @@ data: {
       "suggestedStatus": "active",
       "suggestedPriority": "medium",
       "wentWell": ["Cited sharding trade-offs"],
-      "workOn": ["Missed replication lag"]
+      "workOn": ["Missed replication lag"],
+      "skipped": false,
+      "answered": true
     },
     {
       "reviewSessionItemId": "990e8400-e29b-41d4-a716-446655440004",
@@ -890,7 +928,9 @@ data: {
       "suggestedStatus": "learned",
       "suggestedPriority": null,
       "wentWell": ["Covered REST caching"],
-      "workOn": ["Skipped idempotency"]
+      "workOn": ["Skipped idempotency"],
+      "skipped": false,
+      "answered": true
     }
   ]
 }
@@ -902,9 +942,10 @@ data: [DONE]
 
 | Campo | Tipo | Descrição |
 |-------|------|-----------|
-| `status` | `"evaluating"` \| `"pending_review"` | Primeiro `meta`: só `evaluating`. Após persistir a avaliação: `pending_review` |
-| `interviewLocale` | `"en"` \| `"pt"` | Só em `pending_review`. Persistido na sessão na avaliação; use para títulos do recap |
-| `report` | array | Só em `pending_review` |
+| `status` | `"evaluating"` \| `"pending_review"` \| `"completed"` | Primeiro `meta`: só `evaluating`. Após persistir a avaliação: `pending_review`, ou `completed` quando nenhum item tinha resposta (todos pulados / encerrada antes de responder) |
+| `interviewLocale` | `"en"` \| `"pt"` | Só no `meta` final. Persistido na sessão na avaliação; use para títulos do recap |
+| `endedEarly` | boolean | Só no `meta` final. `true` quando a sessão foi encerrada com `action: "end"` |
+| `report` | array | Só no `meta` final |
 
 > Discrimine `status` **antes** de ler o restante do `meta`. `evaluating` não inclui `reviewSessionItemId`, `itemIndex`, `report` nem `interviewLocale`. Não é status persistido da sessão.
 
@@ -919,6 +960,8 @@ data: [DONE]
 | `suggestedPriority` | `low` \| `medium` \| `high` \| `null` | Nova prioridade sugerida (só quando `suggestedStatus === "active"`) |
 | `wentWell` | `string[]` | Pontos fortes demonstrados neste item (0–4 bullets) |
 | `workOn` | `string[]` | Lacunas acionáveis neste item (0–4 bullets) |
+| `skipped` | boolean | O usuário pulou o item: sem sugestão, fora do `apply` |
+| `answered` | boolean | O item tem ao menos uma resposta real. `false` (e não pulado) = não alcançado por um `end`; também fica fora do `apply` |
 
 > Itens com avaliação falha entram no `report` com `suggestedStatus` / `suggestedPriority` `null` e `wentWell` / `workOn` `[]`. A UI deve permitir edição livre e enviar o estado editado no bulk `apply`. Recap vazio com sugestão preenchida **não** é falha.
 
@@ -930,6 +973,9 @@ data: [DONE]
 | `status === "pending_review"` ou `"completed"` | `409` — `"Review session is not accepting answers"` |
 | Não é a primeira chamada e `answer` ausente/vazio | `400` — `"Answer is required"` |
 | `answer` enviado sem pergunta pendente | `400` — `"No pending question to answer"` |
+| `repeat` / `skip` sem pergunta pendente | `400` — `"No pending question to repeat"` / `"No pending question to skip"` |
+| `turnId` de um turno mais antigo que o último | `409` — `code: "turn_superseded"` |
+| `turnId` do último turno com a sessão já em `pending_review` / `completed` | `200` — replay do `meta` final (não é `409`) |
 
 #### Comportamento em desconexão
 
@@ -951,6 +997,7 @@ Retorna o estado atual da sessão e de cada item (sugestões, recap, confirmaç�
   "id": "770e8400-e29b-41d4-a716-446655440002",
   "status": "pending_review",
   "interviewLocale": "en",
+  "endedEarly": false,
   "items": [
     {
       "id": "880e8400-e29b-41d4-a716-446655440003",
@@ -961,9 +1008,19 @@ Retorna o estado atual da sessão e de cada item (sugestões, recap, confirmaç�
       "turns": [
         {
           "question": "How would you shard this table?",
-          "answer": "I would shard by tenant id and keep hot keys cached."
+          "answer": "[repeat]",
+          "kind": "repeat",
+          "turnId": "1b2c3d4e-5f60-4a7b-8c9d-0e1f2a3b4c5d"
+        },
+        {
+          "question": "How would you shard this table?",
+          "answer": "I would shard by tenant id and keep hot keys cached.",
+          "kind": "answer",
+          "turnId": "3f1c2d4e-5a6b-4c7d-8e9f-0a1b2c3d4e5f"
         }
       ],
+      "skipped": false,
+      "answered": true,
       "suggestedStatus": "active",
       "suggestedPriority": "medium",
       "confirmedStatus": null,
@@ -980,9 +1037,12 @@ Retorna o estado atual da sessão e de cada item (sugestões, recap, confirmaç�
       "turns": [
         {
           "question": "When would you use PUT vs PATCH?",
-          "answer": "PUT replaces the resource; PATCH applies a partial update."
+          "answer": "PUT replaces the resource; PATCH applies a partial update.",
+          "kind": "answer"
         }
       ],
+      "skipped": false,
+      "answered": true,
       "suggestedStatus": "learned",
       "suggestedPriority": null,
       "confirmedStatus": "learned",
@@ -998,11 +1058,14 @@ Retorna o estado atual da sessão e de cada item (sugestões, recap, confirmaç�
 |-----------------|------|-----------|
 | `status` | `in_progress` \| `pending_review` \| `completed` | Status persistido |
 | `interviewLocale` | `"en"` \| `"pt"` | Locale da avaliação (persistido no último stream); use para títulos do recap. Não usar a preferência atual do usuário. |
+| `endedEarly` | boolean | `true` se o usuário encerrou a sessão antes de terminar todos os itens |
 
 | Campo do item | Tipo | Descrição |
 |---------------|------|-----------|
 | `angle` | string | Snapshot do ângulo |
-| `turns` | `{ question: string, answer: string }[]` | Q&A já persistidos neste item (vazio se ainda não houve respostas) |
+| `turns` | `{ question, answer, kind, turnId? }[]` | Turnos já persistidos neste item (vazio se ainda não houve nenhum). `kind`: `answer` \| `repeat` \| `skip` \| `end`; turnos antigos vêm como `answer`. Em turnos de ação, `answer` é um marcador (`[repeat]`, `[skip]`, `[end]`): renderize pelo `kind`, nunca pelo texto. `turnId` só aparece quando o cliente o enviou |
+| `skipped` | boolean | O usuário pulou o item (sem sugestão, fora do `apply`) |
+| `answered` | boolean | O item tem ao menos uma resposta real |
 | `wentWell` | `string[]` | Pontos fortes persistidos (vazio se avaliação falhou, sessão antiga ou sem evidência) |
 | `workOn` | `string[]` | Lacunas persistidas (mesma regra de vazio) |
 | Demais campos | — | Inalterados (`suggested*` / `confirmed*`) |
@@ -1039,7 +1102,7 @@ Aplica as decisões do usuário sobre **todos** os itens do relatório em uma ú
 
 | Campo | Regra |
 |-------|-------|
-| `items` | Array não vazio; deve incluir **todos** os `ReviewSessionItem` da sessão |
+| `items` | Array não vazio; deve incluir **todos** os `ReviewSessionItem` aplicáveis da sessão: os que **não** estão `skipped` e têm `answered: true`. Itens pulados ou sem resposta não podem ser enviados (`400`) |
 | `reviewSessionItemId` | `ReviewSessionItem.id` (não o `reviewItemId`) |
 | `status` | `active` \| `learned` |
 | `priority` | Obrigatório quando `status === "active"`; omitido/ignorado quando `learned` |
@@ -1056,7 +1119,7 @@ Aplica as decisões do usuário sobre **todos** os itens do relatório em uma ú
 
 | Status | Quando |
 |--------|--------|
-| `400` | Body inválido, sessão não está em `pending_review`, ou nem todos os itens foram enviados |
+| `400` | Body inválido, sessão não está em `pending_review`, nem todos os itens aplicáveis foram enviados, ou foi enviado um item pulado / sem resposta |
 | `404` | Sessão ou item inexistente / outro usuário |
 | `409` | Sessão já `completed`, ou algum item já confirmado |
 | `422` | Validação Zod (ex.: `active` sem `priority`) |
