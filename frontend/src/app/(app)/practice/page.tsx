@@ -43,6 +43,8 @@ import { ApiError } from "@/lib/api/client";
 import { trackEvent } from "@/lib/analytics";
 import { EndedEarlyBadge } from "@/features/interview/ended-early-badge";
 import { InterviewChat } from "@/features/interview/interview-chat";
+import { OpenInterviewDialog } from "@/features/interview/open-interview-dialog";
+import { useConfirmNewInterview } from "@/features/interview/use-confirm-new-interview";
 import { SessionQuotaNotice } from "@/features/session-quota/session-quota-notice";
 import { toDisplayTurns } from "@/features/interview/lib/display-turns";
 import { queryKeys } from "@/lib/query/keys";
@@ -145,6 +147,11 @@ function PracticeContent() {
   const quotaExhausted = isQuotaSuccess && quota?.practice.remaining === 0;
   // Newest interview still in progress: resuming it never uses a slot.
   const unfinishedSession = sessions.find((s) => !s.isFinished);
+  const { confirmNewInterview, dialogProps: openInterviewDialogProps } =
+    useConfirmNewInterview({
+      sessions,
+      onContinue: (id) => handleSelectSession(id),
+    });
 
   const querySessionId = searchParams.get("sessionId");
 
@@ -204,15 +211,9 @@ function PracticeContent() {
     .filter(Boolean)
     .join(" · ");
 
-  async function handleStartNewInterview() {
+  function handleStartNewInterview() {
     if (!resolvedResumeId) {
       toast.error(copy.panel.selectResumeFirst);
-      return;
-    }
-
-    const token = await getAccessToken();
-    if (!token) {
-      toast.error(copy.notAuthenticated);
       return;
     }
 
@@ -222,18 +223,29 @@ function PracticeContent() {
       return;
     }
 
+    const body: CreateSessionInput = {
+      resumeId: resolvedResumeId,
+      level,
+      interviewLocale: locale,
+      turns,
+    };
+    if (trimmedJobDescription) {
+      body.jobDescription = trimmedJobDescription;
+    }
+
+    // With an interview still open, ask first what to do with it.
+    confirmNewInterview(() => createSession(body));
+  }
+
+  async function createSession(body: CreateSessionInput) {
+    const token = await getAccessToken();
+    if (!token) {
+      toast.error(copy.notAuthenticated);
+      return;
+    }
+
     setIsCreatingSession(true);
     try {
-      const body: CreateSessionInput = {
-        resumeId: resolvedResumeId,
-        level,
-        interviewLocale: locale,
-        turns,
-      };
-      if (trimmedJobDescription) {
-        body.jobDescription = trimmedJobDescription;
-      }
-
       const { id } = await interviewApi.createSession(body, token);
 
       trackEvent({
@@ -711,6 +723,8 @@ function PracticeContent() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <OpenInterviewDialog {...openInterviewDialogProps} />
 
       {/* Expanded Chat Pane */}
       <section

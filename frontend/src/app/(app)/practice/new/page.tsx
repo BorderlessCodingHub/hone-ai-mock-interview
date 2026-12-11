@@ -16,6 +16,8 @@ import {
   setStoredInterviewLevel,
   setStoredInterviewTurns,
 } from "@/features/interview/lib/interview-setup-storage";
+import { OpenInterviewDialog } from "@/features/interview/open-interview-dialog";
+import { useConfirmNewInterview } from "@/features/interview/use-confirm-new-interview";
 import { SessionQuotaNotice } from "@/features/session-quota/session-quota-notice";
 import { interviewApi } from "@/lib/api/interview";
 import { useResume } from "@/lib/query/hooks/use-resume";
@@ -79,6 +81,11 @@ function NewSessionContent() {
   // Same list as /practice (shared cache): resuming never uses a slot.
   const { sessions } = useSessionsInfinite();
   const unfinishedSession = sessions.find((s) => !s.isFinished);
+  const { confirmNewInterview, dialogProps: openInterviewDialogProps } =
+    useConfirmNewInterview({
+      sessions,
+      onContinue: (id) => router.push(`/practice?sessionId=${id}`),
+    });
 
   function handleLevelChange(nextLevel: InterviewLevel) {
     setLevel(nextLevel);
@@ -90,7 +97,7 @@ function NewSessionContent() {
     setStoredInterviewTurns(nextTurns);
   }
 
-  async function handleStart() {
+  function handleStart() {
     if (!resumeId) {
       toast.error(copy.newSession.missingResume);
       router.push("/practice");
@@ -107,18 +114,23 @@ function NewSessionContent() {
       return;
     }
 
+    const body: CreateSessionInput = {
+      resumeId,
+      level,
+      interviewLocale: locale,
+      turns,
+    };
+    if (trimmedJobDescription) {
+      body.jobDescription = trimmedJobDescription;
+    }
+
+    // With an interview still open, ask first what to do with it.
+    confirmNewInterview(() => createSession(body));
+  }
+
+  async function createSession(body: CreateSessionInput) {
     setIsSubmitting(true);
     try {
-      const body: CreateSessionInput = {
-        resumeId,
-        level,
-        interviewLocale: locale,
-        turns,
-      };
-      if (trimmedJobDescription) {
-        body.jobDescription = trimmedJobDescription;
-      }
-
       const { id } = await fetchWithAuth((token) =>
         interviewApi.createSession(body, token),
       );
@@ -281,6 +293,7 @@ function NewSessionContent() {
       >
         {isSubmitting ? copy.newSession.starting : copy.newSession.start}
       </button>
+      <OpenInterviewDialog {...openInterviewDialogProps} />
     </div>
   );
 }
