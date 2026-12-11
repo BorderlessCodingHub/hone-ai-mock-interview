@@ -95,6 +95,24 @@ export const practice = {
     starting: "Starting…",
     start: "Start interview",
   },
+  /** Asked before starting an interview while another is unfinished. */
+  openInterview: {
+    title: "You have an interview in progress",
+    /** "It started 2 days ago." (`when` is a relative time) */
+    startedAt: (when: string) => `It started ${when}.`,
+    /** Other unfinished interviews besides the one shown. */
+    moreOpen: (n: number) =>
+      n === 1
+        ? "You also have 1 other interview open."
+        : `You also have ${n} other interviews open.`,
+    finishNote:
+      "Finishing it ends it now and gives you feedback on what you answered so far.",
+    continue: "Continue that interview",
+    finishAndStart: "Finish it and start a new one",
+    finishing: "Finishing…",
+    startAnyway: "Start a new one anyway",
+    finishFailed: "We couldn't finish that interview. Please try again.",
+  },
 };
 
 export type PracticeMessages = typeof practice;
