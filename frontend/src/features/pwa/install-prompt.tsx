@@ -29,9 +29,10 @@ const DISMISSED_KEY = "hone-pwa-install-dismissed-at";
 // and then, but never on every visit.
 const DISMISS_FOR_MS = 7 * 24 * 60 * 60 * 1000;
 const SHOW_DELAY_MS = 3000;
-// Only on "home" screens: never over an interview/study session, and not on
-// /download, which renders its own install UI.
-const ALLOWED_PATHS = new Set(["/", "/dashboard"]);
+// Only on the logged-in home: never over an interview/study session, nor on
+// the public landing or /login, and not on /download, which renders its own
+// install UI.
+const ALLOWED_PATHS = new Set(["/dashboard"]);
 
 function wasDismissedRecently() {
   try {
@@ -81,7 +82,7 @@ export function InstallPrompt() {
 
   // Rendered by the root layout, outside the app/site locale providers. The
   // banner mounts after hydration, so this provider reads the shared locale
-  // cookie directly: the landing and the logged-in app (/dashboard) both get
+  // cookie directly: the logged-in app (/dashboard) gets
   // the language the user picked (`initialLocale` is never rendered).
   return <SiteLocaleProvider initialLocale="en">{banner}</SiteLocaleProvider>;
 }
