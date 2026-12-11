@@ -18,6 +18,7 @@ import { useAppLocale } from "@/features/app-locale/app-locale-provider";
 import { useAuth } from "@/features/auth/session-provider";
 import { useInterviewLocale } from "@/features/interview-locale/use-interview-locale";
 import { InterviewChatInput } from "@/features/interview/interview-chat-input";
+import { InterviewCurrentQuestion } from "@/features/interview/interview-current-question";
 import { formatTopicAngleLabel } from "@/features/study/lib/format-topic-angle";
 import {
   InterviewMessageList,
@@ -45,6 +46,7 @@ import { useOnlineStatus } from "@/lib/use-online-status";
 import { usePersistedDraft } from "@/features/interview/use-persisted-draft";
 
 import { isLastReviewAnswer } from "./lib/is-last-review-answer";
+import { getReviewCurrentQuestion } from "./lib/review-current-question";
 import {
   appendAiMessage,
   appendHumanMessage,
@@ -606,6 +608,20 @@ function ReviewSessionChatContent({ sessionId }: ReviewSessionChatProps) {
     [messages],
   );
 
+  const currentQuestion = getReviewCurrentQuestion({
+    messages,
+    isStreaming,
+    isEvaluating,
+  });
+  const currentItem = progressMeta
+    ? session?.items.find(
+        (item) => item.id === progressMeta.reviewSessionItemId,
+      )
+    : undefined;
+  const currentTopic = currentItem
+    ? formatTopicAngleLabel(currentItem.topic, currentItem.angle)
+    : undefined;
+
   const chatOnlyMessages = useMemo(
     () =>
       displayItems
@@ -669,6 +685,18 @@ function ReviewSessionChatContent({ sessionId }: ReviewSessionChatProps) {
       </div>
 
       <div className="flex min-h-0 flex-1 flex-col">
+        {currentQuestion && (
+          // As in the interview: on phones in a browser tab the question
+          // sticks under the top bar on a white band across the gutters.
+          <div className="contents doc-scroll:sticky doc-scroll:top-(--app-sticky-top) doc-scroll:z-10 doc-scroll:-mx-3 doc-scroll:block doc-scroll:bg-paper-white doc-scroll:px-3 doc-scroll:pt-2 doc-scroll:pb-2 doc-scroll:sm:-mx-4 doc-scroll:sm:px-4">
+            <InterviewCurrentQuestion
+              key={currentQuestion.id}
+              content={currentQuestion.content}
+              label={currentTopic}
+            />
+          </div>
+        )}
+
         {/* The expanded editor takes the pane; the list keeps its scroll. */}
         <div
           className={cn(
