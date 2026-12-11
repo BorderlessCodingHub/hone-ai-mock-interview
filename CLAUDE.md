@@ -42,7 +42,7 @@ frontend/src/
 | backend | `bun run test:integration` / `test:e2e` | Needs Docker (Testcontainers) |
 | backend | `bunx prisma migrate dev` | Schema change |
 | frontend | `bun run dev` | Web :3001 (no basePath) |
-| frontend | `bun run lint && bun run check-types` | Before every PR |
+| frontend | `bun run lint && bun run check-types && bun run test` | Before every PR (same as frontend CI) |
 | frontend | `bun run build:cloudflare` / `bun run preview` | Verify Workers build with basePath |
 
 Local infra: Postgres + Redis via `bun run db:start` (Docker) or Homebrew services; R2 via MinIO (`R2_ENDPOINT=http://127.0.0.1:9000`).
