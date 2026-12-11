@@ -8,6 +8,7 @@ import type {
   ReviewSessionItemRecord,
   ReviewSessionRecord,
 } from "@/modules/review-sessions/types/review-session-record";
+import type { ReviewSessionEvaluationOutput } from "@/modules/review-sessions/validations/review-session-schemas";
 import type { TokenUsageService } from "@/modules/token-usage/service/token-usage-service";
 import {
   BadRequestError,
@@ -863,6 +864,375 @@ describe("ReviewSessionStreamService", () => {
       "en",
     );
     expect(res.chunks.join("")).not.toContain('"status":"pending_review"');
+  });
+
+  describe("evaluating each item as soon as it ends", () => {
+    const itemOneDone = createCompletedTurns(QUESTION_COUNT, "session-item-1");
+    const itemTwoAlmostDone = createCompletedTurns(
+      QUESTION_COUNT - 1,
+      "session-item-2",
+    );
+    const itemTwoDone = [
+      ...itemTwoAlmostDone,
+      { question: "Last question for item 2", answer: "final answer" },
+    ];
+    const activeEvaluation: ReviewSessionEvaluationOutput = {
+      status: "active",
+      priority: "medium",
+      wentWell: ["Cited sharding trade-offs"],
+      workOn: ["Missed replication lag"],
+    };
+    const learnedEvaluation: ReviewSessionEvaluationOutput = {
+      status: "learned",
+      priority: null,
+      wentWell: ["Covered REST caching"],
+      workOn: [],
+    };
+
+    // Item 1 waits for its last answer; item 2 has not started.
+    function sessionBeforeItemOneEnds() {
+      return createSession({
+        items: [
+          createSessionItem({
+            id: "session-item-1",
+            order: 0,
+            turns: createCompletedTurns(QUESTION_COUNT - 1, "session-item-1"),
+            pendingQuestion: "Last question for item 1",
+          }),
+          createSessionItem({
+            id: "session-item-2",
+            order: 1,
+            topic: "rest apis",
+          }),
+        ],
+      });
+    }
+
+    // Item 1 is done; item 2 waits for its last answer.
+    function sessionBeforeLastAnswer(
+      itemOne: Partial<ReviewSessionItemRecord> = {},
+    ) {
+      return createSession({
+        items: [
+          createSessionItem({
+            id: "session-item-1",
+            order: 0,
+            turns: itemOneDone,
+            ...itemOne,
+          }),
+          createSessionItem({
+            id: "session-item-2",
+            order: 1,
+            topic: "rest apis",
+            turns: itemTwoAlmostDone,
+            pendingQuestion: "Last question for item 2",
+          }),
+        ],
+      });
+    }
+
+    function storedAfterLastAnswer(
+      itemOne: Partial<ReviewSessionItemRecord> = {},
+    ) {
+      return createSession({
+        items: [
+          createSessionItem({
+            id: "session-item-1",
+            order: 0,
+            turns: itemOneDone,
+            ...itemOne,
+          }),
+          createSessionItem({
+            id: "session-item-2",
+            order: 1,
+            topic: "rest apis",
+            turns: itemTwoDone,
+          }),
+        ],
+      });
+    }
+
+    const itemOneEvaluated: Partial<ReviewSessionItemRecord> = {
+      suggestedStatus: "active",
+      suggestedPriority: "medium",
+      wentWell: ["Cited sharding trade-offs"],
+      workOn: ["Missed replication lag"],
+    };
+
+    it("evaluates an item in the background after its last answer, without delaying the next question", async () => {
+      vi.mocked(reviewSessionRepository.findByIdAndUserId).mockResolvedValue(
+        sessionBeforeItemOneEnds(),
+      );
+      vi.mocked(questionGenerator.streamQuestion).mockReturnValue(
+        createQuestionStream(["First question for item 2"])(),
+      );
+      let finishEvaluation: () => void = () => undefined;
+      vi.mocked(evaluator.evaluate).mockImplementation(
+        () =>
+          new Promise((resolve) => {
+            finishEvaluation = () => resolve(activeEvaluation);
+          }),
+      );
+
+      const res = createMockResponse();
+      await service.streamTurn(
+        1,
+        "review-session-id",
+        { answer: "item 1 final answer", interviewLocale: "pt" },
+        res,
+      );
+
+      // The turn ended with the next question while the evaluation runs.
+      const output = res.chunks.join("");
+      expect(output).toContain('"reviewSessionItemId":"session-item-2"');
+      expect(output).toContain("data: [DONE]");
+      expect(output).not.toContain('"status":"evaluating"');
+      expect(evaluator.evaluate).toHaveBeenCalledTimes(1);
+      expect(evaluator.evaluate).toHaveBeenCalledWith(
+        {
+          topic: "system design",
+          angle: "sharding strategies",
+          description: "Need to study sharding",
+          currentPriority: "high",
+          turns: [
+            ...createCompletedTurns(QUESTION_COUNT - 1, "session-item-1"),
+            {
+              question: "Last question for item 1",
+              answer: "item 1 final answer",
+            },
+          ],
+          interviewLocale: "pt",
+        },
+        expect.objectContaining({ callbacks: expect.any(Array) }),
+      );
+      expect(
+        reviewSessionRepository.saveSuggestionsIfMissing,
+      ).not.toHaveBeenCalled();
+
+      finishEvaluation();
+
+      await vi.waitFor(() => {
+        expect(
+          reviewSessionRepository.saveSuggestionsIfMissing,
+        ).toHaveBeenCalledWith("session-item-1", {
+          status: "active",
+          priority: "medium",
+          wentWell: ["Cited sharding trade-offs"],
+          workOn: ["Missed replication lag"],
+        });
+      });
+      expect(reviewSessionRepository.saveSuggestions).not.toHaveBeenCalled();
+      expect(reviewSessionRepository.markPendingReview).not.toHaveBeenCalled();
+    });
+
+    it("does not evaluate an item before its last answer", async () => {
+      vi.mocked(reviewSessionRepository.findByIdAndUserId).mockResolvedValue(
+        createSession({
+          items: [
+            createSessionItem({
+              id: "session-item-1",
+              pendingQuestion: "First question",
+            }),
+          ],
+        }),
+      );
+      vi.mocked(questionGenerator.streamQuestion).mockReturnValue(
+        createQuestionStream(["Follow-up"])(),
+      );
+
+      await service.streamTurn(
+        1,
+        "review-session-id",
+        { answer: "first answer", interviewLocale: "en" },
+        createMockResponse(),
+      );
+
+      expect(evaluator.evaluate).not.toHaveBeenCalled();
+    });
+
+    it("at the end evaluates only the items without a stored result", async () => {
+      vi.mocked(reviewSessionRepository.findByIdAndUserId)
+        .mockResolvedValueOnce(sessionBeforeLastAnswer(itemOneEvaluated))
+        .mockResolvedValueOnce(storedAfterLastAnswer(itemOneEvaluated))
+        .mockResolvedValueOnce({
+          ...storedAfterLastAnswer(itemOneEvaluated),
+          status: "pending_review",
+        });
+      vi.mocked(evaluator.evaluate).mockResolvedValue(learnedEvaluation);
+
+      const res = createMockResponse();
+      await service.streamTurn(
+        1,
+        "review-session-id",
+        { answer: "final answer", interviewLocale: "en" },
+        res,
+      );
+
+      expect(evaluator.evaluate).toHaveBeenCalledTimes(1);
+      expect(evaluator.evaluate).toHaveBeenCalledWith(
+        expect.objectContaining({ topic: "rest apis", turns: itemTwoDone }),
+        expect.any(Object),
+      );
+      expect(reviewSessionRepository.saveSuggestions).toHaveBeenCalledTimes(1);
+      expect(reviewSessionRepository.saveSuggestions).toHaveBeenCalledWith(
+        "session-item-2",
+        {
+          status: "learned",
+          priority: null,
+          wentWell: ["Covered REST caching"],
+          workOn: [],
+        },
+      );
+      expect(reviewSessionRepository.markPendingReview).toHaveBeenCalledWith(
+        "review-session-id",
+        "en",
+      );
+
+      const output = res.chunks.join("");
+      expect(output.indexOf('"status":"evaluating"')).toBeGreaterThanOrEqual(0);
+      expect(output.indexOf('"status":"evaluating"')).toBeLessThan(
+        output.indexOf('"status":"pending_review"'),
+      );
+      expect(output).toContain('"suggestedStatus":"active"');
+      expect(output).toContain("data: [DONE]");
+    });
+
+    it("waits for a background evaluation still running instead of starting another one", async () => {
+      let finishItemOne: () => void = () => undefined;
+      vi.mocked(evaluator.evaluate).mockImplementation((input) =>
+        input.topic === "system design"
+          ? new Promise((resolve) => {
+              finishItemOne = () => resolve(activeEvaluation);
+            })
+          : Promise.resolve(learnedEvaluation),
+      );
+      vi.mocked(questionGenerator.streamQuestion).mockReturnValue(
+        createQuestionStream(["First question for item 2"])(),
+      );
+
+      // Turn 1: the last answer for item 1 starts its evaluation.
+      vi.mocked(
+        reviewSessionRepository.findByIdAndUserId,
+      ).mockResolvedValueOnce(sessionBeforeItemOneEnds());
+      await service.streamTurn(
+        1,
+        "review-session-id",
+        { answer: "item 1 final answer", interviewLocale: "en" },
+        createMockResponse(),
+      );
+      expect(evaluator.evaluate).toHaveBeenCalledTimes(1);
+
+      // Turn 2: the last answer of the session, while item 1 is still running.
+      vi.mocked(reviewSessionRepository.findByIdAndUserId)
+        .mockResolvedValueOnce(sessionBeforeLastAnswer())
+        .mockResolvedValueOnce(storedAfterLastAnswer(itemOneEvaluated))
+        .mockResolvedValueOnce({
+          ...storedAfterLastAnswer(itemOneEvaluated),
+          status: "pending_review",
+        });
+      const res = createMockResponse();
+      const lastTurn = service.streamTurn(
+        1,
+        "review-session-id",
+        { answer: "final answer", interviewLocale: "en" },
+        res,
+      );
+
+      await vi.waitFor(() => {
+        expect(res.chunks.join("")).toContain('"status":"evaluating"');
+      });
+      expect(reviewSessionRepository.markPendingReview).not.toHaveBeenCalled();
+
+      finishItemOne();
+      await lastTurn;
+
+      // Item 1 once in the background, item 2 once at the end.
+      expect(evaluator.evaluate).toHaveBeenCalledTimes(2);
+      expect(
+        reviewSessionRepository.saveSuggestionsIfMissing,
+      ).toHaveBeenCalledTimes(1);
+      expect(
+        reviewSessionRepository.saveSuggestionsIfMissing,
+      ).toHaveBeenCalledWith("session-item-1", expect.any(Object));
+      expect(reviewSessionRepository.saveSuggestions).toHaveBeenCalledTimes(1);
+      expect(reviewSessionRepository.saveSuggestions).toHaveBeenCalledWith(
+        "session-item-2",
+        expect.any(Object),
+      );
+      expect(
+        vi.mocked(reviewSessionRepository.saveSuggestionsIfMissing).mock
+          .invocationCallOrder[0],
+      ).toBeLessThan(
+        vi.mocked(reviewSessionRepository.markPendingReview).mock
+          .invocationCallOrder[0]!,
+      );
+      expect(res.chunks.join("")).toContain('"status":"pending_review"');
+    });
+
+    it("evaluates again at the end an item whose background evaluation failed", async () => {
+      vi.mocked(evaluator.evaluate).mockRejectedValueOnce(
+        new Error("OpenAI rate limit"),
+      );
+      vi.mocked(questionGenerator.streamQuestion).mockReturnValue(
+        createQuestionStream(["First question for item 2"])(),
+      );
+      vi.mocked(
+        reviewSessionRepository.findByIdAndUserId,
+      ).mockResolvedValueOnce(sessionBeforeItemOneEnds());
+
+      const firstRes = createMockResponse();
+      await service.streamTurn(
+        1,
+        "review-session-id",
+        { answer: "item 1 final answer", interviewLocale: "en" },
+        firstRes,
+      );
+
+      // The failure stays out of the stream and nothing is stored.
+      await vi.waitFor(() => {
+        expect(evaluator.evaluate).toHaveBeenCalledTimes(1);
+      });
+      expect(firstRes.chunks.join("")).not.toContain("event: error");
+      expect(
+        reviewSessionRepository.saveSuggestionsIfMissing,
+      ).not.toHaveBeenCalled();
+
+      vi.mocked(evaluator.evaluate)
+        .mockResolvedValueOnce(activeEvaluation)
+        .mockResolvedValueOnce(learnedEvaluation);
+      vi.mocked(reviewSessionRepository.findByIdAndUserId)
+        .mockResolvedValueOnce(sessionBeforeLastAnswer())
+        .mockResolvedValueOnce(storedAfterLastAnswer())
+        .mockResolvedValueOnce({
+          ...storedAfterLastAnswer(itemOneEvaluated),
+          status: "pending_review",
+        });
+
+      const res = createMockResponse();
+      await service.streamTurn(
+        1,
+        "review-session-id",
+        { answer: "final answer", interviewLocale: "en" },
+        res,
+      );
+
+      expect(evaluator.evaluate).toHaveBeenCalledTimes(3);
+      expect(reviewSessionRepository.saveSuggestions).toHaveBeenCalledWith(
+        "session-item-1",
+        {
+          status: "active",
+          priority: "medium",
+          wentWell: ["Cited sharding trade-offs"],
+          workOn: ["Missed replication lag"],
+        },
+      );
+      expect(reviewSessionRepository.saveSuggestions).toHaveBeenCalledWith(
+        "session-item-2",
+        expect.objectContaining({ status: "learned" }),
+      );
+      expect(res.chunks.join("")).toContain('"status":"pending_review"');
+      expect(res.chunks.join("")).not.toContain("event: error");
+    });
   });
 
   describe("per-session turn lock", () => {
