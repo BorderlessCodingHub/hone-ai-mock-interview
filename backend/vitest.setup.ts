@@ -17,7 +17,6 @@ const testEnvDefaults: Record<string, string> = {
   REDIS_URL: "redis://localhost:6379",
   RESUME_MAX_BYTES: "5242880",
   INTERNAL_AUTH_SYNC_SECRET: "test-internal-auth-sync-secret-min-32-chars",
-  HONE_JWT_SECRET: "test-hone-jwt-secret-min-32-characters-long",
 };
 
 // Bun auto-loads backend/.env, which holds real credentials and a production
@@ -32,7 +31,6 @@ const FORCED_TEST_SECRETS = [
   "R2_SECRET_ACCESS_KEY",
   "R2_BUCKET_NAME",
   "INTERNAL_AUTH_SYNC_SECRET",
-  "HONE_JWT_SECRET",
 ] as const;
 
 for (const key of FORCED_TEST_SECRETS) {

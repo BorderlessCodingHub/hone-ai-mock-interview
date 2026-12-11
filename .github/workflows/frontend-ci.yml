@@ -27,7 +27,7 @@ jobs:
     env:
       NEXT_TELEMETRY_DISABLED: 1
       # Dummy, non-secret values so the env schema validates during next build
-      HONE_JWT_SECRET: local-dummy-hone-jwt-secret-local-dummy-0000
+      INTERNAL_AUTH_SYNC_SECRET: local-dummy-secret-local-dummy-secret
       NEXT_PUBLIC_SERVER_URL: https://hone-ai-mock-interview-borderless-production.up.railway.app
       BETTER_AUTH_URL: http://localhost:3070
       BETTER_AUTH_SECRET: local-dev-secret-local-dev-secret-0000
