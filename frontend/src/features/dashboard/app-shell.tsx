@@ -1,6 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
+
+import { useAppLocale } from "@/features/app-locale/app-locale-provider";
+import { isSessionPath } from "@/features/pwa/update-prompt";
+import { useOnlineStatus } from "@/lib/use-online-status";
 
 import { AppSidebar } from "./app-sidebar";
 import { AppTabBar } from "./app-tab-bar";
@@ -20,6 +25,12 @@ export function AppShell({
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const wasSidebarOpen = useRef(false);
   const closeSidebar = useCallback(() => setSidebarOpen(false), []);
+
+  const pathname = usePathname();
+  const { t } = useAppLocale();
+  const online = useOnlineStatus();
+  // Interview and study sessions show their own offline notice in the composer.
+  const showOfflineBanner = !online && !isSessionPath(pathname);
 
   useVisualViewportHeight();
 
@@ -76,6 +87,15 @@ export function AppShell({
             Hone
           </p>
         </div>
+
+        {showOfflineBanner && (
+          <div
+            role="status"
+            className="shrink-0 bg-ink-black px-4 py-1.5 text-center text-xs font-medium text-paper-white sm:px-6"
+          >
+            {t.common.offlineBanner}
+          </div>
+        )}
 
         {header}
         {/* `relative` makes main the containing block for absolutely
