@@ -22,3 +22,8 @@ export function useOnlineStatus(): boolean {
     () => true,
   );
 }
+
+/** Non-hook read of the same signal, for code outside React (query cache). */
+export function isOffline(): boolean {
+  return typeof navigator !== "undefined" && !navigator.onLine;
+}
