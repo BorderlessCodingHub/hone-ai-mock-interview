@@ -91,4 +91,20 @@ export const practice: PracticeMessages = {
     starting: "Iniciando…",
     start: "Começar entrevista",
   },
+  openInterview: {
+    title: "Você tem uma entrevista em andamento",
+    startedAt: (when: string) => `Ela começou ${when}.`,
+    moreOpen: (n: number) =>
+      n === 1
+        ? "Você também tem mais 1 entrevista aberta."
+        : `Você também tem mais ${n} entrevistas abertas.`,
+    finishNote:
+      "Ao encerrar, ela termina agora e você recebe feedback sobre o que respondeu até aqui.",
+    continue: "Continuar essa entrevista",
+    finishAndStart: "Encerrar e começar uma nova",
+    finishing: "Encerrando…",
+    startAnyway: "Começar uma nova mesmo assim",
+    finishFailed:
+      "Não foi possível encerrar essa entrevista. Tente de novo.",
+  },
 };
