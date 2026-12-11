@@ -18,6 +18,11 @@ export const CANDIDATE_RESUME_SECTION_HEADER = "## Candidate résumé";
 export const INSTRUCTIONS_SECTION_HEADER = "## Instructions";
 export const LEVEL_SECTION_HEADER = "## Interview level";
 
+// Long histories are trimmed to the items most related to the interview, so
+// the model must not read the list as the candidate's complete history.
+export const EXISTING_ITEMS_SCOPE_NOTE =
+  "The candidate's existing items most related to this interview (long histories are trimmed, so this may not be every item):";
+
 // Priority is relative to the bar of the level the candidate chose, so the
 // same gap can be high for a senior and only a stretch goal for an entry-level.
 export const REVIEW_LEVEL_BAR: Record<InterviewLevel, string> = {
@@ -58,6 +63,7 @@ function buildExistingItemsBlock(
   }
 
   return `${EXISTING_ITEMS_SECTION_HEADER}
+${EXISTING_ITEMS_SCOPE_NOTE}
 ${JSON.stringify(existingItems, null, 2)}`;
 }
 

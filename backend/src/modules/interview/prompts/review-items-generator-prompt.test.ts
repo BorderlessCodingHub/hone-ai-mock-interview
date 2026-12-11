@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import {
   buildReviewItemsGeneratorPrompt,
+  EXISTING_ITEMS_SCOPE_NOTE,
+  EXISTING_ITEMS_SECTION_HEADER,
   INSTRUCTIONS_SECTION_HEADER,
   LEVEL_SECTION_HEADER,
   REVIEW_LEVEL_BAR,
@@ -74,4 +76,41 @@ describe("buildReviewItemsGeneratorPrompt level calibration", () => {
       );
     },
   );
+});
+
+describe("buildReviewItemsGeneratorPrompt existing items", () => {
+  const params = {
+    transcript: "Human: Hi\nAI: Hello",
+    structuredSummary: sampleResumeSummary,
+    level: "mid" as const,
+  };
+
+  it("says the existing items are the most related ones, before the list", () => {
+    const prompt = buildReviewItemsGeneratorPrompt({
+      ...params,
+      existingItems: [
+        {
+          topic: "caching",
+          angle: "write-path invalidation",
+          description: "Practice invalidation",
+          priority: "high",
+        },
+      ],
+    });
+
+    expect(prompt).toContain(
+      `${EXISTING_ITEMS_SECTION_HEADER}\n${EXISTING_ITEMS_SCOPE_NOTE}\n[`,
+    );
+    expect(prompt).toContain('"angle": "write-path invalidation"');
+  });
+
+  it("keeps (none) without the note when there are no existing items", () => {
+    const prompt = buildReviewItemsGeneratorPrompt({
+      ...params,
+      existingItems: [],
+    });
+
+    expect(prompt).toContain(`${EXISTING_ITEMS_SECTION_HEADER}\n(none)`);
+    expect(prompt).not.toContain(EXISTING_ITEMS_SCOPE_NOTE);
+  });
 });
