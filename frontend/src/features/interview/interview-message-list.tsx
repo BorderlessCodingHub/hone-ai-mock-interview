@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useMemo, useRef } from "react";
 
 import { useAppLocale } from "@/features/app-locale/app-locale-provider";
 import type {
@@ -13,9 +13,7 @@ import type { InterviewActionsCopy } from "./interview-actions-copy";
 import { InterviewMessageBubble } from "./interview-message-bubble";
 import { getInterviewReadyMessage } from "./interview-ready-message";
 import { getMessageAction } from "./lib/interview-actions";
-
-/** Within this distance of the end, the reader counts as at the bottom. */
-const STICK_TO_BOTTOM_PX = 32;
+import { useStickToBottom } from "./use-stick-to-bottom";
 
 export type DisplayMessage =
   | SessionMessage
@@ -42,6 +40,12 @@ type InterviewMessageListProps = {
   actionCopy?: InterviewActionsCopy;
   /** Shown after the last message (e.g. a lost connection with Resume). */
   footer?: React.ReactNode;
+  /**
+   * Whether to bring the page to the newest message when the document
+   * scrolls instead of the list (phones in a browser tab). Off for a
+   * read-only transcript below a report, which opens at its top.
+   */
+  followPage?: boolean;
 };
 
 export function InterviewMessageList({
@@ -55,66 +59,22 @@ export function InterviewMessageList({
   onLoadOlder,
   actionCopy,
   footer = null,
+  followPage = true,
 }: InterviewMessageListProps) {
   const { t, locale } = useAppLocale();
   const scrollRef = useRef<HTMLDivElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
-  const isLoadingOlderChangeRef = useRef(false);
-  const prevScrollHeightRef = useRef<number | null>(null);
   const hasFooter = footer !== null && footer !== false;
+  // A new identity whenever a message or the footer comes or goes.
+  const content = useMemo(() => ({ messages, hasFooter }), [messages, hasFooter]);
+  const beforePrepend = useStickToBottom(scrollRef, bottomRef, content, {
+    followPage,
+  });
 
   function handleLoadOlder() {
-    if (scrollRef.current) {
-      prevScrollHeightRef.current = scrollRef.current.scrollHeight;
-    }
-    isLoadingOlderChangeRef.current = true;
+    beforePrepend();
     onLoadOlder?.();
   }
-
-  useLayoutEffect(() => {
-    const container = scrollRef.current;
-
-    if (isLoadingOlderChangeRef.current) {
-      isLoadingOlderChangeRef.current = false;
-      if (container && prevScrollHeightRef.current !== null) {
-        container.scrollTop += container.scrollHeight - prevScrollHeightRef.current;
-      }
-      prevScrollHeightRef.current = null;
-      return;
-    }
-
-    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages, hasFooter]);
-
-  // The list gets shorter when the phone keyboard opens (or the composer
-  // grows): a reader at the newest message keeps it in view instead of
-  // letting it slide under the composer. Scrolled up, the position stays.
-  useEffect(() => {
-    const container = scrollRef.current;
-    if (!container || typeof ResizeObserver === "undefined") return;
-
-    let atBottom = true;
-    let lastTop = container.scrollTop;
-    const onScroll = () => {
-      const distance =
-        container.scrollHeight - container.scrollTop - container.clientHeight;
-      if (distance <= STICK_TO_BOTTOM_PX) atBottom = true;
-      // Only the reader scrolling up lets go of the bottom: a smooth scroll
-      // on its way down to a new message passes through "not at bottom".
-      else if (container.scrollTop < lastTop) atBottom = false;
-      lastTop = container.scrollTop;
-    };
-    const observer = new ResizeObserver(() => {
-      if (atBottom) container.scrollTop = container.scrollHeight;
-    });
-
-    container.addEventListener("scroll", onScroll, { passive: true });
-    observer.observe(container);
-    return () => {
-      container.removeEventListener("scroll", onScroll);
-      observer.disconnect();
-    };
-  }, []);
 
   return (
     <div
