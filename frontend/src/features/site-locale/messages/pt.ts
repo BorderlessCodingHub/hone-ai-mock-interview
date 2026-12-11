@@ -435,6 +435,10 @@ export const pt: SiteMessages = {
       copyLink: "Copiar link",
     },
   },
+  updatePrompt: {
+    message: "Uma nova versão do Hone está disponível.",
+    reload: "Recarregar",
+  },
   installBanner: {
     title: "Instale o Hone",
     body: "Abra suas sessões de prática com um toque, em tela cheia.",

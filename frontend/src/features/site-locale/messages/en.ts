@@ -433,6 +433,10 @@ export const en = {
       copyLink: "Copy link",
     },
   },
+  updatePrompt: {
+    message: "A new version of Hone is available.",
+    reload: "Reload",
+  },
   installBanner: {
     title: "Install Hone",
     body: "Open your practice sessions in one tap, full screen.",
