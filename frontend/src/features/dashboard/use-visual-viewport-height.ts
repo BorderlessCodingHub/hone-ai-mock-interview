@@ -41,6 +41,25 @@ export function visibleAreaTop(
 }
 
 /**
+ * How much of the layout viewport's bottom the keyboard covers: the gap
+ * between the visual viewport's bottom edge and the layout viewport's.
+ * Sticky and fixed elements are placed against the layout viewport, so a
+ * bottom offset of this much lifts them onto the keyboard (iOS overlays the
+ * keyboard; Android resizes the layout viewport, leaving no gap).
+ */
+export function keyboardInset({
+  innerHeight,
+  viewportHeight,
+  offsetTop,
+}: {
+  innerHeight: number;
+  viewportHeight: number;
+  offsetTop: number;
+}): number {
+  return Math.max(0, Math.round(innerHeight - offsetTop - viewportHeight));
+}
+
+/**
  * iOS Safari ignores `interactive-widget=resizes-content`: the on-screen
  * keyboard only shrinks the *visual* viewport and Safari then pans the page
  * to reveal the focused field, pushing a `100dvh` shell's header off screen.
@@ -62,6 +81,7 @@ export function useVisualViewportHeight() {
     const reset = () => {
       root.style.removeProperty("--app-height");
       root.style.removeProperty("--app-offset-top");
+      root.style.removeProperty("--app-keyboard-inset");
       delete root.dataset.keyboardOpen;
     };
 
@@ -88,6 +108,16 @@ export function useVisualViewportHeight() {
         root.style.setProperty(
           "--app-offset-top",
           `${visibleAreaTop(viewport)}px`,
+        );
+        // When the document scrolls (phone browser tab), the shell is not
+        // pinned: sticky composers lift by this much instead (index.css).
+        root.style.setProperty(
+          "--app-keyboard-inset",
+          `${keyboardInset({
+            innerHeight: window.innerHeight,
+            viewportHeight: viewport.height,
+            offsetTop: viewport.offsetTop,
+          })}px`,
         );
         // Lets CSS tighten the chat while the keyboard is up (index.css).
         root.dataset.keyboardOpen = "";

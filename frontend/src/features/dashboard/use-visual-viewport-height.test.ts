@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   isKeyboardOpen,
+  keyboardInset,
   visibleAreaTop,
 } from "./use-visual-viewport-height";
 
@@ -55,5 +56,31 @@ describe("isKeyboardOpen", () => {
     expect(isKeyboardOpen({ ...base, viewportHeight: 400, scale: 2 })).toBe(
       false,
     );
+  });
+});
+
+describe("keyboardInset", () => {
+  it("is the strip an iOS keyboard covers at the layout viewport's bottom", () => {
+    expect(
+      keyboardInset({ innerHeight: 844, viewportHeight: 508, offsetTop: 0 }),
+    ).toBe(336);
+  });
+
+  it("shrinks by how far the visual viewport is panned down", () => {
+    expect(
+      keyboardInset({ innerHeight: 844, viewportHeight: 508, offsetTop: 120 }),
+    ).toBe(216);
+  });
+
+  it("is 0 when the layout viewport resizes with the keyboard (Android)", () => {
+    expect(
+      keyboardInset({ innerHeight: 585, viewportHeight: 585, offsetTop: 0 }),
+    ).toBe(0);
+  });
+
+  it("never goes negative", () => {
+    expect(
+      keyboardInset({ innerHeight: 500, viewportHeight: 508, offsetTop: 4 }),
+    ).toBe(0);
   });
 });
