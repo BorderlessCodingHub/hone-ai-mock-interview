@@ -15,9 +15,12 @@
  * - everything else        untouched: API/auth routes, RSC payloads,
  *                          SSE streams, cross-origin backend calls, non-GET.
  *
+ * Updates: a new worker waits until the page posts { type: "SKIP_WAITING" }
+ * (see service-worker-registration.tsx); it never skips waiting on its own.
+ *
  * Bump CACHE_VERSION when the precache list or strategies change.
  */
-const CACHE_VERSION = "v1";
+const CACHE_VERSION = "v2";
 const CACHE_PREFIX = "hone-";
 const PRECACHE = `${CACHE_PREFIX}precache-${CACHE_VERSION}`;
 const STATIC_CACHE = `${CACHE_PREFIX}static-${CACHE_VERSION}`;
@@ -41,9 +44,15 @@ self.addEventListener("install", (event) => {
         cache.addAll(
           PRECACHE_URLS.map((url) => new Request(url, { cache: "reload" })),
         ),
-      )
-      .then(() => self.skipWaiting()),
+      ),
   );
+});
+
+// A new version waits for the page to ask for it (the "Reload" prompt), so it
+// never swaps the cached chunks under an open interview or study session. On
+// the very first install there is no old worker, so it activates on its own.
+self.addEventListener("message", (event) => {
+  if (event.data && event.data.type === "SKIP_WAITING") self.skipWaiting();
 });
 
 self.addEventListener("activate", (event) => {
