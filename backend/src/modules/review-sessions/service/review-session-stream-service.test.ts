@@ -143,6 +143,7 @@ describe("ReviewSessionStreamService", () => {
       appendTurn: vi.fn(),
       setPendingQuestion: vi.fn(),
       saveSuggestions: vi.fn(),
+      saveSuggestionsIfMissing: vi.fn().mockResolvedValue(true),
       markPendingReview: vi.fn(),
     } as unknown as ReviewSessionRepository;
 
@@ -151,7 +152,12 @@ describe("ReviewSessionStreamService", () => {
     };
 
     evaluator = {
-      evaluate: vi.fn(),
+      evaluate: vi.fn().mockResolvedValue({
+        status: "learned",
+        priority: null,
+        wentWell: [],
+        workOn: [],
+      }),
     };
 
     tokenUsageService = {
@@ -508,6 +514,30 @@ describe("ReviewSessionStreamService", () => {
           ],
         }),
       )
+      // Stored state once the last answer is saved; no item has a result yet.
+      .mockResolvedValueOnce(
+        createSession({
+          items: [
+            createSessionItem({
+              id: "session-item-1",
+              order: 0,
+              turns: itemOneTurns,
+            }),
+            createSessionItem({
+              id: "session-item-2",
+              order: 1,
+              topic: "rest apis",
+              turns: [
+                ...itemTwoTurns,
+                {
+                  question: "Last question for item 2",
+                  answer: "final answer",
+                },
+              ],
+            }),
+          ],
+        }),
+      )
       .mockResolvedValueOnce(
         createSession({
           status: "pending_review",
@@ -638,6 +668,19 @@ describe("ReviewSessionStreamService", () => {
       )
       .mockResolvedValueOnce(
         createSession({
+          items: [
+            createSessionItem({
+              id: "session-item-1",
+              turns: [
+                ...completedTurns,
+                { question: "Last question", answer: "final answer" },
+              ],
+            }),
+          ],
+        }),
+      )
+      .mockResolvedValueOnce(
+        createSession({
           status: "pending_review",
           items: [
             createSessionItem({
@@ -756,6 +799,7 @@ describe("ReviewSessionStreamService", () => {
       ],
     });
     vi.mocked(reviewSessionRepository.findByIdAndUserId)
+      .mockResolvedValueOnce(completeSession)
       .mockResolvedValueOnce(completeSession)
       .mockResolvedValueOnce({ ...completeSession, status: "pending_review" });
     vi.mocked(evaluator.evaluate).mockResolvedValue({
