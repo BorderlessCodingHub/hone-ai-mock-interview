@@ -1489,6 +1489,7 @@ export const ReviewSessionScalarFieldEnum = {
   userId: 'userId',
   status: 'status',
   interviewLocale: 'interviewLocale',
+  endedEarly: 'endedEarly',
   createdAt: 'createdAt',
   evaluatedAt: 'evaluatedAt',
   completedAt: 'completedAt'
@@ -1508,6 +1509,7 @@ export const ReviewSessionItemScalarFieldEnum = {
   turns: 'turns',
   currentPriority: 'currentPriority',
   pendingQuestion: 'pendingQuestion',
+  skipped: 'skipped',
   suggestedStatus: 'suggestedStatus',
   suggestedPriority: 'suggestedPriority',
   wentWell: 'wentWell',

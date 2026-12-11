@@ -5,6 +5,7 @@ import type {
   ReviewSessionRecord,
   ReviewSessionTurn,
 } from "@/modules/review-sessions/types/review-session-record";
+import { isItemReviewable } from "@/modules/review-sessions/utils/review-session-turns";
 import type { InterviewLocale } from "@/shared";
 import type {
   ReviewItemStatus,
@@ -56,6 +57,7 @@ function toReviewSessionItemRecord(
     currentPriority: row.currentPriority as ReviewPriority,
     turns: parseTurns(row.turns),
     pendingQuestion: row.pendingQuestion,
+    skipped: row.skipped,
     suggestedStatus: row.suggestedStatus,
     suggestedPriority: row.suggestedPriority as ReviewPriority | null,
     wentWell: row.wentWell,
@@ -79,6 +81,7 @@ function toReviewSessionRecord(
     userId: row.userId,
     status: row.status,
     interviewLocale: row.interviewLocale,
+    endedEarly: row.endedEarly,
     createdAt: row.createdAt,
     evaluatedAt: row.evaluatedAt,
     completedAt: row.completedAt,
@@ -156,9 +159,14 @@ export class ReviewSessionRepository {
     return rows.map(toReviewSessionRecord);
   }
 
+  /**
+   * Appends a turn and, by default, clears the pending question. A repeat
+   * keeps it (`keepPendingQuestion`); a skip also marks the item skipped.
+   */
   async appendTurn(
     itemId: string,
     turn: ReviewSessionTurn,
+    options: { keepPendingQuestion?: boolean; markSkipped?: boolean } = {},
   ): Promise<void> {
     const item = await prisma.reviewSessionItem.findUnique({
       where: { id: itemId },
@@ -174,7 +182,8 @@ export class ReviewSessionRepository {
       where: { id: itemId },
       data: {
         turns,
-        pendingQuestion: null,
+        ...(options.keepPendingQuestion ? {} : { pendingQuestion: null }),
+        ...(options.markSkipped ? { skipped: true } : {}),
       },
     });
   }
@@ -239,6 +248,38 @@ export class ReviewSessionRepository {
     });
   }
 
+  /**
+   * Records that the learner ended the session early. Saved before the
+   * evaluation runs, so a resumed request finishes the evaluation instead of
+   * asking another question.
+   */
+  async markEndedEarly(sessionId: string): Promise<void> {
+    await prisma.reviewSession.update({
+      where: { id: sessionId },
+      data: { endedEarly: true },
+    });
+  }
+
+  /**
+   * Finishes a session that has nothing to review (every item skipped, or
+   * ended before any answer): it goes straight to `completed`.
+   */
+  async markCompletedWithoutReview(
+    sessionId: string,
+    interviewLocale: InterviewLocale,
+  ): Promise<void> {
+    const now = new Date();
+    await prisma.reviewSession.update({
+      where: { id: sessionId },
+      data: {
+        status: "completed",
+        interviewLocale,
+        evaluatedAt: now,
+        completedAt: now,
+      },
+    });
+  }
+
   async confirmItem(
     itemId: string,
     confirmed: ReviewSessionConfirmation,
@@ -262,9 +303,12 @@ export class ReviewSessionRepository {
       return false;
     }
 
-    const allConfirmed = session.items.every(
-      (item) => item.confirmedStatus !== null,
-    );
+    // Skipped and unanswered items are never applied, so they never block
+    // the session from completing.
+    const allConfirmed = session.items
+      .map(toReviewSessionItemRecord)
+      .filter(isItemReviewable)
+      .every((item) => item.confirmedStatus !== null);
     if (!allConfirmed) {
       return false;
     }
