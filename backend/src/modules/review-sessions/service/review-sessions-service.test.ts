@@ -60,6 +60,7 @@ function createSessionItem(
     currentPriority: overrides.currentPriority ?? "high",
     turns: overrides.turns ?? [],
     pendingQuestion: overrides.pendingQuestion ?? null,
+    skipped: overrides.skipped ?? false,
     suggestedStatus: overrides.suggestedStatus ?? null,
     suggestedPriority: overrides.suggestedPriority ?? null,
     wentWell: overrides.wentWell ?? [],
@@ -71,6 +72,11 @@ function createSessionItem(
   };
 }
 
+/** One real answer: the item can be evaluated and applied. */
+const ANSWERED_TURNS = [
+  { question: "What is sharding?", answer: "It splits data", kind: "answer" as const },
+];
+
 function createReviewSessionRecord(
   overrides: Partial<ReviewSessionRecord> = {},
 ): ReviewSessionRecord {
@@ -79,6 +85,7 @@ function createReviewSessionRecord(
     userId: overrides.userId ?? 1,
     status: overrides.status ?? "in_progress",
     interviewLocale: overrides.interviewLocale ?? "en",
+    endedEarly: overrides.endedEarly ?? false,
     createdAt: overrides.createdAt ?? baseDate,
     evaluatedAt: overrides.evaluatedAt ?? null,
     completedAt: overrides.completedAt ?? null,
@@ -314,6 +321,7 @@ describe("ReviewSessionsService", () => {
         id: "review-session-id",
         status: "pending_review",
         interviewLocale: "en",
+        endedEarly: false,
         items: [
           {
             id: "session-item-1",
@@ -322,6 +330,8 @@ describe("ReviewSessionsService", () => {
             angle: "sharding strategies",
             currentPriority: "high",
             turns: [],
+            skipped: false,
+            answered: false,
             suggestedStatus: "active",
             suggestedPriority: "medium",
             confirmedStatus: null,
@@ -384,7 +394,10 @@ describe("ReviewSessionsService", () => {
 
       const result = await service.getById(1, "review-session-id");
 
-      expect(result.items[0]!.turns).toEqual(turns);
+      // Turns saved before actions existed come back as answers.
+      expect(result.items[0]!.turns).toEqual(
+        turns.map((turn) => ({ ...turn, kind: "answer" })),
+      );
     });
 
     it("throws NotFoundError when the session is missing or not owned", async () => {
@@ -443,6 +456,7 @@ describe("ReviewSessionsService", () => {
           {
             id: "session-a",
             status: "completed",
+            endedEarly: false,
             topics: [
               "system design — sharding strategies",
               "rest apis — sharding strategies",
@@ -453,6 +467,7 @@ describe("ReviewSessionsService", () => {
           {
             id: "session-b",
             status: "in_progress",
+            endedEarly: false,
             topics: ["typescript — sharding strategies"],
             createdAt: "2026-01-01T00:00:00.000Z",
             completedAt: null,
@@ -513,6 +528,7 @@ describe("ReviewSessionsService", () => {
       overrides: Partial<ReviewSessionItemRecord> = {},
     ) {
       return createSessionItem({
+        turns: ANSWERED_TURNS,
         suggestedStatus: "active",
         suggestedPriority: "medium",
         ...overrides,
@@ -851,6 +867,7 @@ describe("ReviewSessionsService", () => {
 
   it("does not call runWithSlot for getById, list, or apply", async () => {
     const pendingItem = createSessionItem({
+      turns: ANSWERED_TURNS,
       suggestedStatus: "active",
       suggestedPriority: "medium",
     });
