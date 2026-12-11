@@ -106,12 +106,12 @@ export const practice = {
         ? "You also have 1 other interview open."
         : `You also have ${n} other interviews open.`,
     finishNote:
-      "Finishing it ends it now and gives you feedback on what you answered so far.",
+      "Ending it now gives you feedback on what you answered so far.",
     continue: "Continue that interview",
-    finishAndStart: "Finish it and start a new one",
-    finishing: "Finishing…",
+    finishAndStart: "End it and start a new one",
+    finishing: "Ending…",
     startAnyway: "Start a new one anyway",
-    finishFailed: "We couldn't finish that interview. Please try again.",
+    finishFailed: "We couldn't end that interview. Please try again.",
   },
 };
 
