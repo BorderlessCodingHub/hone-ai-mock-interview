@@ -19,6 +19,7 @@ import {
 import { turnsToDisplayMessages } from "./lib/turns-to-display-messages";
 import { ReviewHistoryResultCard } from "./review-history-result-card";
 import { ReviewTranscriptMessage } from "./review-transcript-message";
+import { EndedEarlyBadge } from "@/features/interview/ended-early-badge";
 import { AppErrorState } from "@/components/app/app-error-state";
 
 type StudySessionTranscriptProps = {
@@ -120,15 +121,20 @@ export function StudySessionTranscript({
         session &&
         resultsSummary && (
           <div className="flex min-h-0 flex-1 flex-col gap-4">
-            <p className="shrink-0 text-sm text-text-base">
-              {[
-                t.review.summary.topicsReviewed(resultsSummary.topicCount),
-                t.review.summary.markedLearned(resultsSummary.learnedCount),
-                t.review.summary.priorityChanges(
-                  resultsSummary.priorityChangeCount,
-                ),
-              ].join(" · ")}
-            </p>
+            <div className="flex shrink-0 flex-wrap items-center gap-2">
+              <p className="text-sm text-text-base">
+                {[
+                  t.review.summary.topicsReviewed(resultsSummary.topicCount),
+                  t.review.summary.markedLearned(resultsSummary.learnedCount),
+                  t.review.summary.priorityChanges(
+                    resultsSummary.priorityChangeCount,
+                  ),
+                ].join(" · ")}
+              </p>
+              {session.endedEarly ? (
+                <EndedEarlyBadge label={t.review.actions.endedEarly} />
+              ) : null}
+            </div>
 
             <ul className="list-none space-y-4">
               {session.items.map((item) => (

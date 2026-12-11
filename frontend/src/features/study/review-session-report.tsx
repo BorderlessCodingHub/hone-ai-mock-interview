@@ -14,14 +14,19 @@ import { toast } from "sonner";
 
 import { useAppLocale } from "@/features/app-locale/app-locale-provider";
 import { useAuth } from "@/features/auth/session-provider";
+import { EndedEarlyBadge } from "@/features/interview/ended-early-badge";
 import { ReviewReportCard } from "@/features/study/review-report-card";
+import { ReviewUncoveredTopicCard } from "@/features/study/review-uncovered-topic-card";
 import { ApiError } from "@/lib/api/client";
 import { reviewSessionsApi } from "@/lib/api/review-sessions";
 import { useReviewSession } from "@/lib/query/hooks/use-review-session";
 import { queryKeys } from "@/lib/query/keys";
 import type { InterviewLocale } from "@/types/interview";
 import type { ReviewSessionItemReport } from "@/types/review-sessions";
-import { AppErrorState, getErrorMessage } from "@/components/app/app-error-state";
+import {
+  AppErrorState,
+  getErrorMessage,
+} from "@/components/app/app-error-state";
 import { AppPageHeader } from "@/components/app/app-page-header";
 
 import {
@@ -44,9 +49,15 @@ type ReportCardsFormProps = {
   sessionId: string;
   items: ReviewSessionItemReport[];
   locale: InterviewLocale;
+  endedEarly: boolean;
 };
 
-function ReportCardsForm({ sessionId, items, locale }: ReportCardsFormProps) {
+function ReportCardsForm({
+  sessionId,
+  items,
+  locale,
+  endedEarly,
+}: ReportCardsFormProps) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { getAccessToken, accessToken } = useAuth();
@@ -76,6 +87,7 @@ function ReportCardsForm({ sessionId, items, locale }: ReportCardsFormProps) {
 
     try {
       const payload = buildApplyPayload(cardsRef.current);
+      if (payload.items.length === 0) return;
       reviewSessionsApi.applyKeepalive(token, sessionId, payload);
     } catch {
       // Best-effort auto-apply; validation failures are ignored on leave.
@@ -178,9 +190,7 @@ function ReportCardsForm({ sessionId, items, locale }: ReportCardsFormProps) {
         return;
       }
 
-      toast.error(
-        getErrorMessage(error, t.review.report.applyFailed),
-      );
+      toast.error(getErrorMessage(error, t.review.report.applyFailed));
     } finally {
       applyingRef.current = false;
       setIsApplying(false);
@@ -196,25 +206,38 @@ function ReportCardsForm({ sessionId, items, locale }: ReportCardsFormProps) {
         description={t.review.report.description}
       />
 
-      <p className="text-sm text-text-base">
-        {[
-          t.review.summary.topicsReviewed(summary.topicCount),
-          t.review.summary.suggestedLearned(summary.learnedCount),
-          t.review.summary.priorityChanges(summary.priorityChangeCount),
-        ].join(" · ")}
-      </p>
+      <div className="flex flex-wrap items-center gap-2">
+        <p className="text-sm text-text-base">
+          {[
+            t.review.summary.topicsReviewed(summary.topicCount),
+            t.review.summary.suggestedLearned(summary.learnedCount),
+            t.review.summary.priorityChanges(summary.priorityChangeCount),
+          ].join(" · ")}
+        </p>
+        {endedEarly ? (
+          <EndedEarlyBadge label={t.review.actions.endedEarly} />
+        ) : null}
+      </div>
 
       <ul className="list-none space-y-4">
-        {cards.map((card) => (
-          <ReviewReportCard
-            key={card.reviewSessionItemId}
-            card={card}
-            locale={locale}
-            onChange={(patch) =>
-              handleCardChange(card.reviewSessionItemId, patch)
-            }
-          />
-        ))}
+        {cards.map((card) =>
+          card.coverage === "answered" ? (
+            <ReviewReportCard
+              key={card.reviewSessionItemId}
+              card={card}
+              locale={locale}
+              onChange={(patch) =>
+                handleCardChange(card.reviewSessionItemId, patch)
+              }
+            />
+          ) : (
+            <ReviewUncoveredTopicCard
+              key={card.reviewSessionItemId}
+              topic={card.topic}
+              coverage={card.coverage}
+            />
+          ),
+        )}
       </ul>
 
       {/* Phones: main already pads the page (px-4 sm:px-6, pb-5 above the tab
@@ -226,7 +249,9 @@ function ReportCardsForm({ sessionId, items, locale }: ReportCardsFormProps) {
           <button
             type="button"
             onClick={() => void handleApply()}
-            disabled={isApplying || cards.length === 0}
+            disabled={
+              isApplying || !cards.some((card) => card.coverage === "answered")
+            }
             aria-busy={isApplying}
             className="flex min-w-22 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-jade-deep px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-ink-black disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jade focus-visible:ring-offset-2"
           >
@@ -278,8 +303,7 @@ export function ReviewSessionReport({ sessionId }: ReviewSessionReportProps) {
   }, [router, sessionQuery.error, t]);
 
   const isNotFound =
-    sessionQuery.error instanceof ApiError &&
-    sessionQuery.error.status === 404;
+    sessionQuery.error instanceof ApiError && sessionQuery.error.status === 404;
 
   if (!session && sessionQuery.isError && !isNotFound) {
     return (
@@ -313,6 +337,7 @@ export function ReviewSessionReport({ sessionId }: ReviewSessionReportProps) {
       key={sessionId}
       sessionId={sessionId}
       items={session.items}
+      endedEarly={session.endedEarly === true}
       locale={session.interviewLocale}
     />
   );

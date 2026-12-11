@@ -26,6 +26,8 @@ export const review: ReviewMessages = {
     turnInProgress:
       "Sua resposta anterior ainda está sendo processada. Aguarde um momento.",
     streamFailed: "A resposta não chegou",
+    nothingToApply:
+      "Sessão encerrada. Nenhum tópico foi respondido, então não há nada para aplicar.",
     progress: (
       topic: number,
       totalTopics: number,
@@ -88,6 +90,12 @@ export const review: ReviewMessages = {
       low: "Sugestão: prioridade baixa",
     },
     noSuggestion: "Sem sugestão",
+    coverage: {
+      skipped: "Pulado",
+      not_answered: "Sem resposta",
+    },
+    notEvaluated:
+      "Não avaliado. Este tópico continua na sua lista de estudos como está.",
     outcome: "Resultado da revisão",
     keepActive: "Manter ativo",
     markLearned: "Marcar como aprendido",

@@ -6,6 +6,8 @@ import type { InterviewLocale } from "@/types/interview";
 import type { ReviewSessionItemReport } from "@/types/review-sessions";
 
 import { formatTopicAngleLabel } from "./lib/format-topic-angle";
+import { getReviewItemCoverage } from "./lib/review-item-coverage";
+import { ReviewUncoveredTopicCard } from "./review-uncovered-topic-card";
 import { ReviewPriorityBadge } from "./review-priority-badge";
 import { ReviewTopicRecap } from "./review-topic-recap";
 
@@ -44,6 +46,16 @@ export function ReviewHistoryResultCard({
   locale,
 }: ReviewHistoryResultCardProps) {
   const hasOutcome = item.confirmedStatus !== null;
+  const coverage = getReviewItemCoverage(item);
+
+  if (coverage !== "answered") {
+    return (
+      <ReviewUncoveredTopicCard
+        topic={formatTopicAngleLabel(item.topic, item.angle)}
+        coverage={coverage}
+      />
+    );
+  }
 
   return (
     <AppCard as="li" className="overflow-hidden p-0">
