@@ -45,7 +45,10 @@ import {
   InterviewMessageList,
   type DisplayMessage,
 } from "./interview-message-list";
-import { getCurrentQuestion } from "./lib/current-question";
+import {
+  getCurrentQuestion,
+  withoutCurrentQuestion,
+} from "./lib/current-question";
 import { toDisplayTurns } from "./lib/display-turns";
 import {
   getActionAvailability,
@@ -961,7 +964,11 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
             )}
           >
             <InterviewMessageList
-              messages={displayMessages}
+              // The pinned card shows the current question.
+              messages={withoutCurrentQuestion(
+                displayMessages,
+                currentQuestion,
+              )}
               showWelcome={showWelcome}
               onStart={handleStart}
               welcomeText={copy.welcome}

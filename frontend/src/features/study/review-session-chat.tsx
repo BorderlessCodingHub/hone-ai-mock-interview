@@ -59,6 +59,7 @@ import {
   createTurnGate,
   createTurnId,
 } from "@/features/interview/lib/turn-gate";
+import { withoutCurrentQuestion } from "@/features/interview/lib/current-question";
 import { useOnlineStatus } from "@/lib/use-online-status";
 import { usePersistedDraft } from "@/features/interview/use-persisted-draft";
 
@@ -861,26 +862,27 @@ function ReviewSessionChatContent({ sessionId }: ReviewSessionChatProps) {
     );
   }, [session, restoreDraft, clearDraft]);
 
+  const currentQuestion = getReviewCurrentQuestion({
+    messages,
+    isStreaming,
+    isEvaluating,
+  });
+
   const displayItems = useMemo(
     () =>
       buildDisplayItems(
-        messages,
+        // The pinned card shows the current question.
+        withoutCurrentQuestion(messages, currentQuestion),
         isStreaming && !isEvaluating,
         streamingContent,
       ),
-    [isEvaluating, isStreaming, messages, streamingContent],
+    [currentQuestion, isEvaluating, isStreaming, messages, streamingContent],
   );
 
   const hasTopicDividers = useMemo(
     () => messages.some((message) => message.kind === "topic"),
     [messages],
   );
-
-  const currentQuestion = getReviewCurrentQuestion({
-    messages,
-    isStreaming,
-    isEvaluating,
-  });
   const currentItem = progressMeta
     ? session?.items.find(
         (item) => item.id === progressMeta.reviewSessionItemId,

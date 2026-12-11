@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { SessionMessage } from "@/types/interview";
 
-import { getCurrentQuestion } from "./current-question";
+import { getCurrentQuestion, withoutCurrentQuestion } from "./current-question";
 
 function message(
   id: string,
@@ -83,6 +83,49 @@ describe("getCurrentQuestion", () => {
 
     getCurrentQuestion({ messages, ...idle });
 
+    expect(messages).toEqual(snapshot);
+  });
+});
+
+describe("withoutCurrentQuestion", () => {
+  it("leaves the pinned question out of the transcript", () => {
+    const answer = message("1", "human");
+    const messages = [message("0", "ai"), answer, message("2", "ai")];
+    const current = getCurrentQuestion({ messages, ...idle });
+
+    expect(withoutCurrentQuestion(messages, current)).toEqual([
+      messages[0],
+      answer,
+    ]);
+  });
+
+  it("brings the question back once it is answered", () => {
+    const question = message("2", "ai");
+    const messages = [message("1", "human"), question, message("3", "human")];
+    const current = getCurrentQuestion({ messages, ...idle });
+
+    expect(current).toBeNull();
+    expect(withoutCurrentQuestion(messages, current)).toEqual(messages);
+  });
+
+  it("keeps every message while the reply streams", () => {
+    const messages = [message("1", "ai")];
+    const current = getCurrentQuestion({
+      messages,
+      ...idle,
+      isStreaming: true,
+    });
+
+    expect(withoutCurrentQuestion(messages, current)).toEqual(messages);
+  });
+
+  it("returns a new array and leaves the input untouched", () => {
+    const messages = [message("1", "human"), message("2", "ai")];
+    const snapshot = [...messages];
+
+    const result = withoutCurrentQuestion(messages, messages[1]);
+
+    expect(result).not.toBe(messages);
     expect(messages).toEqual(snapshot);
   });
 });

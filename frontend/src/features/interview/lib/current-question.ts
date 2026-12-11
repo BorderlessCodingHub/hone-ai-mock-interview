@@ -25,3 +25,16 @@ export function getCurrentQuestion<M extends ChatMessage>({
   const last = messages.at(-1);
   return last?.role === "ai" ? last : null;
 }
+
+/**
+ * The transcript without the pinned question: while the card shows it, a
+ * bubble right below would only repeat it. Once answered it is no longer
+ * current, so it is back in the transcript as a past question.
+ */
+export function withoutCurrentQuestion<M extends { id: string }>(
+  messages: readonly M[],
+  currentQuestion: { id: string } | null,
+): M[] {
+  if (!currentQuestion) return [...messages];
+  return messages.filter((message) => message.id !== currentQuestion.id);
+}
