@@ -261,6 +261,26 @@ describe("reviewSessionStreamBodySchema", () => {
     }
   });
 
+  it("accepts a UUID turnId", () => {
+    const result = reviewSessionStreamBodySchema.safeParse({
+      answer: "A1",
+      interviewLocale: "en",
+      turnId: "7b0c4c7e-2f1a-4c56-9a49-3f0d5c1e8a11",
+    });
+
+    expect(result.success).toBe(true);
+  });
+
+  it("rejects a turnId that is not a UUID", () => {
+    const result = reviewSessionStreamBodySchema.safeParse({
+      answer: "A1",
+      interviewLocale: "en",
+      turnId: "turn-1",
+    });
+
+    expect(result.success).toBe(false);
+  });
+
   it("rejects an unknown action", () => {
     const result = reviewSessionStreamBodySchema.safeParse({
       action: "pause",

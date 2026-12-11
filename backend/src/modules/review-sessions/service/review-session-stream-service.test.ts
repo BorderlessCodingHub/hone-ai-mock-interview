@@ -1735,4 +1735,193 @@ describe("ReviewSessionStreamService", () => {
       expect(reviewSessionRepository.appendTurn).not.toHaveBeenCalled();
     });
   });
+
+  describe("turn ids", () => {
+    const TURN_ID = "7b0c4c7e-2f1a-4c56-9a49-3f0d5c1e8a11";
+    const OLDER_TURN_ID = "1d7f2b9a-6c3e-4e8b-8f1a-2b4c6d8e0f12";
+
+    it("stores the turn id with a new answer", async () => {
+      vi.mocked(reviewSessionRepository.findByIdAndUserId).mockResolvedValue(
+        createSession({
+          items: [
+            createSessionItem({
+              id: "session-item-1",
+              pendingQuestion: "Q1",
+            }),
+          ],
+        }),
+      );
+      vi.mocked(questionGenerator.streamQuestion).mockReturnValue(
+        createQuestionStream(["Q2"])(),
+      );
+
+      const res = createMockResponse();
+      await service.streamTurn(
+        1,
+        "review-session-id",
+        { answer: "A1", interviewLocale: "en", turnId: TURN_ID },
+        res,
+      );
+
+      expect(reviewSessionRepository.appendTurn).toHaveBeenCalledWith(
+        "session-item-1",
+        { question: "Q1", answer: "A1", kind: "answer", turnId: TURN_ID },
+      );
+    });
+
+    it("does not store a resent answer again and continues the session instead", async () => {
+      vi.mocked(reviewSessionRepository.findByIdAndUserId).mockResolvedValue(
+        createSession({
+          items: [
+            createSessionItem({
+              id: "session-item-1",
+              turns: [
+                { question: "Q1", answer: "A1", kind: "answer", turnId: TURN_ID },
+              ],
+              pendingQuestion: "Q2",
+            }),
+          ],
+        }),
+      );
+
+      const res = createMockResponse();
+      await service.streamTurn(
+        1,
+        "review-session-id",
+        { answer: "A1", interviewLocale: "en", turnId: TURN_ID },
+        res,
+      );
+
+      expect(reviewSessionRepository.appendTurn).not.toHaveBeenCalled();
+      expect(questionGenerator.streamQuestion).not.toHaveBeenCalled();
+      expect(res.chunks.join("")).toContain('"content":"Q2"');
+    });
+
+    it("generates the missing question when the resent answer was stored but its reply was not", async () => {
+      vi.mocked(reviewSessionRepository.findByIdAndUserId).mockResolvedValue(
+        createSession({
+          items: [
+            createSessionItem({
+              id: "session-item-1",
+              turns: [
+                { question: "Q1", answer: "A1", kind: "answer", turnId: TURN_ID },
+              ],
+            }),
+          ],
+        }),
+      );
+      vi.mocked(questionGenerator.streamQuestion).mockReturnValue(
+        createQuestionStream(["Q2"])(),
+      );
+
+      const res = createMockResponse();
+      await service.streamTurn(
+        1,
+        "review-session-id",
+        { answer: "A1", interviewLocale: "en", turnId: TURN_ID },
+        res,
+      );
+
+      expect(reviewSessionRepository.appendTurn).not.toHaveBeenCalled();
+      expect(reviewSessionRepository.setPendingQuestion).toHaveBeenCalledWith(
+        "session-item-1",
+        "Q2",
+      );
+    });
+
+    it("replays the final report when the resent turn finished the session", async () => {
+      vi.mocked(reviewSessionRepository.findByIdAndUserId).mockResolvedValue(
+        createSession({
+          status: "pending_review",
+          items: [
+            createSessionItem({
+              id: "session-item-1",
+              turns: [
+                ...createCompletedTurns(QUESTION_COUNT - 1, "session-item-1"),
+                { question: "Q3", answer: "A3", kind: "answer", turnId: TURN_ID },
+              ],
+              suggestedStatus: "learned",
+            }),
+          ],
+        }),
+      );
+
+      const res = createMockResponse();
+      await service.streamTurn(
+        1,
+        "review-session-id",
+        { answer: "A3", interviewLocale: "en", turnId: TURN_ID },
+        res,
+      );
+
+      expect(reviewSessionRepository.appendTurn).not.toHaveBeenCalled();
+      expect(evaluator.evaluate).not.toHaveBeenCalled();
+      expect(reviewSessionRepository.markPendingReview).not.toHaveBeenCalled();
+      const output = res.chunks.join("");
+      expect(output).toContain('"status":"pending_review"');
+      expect(output).toContain('"suggestedStatus":"learned"');
+    });
+
+    it("refuses a resend of an older turn with 409 turn_superseded", async () => {
+      vi.mocked(reviewSessionRepository.findByIdAndUserId).mockResolvedValue(
+        createSession({
+          items: [
+            createSessionItem({
+              id: "session-item-1",
+              turns: [
+                { question: "Q1", answer: "A1", kind: "answer", turnId: OLDER_TURN_ID },
+                { question: "Q2", answer: "A2", kind: "answer", turnId: TURN_ID },
+              ],
+              pendingQuestion: "Q3",
+            }),
+          ],
+        }),
+      );
+
+      const res = createMockResponse();
+      await expect(
+        service.streamTurn(
+          1,
+          "review-session-id",
+          { answer: "A1", interviewLocale: "en", turnId: OLDER_TURN_ID },
+          res,
+        ),
+      ).rejects.toMatchObject({ statusCode: 409, code: "turn_superseded" });
+      expect(reviewSessionRepository.appendTurn).not.toHaveBeenCalled();
+      expect(res.writeHead).not.toHaveBeenCalled();
+    });
+
+    it("does not skip again when a skip is resent", async () => {
+      vi.mocked(reviewSessionRepository.findByIdAndUserId).mockResolvedValue(
+        createSession({
+          items: [
+            createSessionItem({
+              id: "session-item-1",
+              order: 0,
+              skipped: true,
+              turns: [
+                { question: "Q1", answer: "[skip]", kind: "skip", turnId: TURN_ID },
+              ],
+            }),
+            createSessionItem({
+              id: "session-item-2",
+              order: 1,
+              pendingQuestion: "Item 2 Q1",
+            }),
+          ],
+        }),
+      );
+
+      const res = createMockResponse();
+      await service.streamTurn(
+        1,
+        "review-session-id",
+        { action: "skip", interviewLocale: "en", turnId: TURN_ID },
+        res,
+      );
+
+      expect(reviewSessionRepository.appendTurn).not.toHaveBeenCalled();
+      expect(res.chunks.join("")).toContain('"content":"Item 2 Q1"');
+    });
+  });
 });
