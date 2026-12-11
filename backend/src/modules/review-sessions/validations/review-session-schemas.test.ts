@@ -233,6 +233,42 @@ describe("reviewSessionStreamBodySchema", () => {
 
     expect(result.success).toBe(false);
   });
+
+  it.each(["answer", "repeat", "skip", "end"] as const)(
+    "accepts action %s",
+    (action) => {
+      const result = reviewSessionStreamBodySchema.safeParse({
+        action,
+        interviewLocale: "en",
+      });
+
+      expect(result.success).toBe(true);
+      if (result.success) {
+        expect(result.data.action).toBe(action);
+      }
+    },
+  );
+
+  it("accepts a skip without an answer", () => {
+    const result = reviewSessionStreamBodySchema.safeParse({
+      action: "skip",
+      interviewLocale: "en",
+    });
+
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data).toEqual({ action: "skip", interviewLocale: "en" });
+    }
+  });
+
+  it("rejects an unknown action", () => {
+    const result = reviewSessionStreamBodySchema.safeParse({
+      action: "pause",
+      interviewLocale: "en",
+    });
+
+    expect(result.success).toBe(false);
+  });
 });
 
 const sessionItemId1 = "550e8400-e29b-41d4-a716-446655440010";
