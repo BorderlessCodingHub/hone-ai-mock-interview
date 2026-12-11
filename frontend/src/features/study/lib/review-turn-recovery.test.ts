@@ -1,12 +1,52 @@
 import { describe, expect, it } from "vitest";
 
+import { ApiError } from "../../../lib/api/api-error";
 import { REPLY_STALL_TIMEOUT_MS } from "../../interview/lib/connection-status";
 
 import {
   RESUME_RETRY_MS,
-  resolveLostReply,
+  isOwnTurnInProgress,
+  isTurnSupersededError,
   shouldRetryResume,
 } from "./review-turn-recovery";
+
+describe("isTurnSupersededError", () => {
+  it("recognises a 409 turn_superseded", () => {
+    expect(
+      isTurnSupersededError(
+        new ApiError("Superseded", 409, { code: "turn_superseded" }),
+      ),
+    ).toBe(true);
+  });
+
+  it("ignores other conflicts and errors", () => {
+    expect(
+      isTurnSupersededError(
+        new ApiError("Busy", 409, { code: "turn_in_progress" }),
+      ),
+    ).toBe(false);
+    expect(isTurnSupersededError(new ApiError("Done", 409))).toBe(false);
+    expect(
+      isTurnSupersededError(
+        new ApiError("Bad", 400, { code: "turn_superseded" }),
+      ),
+    ).toBe(false);
+    expect(isTurnSupersededError(new TypeError("fetch failed"))).toBe(false);
+  });
+});
+
+describe("isOwnTurnInProgress", () => {
+  it("waits for a start or a resend", () => {
+    expect(isOwnTurnInProgress({ isStart: true, isResend: false })).toBe(true);
+    expect(isOwnTurnInProgress({ isStart: false, isResend: true })).toBe(true);
+  });
+
+  it("refuses a new turn while another one runs", () => {
+    expect(isOwnTurnInProgress({ isStart: false, isResend: false })).toBe(
+      false,
+    );
+  });
+});
 
 describe("shouldRetryResume", () => {
   it("asks again right after the first refusal", () => {
@@ -30,31 +70,5 @@ describe("shouldRetryResume", () => {
   it("honours a custom timeout", () => {
     expect(shouldRetryResume(0, 0, RESUME_RETRY_MS)).toBe(false);
     expect(shouldRetryResume(0, 0, RESUME_RETRY_MS + 1)).toBe(true);
-  });
-});
-
-describe("resolveLostReply", () => {
-  it("keeps a saved answer and offers Resume for the missing reply", () => {
-    expect(resolveLostReply("saved")).toEqual({
-      answer: "done",
-      showConnectionLost: true,
-      keepAnswerPending: false,
-    });
-  });
-
-  it("gives back an answer the session never got, without Resume", () => {
-    expect(resolveLostReply("missing")).toEqual({
-      answer: "rejected",
-      showConnectionLost: false,
-      keepAnswerPending: false,
-    });
-  });
-
-  it("offers Resume and checks the answer again when it cannot be checked", () => {
-    expect(resolveLostReply("unknown")).toEqual({
-      answer: "unknown",
-      showConnectionLost: true,
-      keepAnswerPending: true,
-    });
   });
 });

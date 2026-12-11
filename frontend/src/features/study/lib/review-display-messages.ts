@@ -1,6 +1,13 @@
 export type ReviewDisplayMessage =
   | { id: string; kind: "topic"; topic: string; itemIndex: number }
-  | { id: string; kind: "human"; content: string; createdAt: string }
+  | {
+      id: string;
+      kind: "human";
+      content: string;
+      createdAt: string;
+      /** The turn it was sent with (to take it back if refused). */
+      turnId?: string;
+    }
   | {
       id: string;
       kind: "ai";
@@ -12,6 +19,7 @@ export type ReviewDisplayMessage =
 export function appendHumanMessage(
   messages: ReviewDisplayMessage[],
   content: string,
+  options?: { turnId?: string },
 ): ReviewDisplayMessage[] {
   return [
     ...messages,
@@ -20,6 +28,7 @@ export function appendHumanMessage(
       kind: "human",
       content,
       createdAt: new Date().toISOString(),
+      ...(options?.turnId ? { turnId: options.turnId } : {}),
     },
   ];
 }
