@@ -60,12 +60,13 @@ export class ReviewSessionsController {
 
   stream = async (req: Request, res: Response): Promise<void> => {
     const sessionId = String(req.params.id);
-    const { answer, interviewLocale } = req.body as ReviewSessionStreamBodyInput;
+    const { answer, interviewLocale, action } =
+      req.body as ReviewSessionStreamBodyInput;
 
     await this.reviewSessionStreamService.streamTurn(
       req.userId!,
       sessionId,
-      { answer, interviewLocale },
+      { answer, interviewLocale, action },
       res,
     );
   };

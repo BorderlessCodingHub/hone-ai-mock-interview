@@ -41,6 +41,7 @@ function createSessionItem(
     currentPriority: overrides.currentPriority ?? "high",
     turns: overrides.turns ?? [],
     pendingQuestion: overrides.pendingQuestion ?? null,
+    skipped: overrides.skipped ?? false,
     suggestedStatus: overrides.suggestedStatus ?? null,
     suggestedPriority: overrides.suggestedPriority ?? null,
     wentWell: [],
@@ -61,6 +62,7 @@ function createSession(
     userId: overrides.userId ?? 1,
     status: overrides.status ?? "in_progress",
     interviewLocale: overrides.interviewLocale ?? "en",
+    endedEarly: overrides.endedEarly ?? false,
     createdAt: overrides.createdAt ?? baseDate,
     evaluatedAt: overrides.evaluatedAt ?? null,
     completedAt: overrides.completedAt ?? null,
@@ -373,7 +375,7 @@ describe("ReviewSessionStreamService", () => {
 
     expect(reviewSessionRepository.appendTurn).toHaveBeenCalledWith(
       "session-item-1",
-      { question: "What is sharding?", answer: "It splits data" },
+      { question: "What is sharding?", answer: "It splits data", kind: "answer" },
     );
     expect(questionGenerator.streamQuestion).toHaveBeenCalledWith(
       expect.objectContaining({
