@@ -37,6 +37,13 @@ export interface PwaInstallSnapshot {
   platform: PwaPlatform;
   /** iOS Safari, where install is manual: Share → "Add to Home Screen". */
   isIOSSafari: boolean;
+  /**
+   * Chrome on iOS, which also offers Share → "Add to Home Screen" (iOS 16.4+);
+   * its Share button sits in the address bar.
+   */
+  isIOSChrome: boolean;
+  /** An app's built-in web view (Instagram, Facebook, Google app…): no install. */
+  isInAppBrowser: boolean;
 }
 
 export const PWA_INSTALL_CAPTURE_SCRIPT = `window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.__honeInstallPrompt=e;});`;
@@ -46,6 +53,8 @@ const SERVER_SNAPSHOT: PwaInstallSnapshot = {
   isInstalled: false,
   platform: "other",
   isIOSSafari: false,
+  isIOSChrome: false,
+  isInAppBrowser: false,
 };
 
 const INSTALLED_DISPLAY_MODES = [
@@ -58,28 +67,66 @@ const INSTALLED_DISPLAY_MODES = [
 let deferredPrompt: BeforeInstallPromptEvent | null = null;
 let installedViaEvent = false;
 let snapshot: PwaInstallSnapshot = SERVER_SNAPSHOT;
-let platformInfo: Pick<PwaInstallSnapshot, "platform" | "isIOSSafari"> | null =
-  null;
+type PlatformInfo = Omit<PwaInstallSnapshot, "canPrompt" | "isInstalled">;
+
+let platformInfo: PlatformInfo | null = null;
 const listeners = new Set<() => void>();
 
-function detectPlatform(): Pick<
-  PwaInstallSnapshot,
-  "platform" | "isIOSSafari"
-> {
-  const ua = navigator.userAgent;
+// Google app, Facebook, Instagram, LINE, and Android WebViews ("; wv)").
+const IN_APP_BROWSER = /GSA|FBAN|FBAV|Instagram|Line\/|; wv\)/;
+
+export function detectPlatform(ua: string = navigator.userAgent): PlatformInfo {
+  const isInAppBrowser = IN_APP_BROWSER.test(ua);
   // iPadOS 13+ reports itself as "Macintosh"; touch support gives it away.
   const isIOS =
     /iPad|iPhone|iPod/.test(ua) ||
-    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    (/Macintosh/.test(ua) &&
+      typeof navigator !== "undefined" &&
+      navigator.maxTouchPoints > 1);
   if (isIOS) {
     const isIOSSafari =
       /Safari/.test(ua) &&
-      !/CriOS|FxiOS|EdgiOS|OPiOS|GSA|FBAN|FBAV|Instagram|Line\//.test(ua);
-    return { platform: "ios", isIOSSafari };
+      !isInAppBrowser &&
+      !/CriOS|FxiOS|EdgiOS|OPiOS/.test(ua);
+    const isIOSChrome = /CriOS/.test(ua) && !isInAppBrowser;
+    return { platform: "ios", isIOSSafari, isIOSChrome, isInAppBrowser };
   }
-  if (/Android/i.test(ua)) return { platform: "android", isIOSSafari: false };
-  if (/Mobi|Tablet/i.test(ua)) return { platform: "other", isIOSSafari: false };
-  return { platform: "desktop", isIOSSafari: false };
+  const notIOS = { isIOSSafari: false, isIOSChrome: false, isInAppBrowser };
+  if (/Android/i.test(ua)) return { platform: "android", ...notIOS };
+  if (/Mobi|Tablet/i.test(ua)) return { platform: "other", ...notIOS };
+  return { platform: "desktop", ...notIOS };
+}
+
+/**
+ * Which install banner fits this browser:
+ * - `prompt`: Chromium fired `beforeinstallprompt` (one-tap install).
+ * - `ios-safari` / `ios-chrome`: iOS has no install event; Safari and, since
+ *   iOS 16.4, Chrome add web apps through Share → "Add to Home Screen".
+ * - `android`: Android without the event (another browser, or Chrome holding
+ *   it back after its own prompt was dismissed): the browser menu installs.
+ * Other iOS browsers, in-app web views and desktops without the event get
+ * none (the /download page covers them).
+ */
+export type InstallBannerVariant =
+  | "prompt"
+  | "ios-safari"
+  | "ios-chrome"
+  | "android";
+
+export function getInstallBannerVariant({
+  canPrompt,
+  isInstalled,
+  platform,
+  isIOSSafari,
+  isIOSChrome,
+  isInAppBrowser,
+}: PwaInstallSnapshot): InstallBannerVariant | null {
+  if (isInstalled) return null;
+  if (canPrompt) return "prompt";
+  if (isIOSSafari) return "ios-safari";
+  if (isIOSChrome) return "ios-chrome";
+  if (platform === "android" && !isInAppBrowser) return "android";
+  return null;
 }
 
 function detectInstalled(): boolean {

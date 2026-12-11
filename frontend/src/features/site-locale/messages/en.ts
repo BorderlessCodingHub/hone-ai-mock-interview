@@ -440,7 +440,12 @@ export const en = {
     iosTap: "Tap",
     iosShare: "Share",
     iosThen: "in Safari, then",
+    iosChromeThen: "in the address bar, then",
     iosAddToHomeScreen: "Add to Home Screen",
+    androidOpen: "Open the browser menu",
+    androidMenu: "Menu",
+    androidThen: "and tap",
+    androidAddToHomeScreen: "Add to Home screen",
     dismiss: "Dismiss install prompt",
   },
   comingSoonDialog: {

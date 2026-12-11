@@ -1,6 +1,6 @@
 "use client";
 
-import { Share, SquarePlus, X } from "lucide-react";
+import { EllipsisVertical, Share, SquarePlus, X } from "lucide-react";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -15,12 +15,19 @@ import {
   useSiteLocale,
 } from "@/features/site-locale/site-locale-provider";
 
+import {
+  getInstallBannerVariant,
+  type InstallBannerVariant,
+} from "./pwa-install-store";
 import { usePwaInstall } from "./use-pwa-install";
 
 const BASE_PATH = process.env.__NEXT_ROUTER_BASEPATH ?? "";
 // Prefixed: localStorage is shared with every app on the Labs origin.
 const DISMISSED_KEY = "hone-pwa-install-dismissed-at";
-const DISMISS_FOR_MS = 30 * 24 * 60 * 60 * 1000;
+// A dismissal quiets the banner for a week, not a month: installing is the
+// only way to get a true full-screen Hone on iPhone, so it comes back now
+// and then, but never on every visit.
+const DISMISS_FOR_MS = 7 * 24 * 60 * 60 * 1000;
 const SHOW_DELAY_MS = 3000;
 // Only on "home" screens: never over an interview/study session, and not on
 // /download, which renders its own install UI.
@@ -45,11 +52,13 @@ function rememberDismissal() {
 
 /**
  * Small dismissible install banner: an install button on Chromium
- * (Android/desktop), an "Add to Home Screen" hint on iOS Safari.
+ * (Android/desktop), "Add to Home Screen" steps on iOS (Safari and Chrome)
+ * and on Android browsers without the install event.
  */
 export function InstallPrompt() {
   const pathname = usePathname();
-  const { canPrompt, isInstalled, isIOSSafari } = usePwaInstall();
+  const install = usePwaInstall();
+  const variant = getInstallBannerVariant(install);
   const [ready, setReady] = useState(false);
   const [closed, setClosed] = useState(false);
 
@@ -60,8 +69,7 @@ export function InstallPrompt() {
     return () => window.clearTimeout(timer);
   }, []);
 
-  const eligible = canPrompt || isIOSSafari;
-  if (!ready || closed || isInstalled || !eligible) return null;
+  if (!ready || closed || !variant) return null;
   if (!ALLOWED_PATHS.has(pathname)) return null;
 
   const dismiss = () => {
@@ -69,9 +77,7 @@ export function InstallPrompt() {
     setClosed(true);
   };
 
-  const banner = (
-    <InstallBanner canPrompt={canPrompt} onDismiss={dismiss} />
-  );
+  const banner = <InstallBanner variant={variant} onDismiss={dismiss} />;
 
   // Rendered by the root layout, outside the app/site locale providers. The
   // banner mounts after hydration, so this provider reads the shared locale
@@ -81,14 +87,15 @@ export function InstallPrompt() {
 }
 
 function InstallBanner({
-  canPrompt,
+  variant,
   onDismiss,
 }: {
-  canPrompt: boolean;
+  variant: InstallBannerVariant;
   onDismiss: () => void;
 }) {
   const { t } = useSiteLocale();
   const copy = t.installBanner;
+  const canPrompt = variant === "prompt";
   const [comingSoonOpen, setComingSoonOpen] = useState(false);
 
   return (
@@ -139,6 +146,19 @@ function InstallBanner({
                 onOpenChange={setComingSoonOpen}
               />
             </>
+          ) : variant === "android" ? (
+            <p className="mt-0.5 text-xs leading-relaxed text-text-muted">
+              {copy.androidOpen}{" "}
+              <EllipsisVertical
+                aria-label={copy.androidMenu}
+                className="inline size-3.5 -translate-y-px text-text-strong"
+              />{" "}
+              {copy.androidThen}{" "}
+              <span className="whitespace-nowrap font-medium text-text-strong">
+                {copy.androidAddToHomeScreen}
+              </span>
+              .
+            </p>
           ) : (
             <p className="mt-0.5 text-xs leading-relaxed text-text-muted">
               {copy.iosTap}{" "}
@@ -146,7 +166,7 @@ function InstallBanner({
                 aria-label={copy.iosShare}
                 className="inline size-3.5 -translate-y-px text-text-strong"
               />{" "}
-              {copy.iosThen}{" "}
+              {variant === "ios-chrome" ? copy.iosChromeThen : copy.iosThen}{" "}
               <span className="whitespace-nowrap font-medium text-text-strong">
                 {copy.iosAddToHomeScreen}{" "}
                 <SquarePlus

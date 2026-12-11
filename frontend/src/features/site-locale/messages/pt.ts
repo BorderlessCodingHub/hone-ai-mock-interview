@@ -442,7 +442,12 @@ export const pt: SiteMessages = {
     iosTap: "Toque em",
     iosShare: "Compartilhar",
     iosThen: "no Safari e depois em",
+    iosChromeThen: "na barra de endereço e depois em",
     iosAddToHomeScreen: "Adicionar à Tela de Início",
+    androidOpen: "Abra o menu do navegador",
+    androidMenu: "Menu",
+    androidThen: "e toque em",
+    androidAddToHomeScreen: "Adicionar à tela inicial",
     dismiss: "Dispensar aviso de instalação",
   },
   comingSoonDialog: {
