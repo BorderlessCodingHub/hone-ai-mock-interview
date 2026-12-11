@@ -1,6 +1,9 @@
 import { z } from "zod";
 
-import { reviewPrioritySchema } from "@/modules/interview/validations/interview-schemas";
+import {
+  reviewPrioritySchema,
+  streamActionSchema,
+} from "@/modules/interview/validations/interview-schemas";
 import { interviewLocaleSchema } from "@/shared";
 
 export const reviewItemStatusSchema = z.enum(["active", "learned"]);
@@ -44,9 +47,15 @@ export const createReviewSessionSchema = z.object({
   interviewLocale: interviewLocaleSchema,
 });
 
+/**
+ * Same actions as the interview stream. `action` defaults to "answer". With
+ * "answer", a body without `answer` starts or resumes the session (replays
+ * the pending question); `answer` is ignored for repeat / skip / end.
+ */
 export const reviewSessionStreamBodySchema = z.object({
   answer: z.string().trim().min(1).max(4_000).optional(),
   interviewLocale: interviewLocaleSchema,
+  action: streamActionSchema.default("answer"),
 });
 
 const applyReviewSessionItemSchema = z.object({

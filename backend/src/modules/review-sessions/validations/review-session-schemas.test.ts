@@ -159,7 +159,7 @@ describe("reviewSessionStreamBodySchema", () => {
 
     expect(result.success).toBe(true);
     if (result.success) {
-      expect(result.data).toEqual({ interviewLocale: "en" });
+      expect(result.data).toEqual({ interviewLocale: "en", action: "answer" });
     }
   });
 
@@ -188,6 +188,7 @@ describe("reviewSessionStreamBodySchema", () => {
       expect(result.data).toEqual({
         answer: "I would use a hash map for O(1) lookups.",
         interviewLocale: "pt",
+        action: "answer",
       });
     }
   });
