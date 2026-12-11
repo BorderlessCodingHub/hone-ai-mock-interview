@@ -535,6 +535,69 @@ html:has(.app-shell) body {
   }
 }
 
+/* Phones in a browser tab: mobile browsers only collapse their address bar
+   and toolbar when the document itself scrolls, never for an inner
+   scroller. So on pages flagged `data-document-scroll` (AppShell: every page
+   without its own scroller) the shell grows with its content and the
+   document scrolls: the top bar sticks to the top and the tab bar is fixed
+   to the bottom, with main padded to clear it. Full-bleed screens (chat,
+   study, feedback) keep the locked shell, which pins their composers above
+   the keyboard. The installed PWA (display-mode standalone) has no browser
+   bars and keeps the locked shell too; so do browsers without display-mode
+   support. Unlayered, so these win over the shell's Tailwind utilities. */
+@media (max-width: 767px) and (display-mode: browser) {
+  .app-shell[data-document-scroll] {
+    top: 0;
+    height: auto;
+    /* svh, not dvh: the minimum must not jump while the bars collapse. */
+    min-height: 100svh;
+    overflow: visible;
+    /* Clip stray horizontal overflow without creating a scroll container
+       (which would break the sticky top bar). */
+    overflow-x: clip;
+    /* Sticky footers (e.g. the review report's actions) rest on the tab bar. */
+    --app-sticky-bottom: calc(
+      var(--app-tab-bar-height, 0px) + env(safe-area-inset-bottom, 0px)
+    );
+  }
+
+  .app-shell[data-document-scroll] .app-shell-column {
+    min-height: 100svh;
+    overflow: visible;
+  }
+
+  .app-shell[data-document-scroll] .app-top-bar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+  }
+
+  .app-shell[data-document-scroll] .app-shell-main {
+    flex: 1 0 auto;
+    overflow: visible;
+    padding-bottom: calc(
+      1.25rem + var(--app-tab-bar-height, 0px) +
+        env(safe-area-inset-bottom, 0px)
+    );
+  }
+
+  .app-shell[data-document-scroll] .app-tab-bar {
+    position: fixed;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: 30;
+    padding-inline: env(safe-area-inset-left, 0px)
+      env(safe-area-inset-right, 0px);
+  }
+
+  /* The open drawer covers the page: keep the page behind it still. */
+  html:has(
+    .app-shell[data-document-scroll] #app-mobile-navigation[data-state="open"]
+  ) {
+    overflow: hidden;
+  }
+}
+
 html:has(.landing-canvas) {
   scrollbar-width: thin;
   scrollbar-color: var(--landing-scrollbar-thumb) transparent;

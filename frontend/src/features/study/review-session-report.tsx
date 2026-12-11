@@ -218,8 +218,10 @@ function ReportCardsForm({ sessionId, items, locale }: ReportCardsFormProps) {
       </ul>
 
       {/* Phones: main already pads the page (px-4 sm:px-6, pb-5 above the tab
-          bar), so the bar bleeds into that padding to sit flush with the edges. */}
-      <div className="sticky -bottom-5 -mx-4 border-t border-border-hairline bg-paper-white/95 px-4 py-3 backdrop-blur-sm sm:-mx-6 sm:px-6 md:bottom-0">
+          bar), so the bar bleeds into that padding to sit flush with the edges.
+          When the document scrolls instead (phone browser tab), the shell sets
+          --app-sticky-bottom so the bar rests on the fixed tab bar. */}
+      <div className="sticky bottom-[var(--app-sticky-bottom,-1.25rem)] -mx-4 border-t border-border-hairline bg-paper-white/95 px-4 py-3 backdrop-blur-sm sm:-mx-6 sm:px-6 md:bottom-0">
         <div className="flex justify-end">
           <button
             type="button"
