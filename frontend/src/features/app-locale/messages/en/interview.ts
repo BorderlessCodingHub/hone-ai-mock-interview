@@ -105,6 +105,8 @@ export const interview = {
     connectionLostDetail: "The reply didn't arrive. Your answer is safe.",
     resume: "Resume",
     resumeLabel: "Resume: ask for the interviewer's reply again",
+    /** Send held while a lost reply waits for Resume. */
+    resumeToSendHint: "Tap Resume to continue · you can keep typing",
   },
   /** Voice answers: recording, transcription and the transcript review. */
   voice: {

@@ -6,13 +6,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import {
-  ArrowUp,
-  CodeXml,
-  Maximize2,
-  Minimize2,
-  WifiOff,
-} from "lucide-react";
+import { ArrowUp, CodeXml, Maximize2, Minimize2, WifiOff } from "lucide-react";
 
 import { useAppLocale } from "@/features/app-locale/app-locale-provider";
 import { ComposerButton } from "@/features/interview/composer-button";
@@ -84,6 +78,11 @@ type InterviewChatInputProps = {
    * `hint` as the reason. Typing (and the draft) stay open.
    */
   offline?: { banner: string; hint: string } | null;
+  /**
+   * Send held for this reason (e.g. a lost reply waiting for Resume), shown
+   * where the key hints go. Typing (and the draft) stay open.
+   */
+  sendHold?: string | null;
 };
 
 /** Touch screens: the same media query as the `pointer-coarse` hints. */
@@ -122,6 +121,7 @@ export function InterviewChatInput({
   renderToolbar,
   restoredDraft = null,
   offline = null,
+  sendHold = null,
 }: InterviewChatInputProps) {
   const inputId = useId();
   const hintId = useId();
@@ -130,9 +130,9 @@ export function InterviewChatInput({
   const pendingSelectionRef = useRef<[number, number] | null>(null);
   // The caret / selection the candidate left in the draft, for inserting a
   // transcript there. Only valid while the draft still holds `value`.
-  const lastSelectionRef = useRef<
-    (DraftSelection & { value: string }) | null
-  >(null);
+  const lastSelectionRef = useRef<(DraftSelection & { value: string }) | null>(
+    null,
+  );
   // Esc then Tab leaves the field: Tab indents inside code blocks, so
   // keyboard users need a way out.
   const tabReleasedRef = useRef(false);
@@ -164,13 +164,15 @@ export function InterviewChatInput({
   // never sent or dropped without the candidate choosing.
   const sendBlockedHint = offline
     ? offline.hint
-    : !voice.isPending
-    ? null
-    : voice.phase === "review"
-      ? voice.copy.sendAfterReview
-      : voice.phase === "error"
-        ? voice.copy.sendAfterError
-        : voice.copy.sendAfterRecording;
+    : sendHold
+      ? sendHold
+      : !voice.isPending
+        ? null
+        : voice.phase === "review"
+          ? voice.copy.sendAfterReview
+          : voice.phase === "error"
+            ? voice.copy.sendAfterError
+            : voice.copy.sendAfterRecording;
   const voiceStatus =
     voice.phase === "recording"
       ? voice.copy.recording
@@ -252,7 +254,8 @@ export function InterviewChatInput({
 
   function submit() {
     const content = formatAnswer(draft);
-    if (isInputDisabled || offline || voice.isPending || !content) return;
+    if (isInputDisabled || offline || sendHold || voice.isPending || !content)
+      return;
     lastSelectionRef.current = null;
     onSubmit(content);
     // Back to the transcript to read the interviewer's reply.
@@ -400,7 +403,10 @@ export function InterviewChatInput({
     const el = textareaRef.current;
     if (!el) return;
     el.focus();
-    applyEdit(el, toggleCodeFence(el.value, el.selectionStart, el.selectionEnd));
+    applyEdit(
+      el,
+      toggleCodeFence(el.value, el.selectionStart, el.selectionEnd),
+    );
   }
 
   return (
@@ -643,6 +649,7 @@ export function InterviewChatInput({
               disabled={
                 isInputDisabled ||
                 Boolean(offline) ||
+                Boolean(sendHold) ||
                 voice.isPending ||
                 !draft.trim()
               }

@@ -95,6 +95,8 @@ export const interview: InterviewMessages = {
     connectionLostDetail: "A resposta não chegou. Sua resposta está salva.",
     resume: "Retomar",
     resumeLabel: "Retomar: pedir a resposta do entrevistador de novo",
+    resumeToSendHint:
+      "Toque em Retomar para continuar · você pode seguir digitando",
   },
   voice: {
     record: "Gravar uma resposta por voz",
@@ -105,7 +107,8 @@ export const interview: InterviewMessages = {
     permissionDenied: "A permissão do microfone foi negada.",
     transcribing: "Transcrevendo…",
     genericError: "Não foi possível transcrever a gravação. Tente novamente.",
-    rateLimited: "Muitas solicitações de transcrição. Tente novamente mais tarde.",
+    rateLimited:
+      "Muitas solicitações de transcrição. Tente novamente mais tarde.",
     unsupported: "Seu navegador não oferece suporte à gravação de áudio.",
     cancel: "Cancelar",
     cancelTranscription: "Cancelar transcrição",

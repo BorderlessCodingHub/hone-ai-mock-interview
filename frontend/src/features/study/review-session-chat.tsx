@@ -294,13 +294,15 @@ function ReviewSessionChatContent({ sessionId }: ReviewSessionChatProps) {
     sessionItemsRef.current = session?.items ?? [];
   }, [session?.items]);
 
-  const canSend =
+  // Whether the composer is open for typing.
+  const canType =
     session?.status === "in_progress" &&
     !isStreaming &&
     !isEvaluating &&
-    !isRedirecting &&
-    // The missing reply comes first: no question waits for an answer.
-    lostTurn === null;
+    !isRedirecting;
+  // The missing reply comes first: no question waits for an answer. As in
+  // the interview, the field stays editable meanwhile (only Send is held).
+  const canSend = canType && lostTurn === null;
   const showWelcome =
     messages.length === 0 &&
     lostTurn === null &&
@@ -1013,7 +1015,8 @@ function ReviewSessionChatContent({ sessionId }: ReviewSessionChatProps) {
           draft={draft}
           onDraftChange={setDraft}
           onSubmit={handleSubmit}
-          canSend={canSend}
+          canSend={canType}
+          sendHold={lostTurn !== null ? statusCopy.resumeToSendHint : null}
           isStreaming={isStreaming}
           isFinished={false}
           locale={locale}
