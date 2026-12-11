@@ -39,6 +39,7 @@ export type ReviewSessionMinAggregateOutputType = {
   userId: number | null
   status: $Enums.ReviewSessionStatus | null
   interviewLocale: $Enums.InterviewLocale | null
+  endedEarly: boolean | null
   createdAt: Date | null
   evaluatedAt: Date | null
   completedAt: Date | null
@@ -49,6 +50,7 @@ export type ReviewSessionMaxAggregateOutputType = {
   userId: number | null
   status: $Enums.ReviewSessionStatus | null
   interviewLocale: $Enums.InterviewLocale | null
+  endedEarly: boolean | null
   createdAt: Date | null
   evaluatedAt: Date | null
   completedAt: Date | null
@@ -59,6 +61,7 @@ export type ReviewSessionCountAggregateOutputType = {
   userId: number
   status: number
   interviewLocale: number
+  endedEarly: number
   createdAt: number
   evaluatedAt: number
   completedAt: number
@@ -79,6 +82,7 @@ export type ReviewSessionMinAggregateInputType = {
   userId?: true
   status?: true
   interviewLocale?: true
+  endedEarly?: true
   createdAt?: true
   evaluatedAt?: true
   completedAt?: true
@@ -89,6 +93,7 @@ export type ReviewSessionMaxAggregateInputType = {
   userId?: true
   status?: true
   interviewLocale?: true
+  endedEarly?: true
   createdAt?: true
   evaluatedAt?: true
   completedAt?: true
@@ -99,6 +104,7 @@ export type ReviewSessionCountAggregateInputType = {
   userId?: true
   status?: true
   interviewLocale?: true
+  endedEarly?: true
   createdAt?: true
   evaluatedAt?: true
   completedAt?: true
@@ -196,6 +202,7 @@ export type ReviewSessionGroupByOutputType = {
   userId: number
   status: $Enums.ReviewSessionStatus
   interviewLocale: $Enums.InterviewLocale
+  endedEarly: boolean
   createdAt: Date
   evaluatedAt: Date | null
   completedAt: Date | null
@@ -229,6 +236,7 @@ export type ReviewSessionWhereInput = {
   userId?: Prisma.IntFilter<"ReviewSession"> | number
   status?: Prisma.EnumReviewSessionStatusFilter<"ReviewSession"> | $Enums.ReviewSessionStatus
   interviewLocale?: Prisma.EnumInterviewLocaleFilter<"ReviewSession"> | $Enums.InterviewLocale
+  endedEarly?: Prisma.BoolFilter<"ReviewSession"> | boolean
   createdAt?: Prisma.DateTimeFilter<"ReviewSession"> | Date | string
   evaluatedAt?: Prisma.DateTimeNullableFilter<"ReviewSession"> | Date | string | null
   completedAt?: Prisma.DateTimeNullableFilter<"ReviewSession"> | Date | string | null
@@ -241,6 +249,7 @@ export type ReviewSessionOrderByWithRelationInput = {
   userId?: Prisma.SortOrder
   status?: Prisma.SortOrder
   interviewLocale?: Prisma.SortOrder
+  endedEarly?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   evaluatedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   completedAt?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -256,6 +265,7 @@ export type ReviewSessionWhereUniqueInput = Prisma.AtLeast<{
   userId?: Prisma.IntFilter<"ReviewSession"> | number
   status?: Prisma.EnumReviewSessionStatusFilter<"ReviewSession"> | $Enums.ReviewSessionStatus
   interviewLocale?: Prisma.EnumInterviewLocaleFilter<"ReviewSession"> | $Enums.InterviewLocale
+  endedEarly?: Prisma.BoolFilter<"ReviewSession"> | boolean
   createdAt?: Prisma.DateTimeFilter<"ReviewSession"> | Date | string
   evaluatedAt?: Prisma.DateTimeNullableFilter<"ReviewSession"> | Date | string | null
   completedAt?: Prisma.DateTimeNullableFilter<"ReviewSession"> | Date | string | null
@@ -268,6 +278,7 @@ export type ReviewSessionOrderByWithAggregationInput = {
   userId?: Prisma.SortOrder
   status?: Prisma.SortOrder
   interviewLocale?: Prisma.SortOrder
+  endedEarly?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   evaluatedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   completedAt?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -286,6 +297,7 @@ export type ReviewSessionScalarWhereWithAggregatesInput = {
   userId?: Prisma.IntWithAggregatesFilter<"ReviewSession"> | number
   status?: Prisma.EnumReviewSessionStatusWithAggregatesFilter<"ReviewSession"> | $Enums.ReviewSessionStatus
   interviewLocale?: Prisma.EnumInterviewLocaleWithAggregatesFilter<"ReviewSession"> | $Enums.InterviewLocale
+  endedEarly?: Prisma.BoolWithAggregatesFilter<"ReviewSession"> | boolean
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"ReviewSession"> | Date | string
   evaluatedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"ReviewSession"> | Date | string | null
   completedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"ReviewSession"> | Date | string | null
@@ -295,6 +307,7 @@ export type ReviewSessionCreateInput = {
   id?: string
   status?: $Enums.ReviewSessionStatus
   interviewLocale?: $Enums.InterviewLocale
+  endedEarly?: boolean
   createdAt?: Date | string
   evaluatedAt?: Date | string | null
   completedAt?: Date | string | null
@@ -307,6 +320,7 @@ export type ReviewSessionUncheckedCreateInput = {
   userId: number
   status?: $Enums.ReviewSessionStatus
   interviewLocale?: $Enums.InterviewLocale
+  endedEarly?: boolean
   createdAt?: Date | string
   evaluatedAt?: Date | string | null
   completedAt?: Date | string | null
@@ -317,6 +331,7 @@ export type ReviewSessionUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumReviewSessionStatusFieldUpdateOperationsInput | $Enums.ReviewSessionStatus
   interviewLocale?: Prisma.EnumInterviewLocaleFieldUpdateOperationsInput | $Enums.InterviewLocale
+  endedEarly?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   evaluatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -329,6 +344,7 @@ export type ReviewSessionUncheckedUpdateInput = {
   userId?: Prisma.IntFieldUpdateOperationsInput | number
   status?: Prisma.EnumReviewSessionStatusFieldUpdateOperationsInput | $Enums.ReviewSessionStatus
   interviewLocale?: Prisma.EnumInterviewLocaleFieldUpdateOperationsInput | $Enums.InterviewLocale
+  endedEarly?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   evaluatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -340,6 +356,7 @@ export type ReviewSessionCreateManyInput = {
   userId: number
   status?: $Enums.ReviewSessionStatus
   interviewLocale?: $Enums.InterviewLocale
+  endedEarly?: boolean
   createdAt?: Date | string
   evaluatedAt?: Date | string | null
   completedAt?: Date | string | null
@@ -349,6 +366,7 @@ export type ReviewSessionUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumReviewSessionStatusFieldUpdateOperationsInput | $Enums.ReviewSessionStatus
   interviewLocale?: Prisma.EnumInterviewLocaleFieldUpdateOperationsInput | $Enums.InterviewLocale
+  endedEarly?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   evaluatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -359,6 +377,7 @@ export type ReviewSessionUncheckedUpdateManyInput = {
   userId?: Prisma.IntFieldUpdateOperationsInput | number
   status?: Prisma.EnumReviewSessionStatusFieldUpdateOperationsInput | $Enums.ReviewSessionStatus
   interviewLocale?: Prisma.EnumInterviewLocaleFieldUpdateOperationsInput | $Enums.InterviewLocale
+  endedEarly?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   evaluatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -369,6 +388,7 @@ export type ReviewSessionCountOrderByAggregateInput = {
   userId?: Prisma.SortOrder
   status?: Prisma.SortOrder
   interviewLocale?: Prisma.SortOrder
+  endedEarly?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   evaluatedAt?: Prisma.SortOrder
   completedAt?: Prisma.SortOrder
@@ -383,6 +403,7 @@ export type ReviewSessionMaxOrderByAggregateInput = {
   userId?: Prisma.SortOrder
   status?: Prisma.SortOrder
   interviewLocale?: Prisma.SortOrder
+  endedEarly?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   evaluatedAt?: Prisma.SortOrder
   completedAt?: Prisma.SortOrder
@@ -393,6 +414,7 @@ export type ReviewSessionMinOrderByAggregateInput = {
   userId?: Prisma.SortOrder
   status?: Prisma.SortOrder
   interviewLocale?: Prisma.SortOrder
+  endedEarly?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   evaluatedAt?: Prisma.SortOrder
   completedAt?: Prisma.SortOrder
@@ -481,6 +503,7 @@ export type ReviewSessionCreateWithoutItemsInput = {
   id?: string
   status?: $Enums.ReviewSessionStatus
   interviewLocale?: $Enums.InterviewLocale
+  endedEarly?: boolean
   createdAt?: Date | string
   evaluatedAt?: Date | string | null
   completedAt?: Date | string | null
@@ -492,6 +515,7 @@ export type ReviewSessionUncheckedCreateWithoutItemsInput = {
   userId: number
   status?: $Enums.ReviewSessionStatus
   interviewLocale?: $Enums.InterviewLocale
+  endedEarly?: boolean
   createdAt?: Date | string
   evaluatedAt?: Date | string | null
   completedAt?: Date | string | null
@@ -517,6 +541,7 @@ export type ReviewSessionUpdateWithoutItemsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumReviewSessionStatusFieldUpdateOperationsInput | $Enums.ReviewSessionStatus
   interviewLocale?: Prisma.EnumInterviewLocaleFieldUpdateOperationsInput | $Enums.InterviewLocale
+  endedEarly?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   evaluatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -528,6 +553,7 @@ export type ReviewSessionUncheckedUpdateWithoutItemsInput = {
   userId?: Prisma.IntFieldUpdateOperationsInput | number
   status?: Prisma.EnumReviewSessionStatusFieldUpdateOperationsInput | $Enums.ReviewSessionStatus
   interviewLocale?: Prisma.EnumInterviewLocaleFieldUpdateOperationsInput | $Enums.InterviewLocale
+  endedEarly?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   evaluatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -537,6 +563,7 @@ export type ReviewSessionCreateWithoutUserInput = {
   id?: string
   status?: $Enums.ReviewSessionStatus
   interviewLocale?: $Enums.InterviewLocale
+  endedEarly?: boolean
   createdAt?: Date | string
   evaluatedAt?: Date | string | null
   completedAt?: Date | string | null
@@ -547,6 +574,7 @@ export type ReviewSessionUncheckedCreateWithoutUserInput = {
   id?: string
   status?: $Enums.ReviewSessionStatus
   interviewLocale?: $Enums.InterviewLocale
+  endedEarly?: boolean
   createdAt?: Date | string
   evaluatedAt?: Date | string | null
   completedAt?: Date | string | null
@@ -587,6 +615,7 @@ export type ReviewSessionScalarWhereInput = {
   userId?: Prisma.IntFilter<"ReviewSession"> | number
   status?: Prisma.EnumReviewSessionStatusFilter<"ReviewSession"> | $Enums.ReviewSessionStatus
   interviewLocale?: Prisma.EnumInterviewLocaleFilter<"ReviewSession"> | $Enums.InterviewLocale
+  endedEarly?: Prisma.BoolFilter<"ReviewSession"> | boolean
   createdAt?: Prisma.DateTimeFilter<"ReviewSession"> | Date | string
   evaluatedAt?: Prisma.DateTimeNullableFilter<"ReviewSession"> | Date | string | null
   completedAt?: Prisma.DateTimeNullableFilter<"ReviewSession"> | Date | string | null
@@ -596,6 +625,7 @@ export type ReviewSessionCreateManyUserInput = {
   id?: string
   status?: $Enums.ReviewSessionStatus
   interviewLocale?: $Enums.InterviewLocale
+  endedEarly?: boolean
   createdAt?: Date | string
   evaluatedAt?: Date | string | null
   completedAt?: Date | string | null
@@ -605,6 +635,7 @@ export type ReviewSessionUpdateWithoutUserInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumReviewSessionStatusFieldUpdateOperationsInput | $Enums.ReviewSessionStatus
   interviewLocale?: Prisma.EnumInterviewLocaleFieldUpdateOperationsInput | $Enums.InterviewLocale
+  endedEarly?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   evaluatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -615,6 +646,7 @@ export type ReviewSessionUncheckedUpdateWithoutUserInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumReviewSessionStatusFieldUpdateOperationsInput | $Enums.ReviewSessionStatus
   interviewLocale?: Prisma.EnumInterviewLocaleFieldUpdateOperationsInput | $Enums.InterviewLocale
+  endedEarly?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   evaluatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -625,6 +657,7 @@ export type ReviewSessionUncheckedUpdateManyWithoutUserInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumReviewSessionStatusFieldUpdateOperationsInput | $Enums.ReviewSessionStatus
   interviewLocale?: Prisma.EnumInterviewLocaleFieldUpdateOperationsInput | $Enums.InterviewLocale
+  endedEarly?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   evaluatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -666,6 +699,7 @@ export type ReviewSessionSelect<ExtArgs extends runtime.Types.Extensions.Interna
   userId?: boolean
   status?: boolean
   interviewLocale?: boolean
+  endedEarly?: boolean
   createdAt?: boolean
   evaluatedAt?: boolean
   completedAt?: boolean
@@ -679,6 +713,7 @@ export type ReviewSessionSelectCreateManyAndReturn<ExtArgs extends runtime.Types
   userId?: boolean
   status?: boolean
   interviewLocale?: boolean
+  endedEarly?: boolean
   createdAt?: boolean
   evaluatedAt?: boolean
   completedAt?: boolean
@@ -690,6 +725,7 @@ export type ReviewSessionSelectUpdateManyAndReturn<ExtArgs extends runtime.Types
   userId?: boolean
   status?: boolean
   interviewLocale?: boolean
+  endedEarly?: boolean
   createdAt?: boolean
   evaluatedAt?: boolean
   completedAt?: boolean
@@ -701,12 +737,13 @@ export type ReviewSessionSelectScalar = {
   userId?: boolean
   status?: boolean
   interviewLocale?: boolean
+  endedEarly?: boolean
   createdAt?: boolean
   evaluatedAt?: boolean
   completedAt?: boolean
 }
 
-export type ReviewSessionOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "status" | "interviewLocale" | "createdAt" | "evaluatedAt" | "completedAt", ExtArgs["result"]["reviewSession"]>
+export type ReviewSessionOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "status" | "interviewLocale" | "endedEarly" | "createdAt" | "evaluatedAt" | "completedAt", ExtArgs["result"]["reviewSession"]>
 export type ReviewSessionInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   items?: boolean | Prisma.ReviewSession$itemsArgs<ExtArgs>
@@ -730,6 +767,10 @@ export type $ReviewSessionPayload<ExtArgs extends runtime.Types.Extensions.Inter
     userId: number
     status: $Enums.ReviewSessionStatus
     interviewLocale: $Enums.InterviewLocale
+    /**
+     * The learner ended the study session before every item was finished.
+     */
+    endedEarly: boolean
     createdAt: Date
     evaluatedAt: Date | null
     completedAt: Date | null
@@ -1162,6 +1203,7 @@ export interface ReviewSessionFieldRefs {
   readonly userId: Prisma.FieldRef<"ReviewSession", 'Int'>
   readonly status: Prisma.FieldRef<"ReviewSession", 'ReviewSessionStatus'>
   readonly interviewLocale: Prisma.FieldRef<"ReviewSession", 'InterviewLocale'>
+  readonly endedEarly: Prisma.FieldRef<"ReviewSession", 'Boolean'>
   readonly createdAt: Prisma.FieldRef<"ReviewSession", 'DateTime'>
   readonly evaluatedAt: Prisma.FieldRef<"ReviewSession", 'DateTime'>
   readonly completedAt: Prisma.FieldRef<"ReviewSession", 'DateTime'>
