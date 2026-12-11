@@ -427,8 +427,12 @@ export function InterviewChatInput({
       // Hooks for the phone-keyboard layout rules in index.css.
       data-chat-composer=""
       data-expanded={isExpanded ? "" : undefined}
+      // When the document scrolls (phones in a browser tab) the composer
+      // sticks above the tab bar, or above the keyboard while typing
+      // (--app-sticky-bottom), on a white band across the pane's gutters.
       className={cn(
         "mt-2 flex min-h-0 flex-col sm:mt-4",
+        "doc-scroll:sticky doc-scroll:bottom-(--app-sticky-bottom) doc-scroll:z-10 doc-scroll:-mx-3 doc-scroll:mt-0 doc-scroll:bg-paper-white doc-scroll:px-3 doc-scroll:pt-2 doc-scroll:pb-2 doc-scroll:sm:-mx-4 doc-scroll:sm:px-4",
         isFinished && "max-md:hidden",
         isExpanded && "flex-1",
       )}
