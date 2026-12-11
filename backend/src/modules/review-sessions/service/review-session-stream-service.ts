@@ -71,6 +71,16 @@ type ReviewSessionStreamBody = {
 };
 
 export class ReviewSessionStreamService {
+  /**
+   * Evaluations started in the background, by session and then by item. An
+   * item leaves the map once its evaluation settles (saved or failed), so the
+   * map only holds work still running in this process.
+   */
+  private readonly backgroundEvaluations = new Map<
+    string,
+    Map<string, Promise<void>>
+  >();
+
   constructor(
     private readonly reviewSessionRepository: ReviewSessionRepository,
     private readonly questionGenerator: IReviewSessionQuestionGenerator,
@@ -137,11 +147,13 @@ export class ReviewSessionStreamService {
     // A call without an answer starts or resumes the session: it replays the
     // pending question, generates a missing one (a previous stream failed or
     // was cut off) or re-runs an evaluation that never finished.
+    let answeredItemId: string | undefined;
     if (answer) {
       const currentItem = findCurrentItem(session.items, questionCount);
       if (!currentItem?.pendingQuestion) {
         throw new BadRequestError("No pending question to answer");
       }
+      answeredItemId = currentItem.id;
 
       await this.reviewSessionRepository.appendTurn(currentItem.id, {
         question: currentItem.pendingQuestion,
@@ -168,6 +180,27 @@ export class ReviewSessionStreamService {
     const allItemsComplete = session.items.every(
       (item) => item.turns.length >= questionCount,
     );
+
+    // The answer finished an item but not the session: evaluate that item
+    // now, without holding up the next question. The last item is evaluated
+    // by the end-of-session run below.
+    if (answeredItemId && !allItemsComplete) {
+      const answeredItem = session.items.find(
+        (item) => item.id === answeredItemId,
+      );
+      if (
+        answeredItem &&
+        answeredItem.turns.length >= questionCount &&
+        answeredItem.suggestedStatus === null
+      ) {
+        this.startBackgroundEvaluation(
+          userId,
+          sessionId,
+          answeredItem,
+          interviewLocale,
+        );
+      }
+    }
 
     res.writeHead(200, SSE_HEADERS);
     res.flushHeaders();
@@ -365,28 +398,25 @@ export class ReviewSessionStreamService {
       return;
     }
 
+    // Most items were evaluated in the background as soon as their last
+    // answer arrived. Wait for the ones still running here, then evaluate
+    // only the items that have no stored result: the last item, and any
+    // whose background run failed or was lost to a restart.
+    await this.waitForBackgroundEvaluations(sessionId);
+
+    const stored =
+      (await this.reviewSessionRepository.findByIdAndUserId(
+        sessionId,
+        userId,
+      )) ?? session;
+    const missingItems = stored.items.filter(
+      (item) => item.suggestedStatus === null,
+    );
+
     const results = await Promise.allSettled(
-      session.items.map(async (item) => {
-        const usageCapture = createUsageCaptureCallback();
-        const evaluation = await this.evaluator.evaluate(
-          {
-            topic: item.topic,
-            angle: item.angle,
-            description: item.description,
-            currentPriority: item.currentPriority,
-            turns: item.turns,
-            interviewLocale,
-          },
-          { callbacks: [usageCapture.callback] },
-        );
-
-        await this.tokenUsageService.recordUsage(
-          userId,
-          usageCapture.getUsage(),
-        );
-
-        return { item, evaluation };
-      }),
+      missingItems.map((item) =>
+        this.evaluateItem(userId, item, interviewLocale),
+      ),
     );
 
     // The evaluations are paid for by now: persist them even if the client
@@ -395,13 +425,12 @@ export class ReviewSessionStreamService {
 
     for (let index = 0; index < results.length; index++) {
       const result = results[index]!;
-      const item = session.items[index]!;
+      const item = missingItems[index]!;
 
       if (result.status === "fulfilled") {
-        const { evaluation } = result.value;
         await this.reviewSessionRepository.saveSuggestions(
           item.id,
-          toSuggestion(evaluation),
+          toSuggestion(result.value),
         );
         continue;
       }
@@ -466,6 +495,88 @@ export class ReviewSessionStreamService {
     });
     writeDone(res);
     res.end();
+  }
+
+  private async evaluateItem(
+    userId: number,
+    item: ReviewSessionItemRecord,
+    interviewLocale: InterviewLocale,
+  ): Promise<ReviewSessionEvaluationOutput> {
+    const usageCapture = createUsageCaptureCallback();
+    const evaluation = await this.evaluator.evaluate(
+      {
+        topic: item.topic,
+        angle: item.angle,
+        description: item.description,
+        currentPriority: item.currentPriority,
+        turns: item.turns,
+        interviewLocale,
+      },
+      { callbacks: [usageCapture.callback] },
+    );
+
+    await this.tokenUsageService.recordUsage(userId, usageCapture.getUsage());
+
+    return evaluation;
+  }
+
+  /**
+   * Evaluates a finished item without blocking the turn. The result is saved
+   * only if the item has none yet, and a failure is just logged: the item
+   * keeps no result and is evaluated again when the session ends.
+   */
+  private startBackgroundEvaluation(
+    userId: number,
+    sessionId: string,
+    item: ReviewSessionItemRecord,
+    interviewLocale: InterviewLocale,
+  ): void {
+    let running = this.backgroundEvaluations.get(sessionId);
+    if (running?.has(item.id)) {
+      return;
+    }
+    if (!running) {
+      running = new Map();
+      this.backgroundEvaluations.set(sessionId, running);
+    }
+    const sessionEvaluations = running;
+
+    const evaluation = this.evaluateItem(userId, item, interviewLocale)
+      .then(async (output) => {
+        await this.reviewSessionRepository.saveSuggestionsIfMissing(
+          item.id,
+          toSuggestion(output),
+        );
+      })
+      .catch((err: unknown) => {
+        logStreamError({
+          flow: "review-session",
+          userId,
+          sessionId,
+          err,
+          reviewSessionItemId: item.id,
+        });
+      })
+      .finally(() => {
+        sessionEvaluations.delete(item.id);
+        if (
+          sessionEvaluations.size === 0 &&
+          this.backgroundEvaluations.get(sessionId) === sessionEvaluations
+        ) {
+          this.backgroundEvaluations.delete(sessionId);
+        }
+      });
+
+    sessionEvaluations.set(item.id, evaluation);
+  }
+
+  private async waitForBackgroundEvaluations(sessionId: string): Promise<void> {
+    const running = this.backgroundEvaluations.get(sessionId);
+    if (!running) {
+      return;
+    }
+    // These promises never reject: failures are caught and logged.
+    await Promise.all([...running.values()]);
   }
 }
 
