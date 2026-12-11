@@ -34,9 +34,11 @@ export function StudySelectionBar({
   // are measured inside that padding; the negative bottom pins the bar to the
   // real edge. --app-safe-bottom is 0 above the phone tab bar (which already
   // clears the home indicator) and the inset itself everywhere else.
+  // When the document scrolls instead (phone browser tab), the bar rests on
+  // the fixed tab bar (--app-sticky-bottom).
   return (
     <div
-      className={`sticky -bottom-4 z-10 -mx-4 border-t border-border-hairline bg-paper-white px-4 py-2 pb-[max(0.5rem,var(--app-safe-bottom))] sm:-bottom-6 sm:-mx-6 sm:px-6 md:-bottom-8 md:-mx-10 md:px-10 md:py-3 md:pb-[max(0.75rem,var(--app-safe-bottom))] ${hideOnPhone ? "max-md:hidden" : ""}`}
+      className={`sticky -bottom-4 z-10 -mx-4 border-t border-border-hairline bg-paper-white px-4 py-2 pb-[max(0.5rem,var(--app-safe-bottom))] sm:-bottom-6 sm:-mx-6 sm:px-6 md:-bottom-8 md:-mx-10 md:px-10 md:py-3 md:pb-[max(0.75rem,var(--app-safe-bottom))] doc-scroll:bottom-(--app-sticky-bottom) ${hideOnPhone ? "max-md:hidden" : ""}`}
     >
       {quotaExhausted && quotaHint && (
         <div className="mx-auto mb-2 max-w-xl sm:mr-0">{quotaHint}</div>
