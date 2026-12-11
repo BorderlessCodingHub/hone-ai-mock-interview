@@ -84,7 +84,34 @@ type ReviewSessionStreamBody = {
   interviewLocale: InterviewLocale;
   /** Defaults to "answer". `answer` is ignored for the other actions. */
   action?: CandidateAction;
+  /**
+   * Client id of this turn, reused when the same turn is sent again: a turn
+   * already stored is never stored twice.
+   */
+  turnId?: string;
 };
+
+/**
+ * Where a turn id stands among the stored turns: absent, the newest turn of
+ * the session, or an older one. Items are answered in order, so the newest
+ * turn is the last turn of the last item that has any.
+ */
+function findStoredTurn(
+  items: ReviewSessionItemRecord[],
+  turnId: string,
+): "missing" | "latest" | "superseded" {
+  const found = items.some((item) =>
+    item.turns.some((turn) => turn.turnId === turnId),
+  );
+  if (!found) {
+    return "missing";
+  }
+  const lastItemWithTurns = [...items]
+    .reverse()
+    .find((item) => item.turns.length > 0);
+  const latest = lastItemWithTurns?.turns[lastItemWithTurns.turns.length - 1];
+  return latest?.turnId === turnId ? "latest" : "superseded";
+}
 
 function replaceItem(
   session: ReviewSessionRecord,
@@ -150,9 +177,9 @@ export class ReviewSessionStreamService {
     body: ReviewSessionStreamBody,
     res: Response,
   ): Promise<void> {
-    const { interviewLocale } = body;
-    const action: CandidateAction = body.action ?? "answer";
-    const answer = action === "answer" ? body.answer : undefined;
+    const { interviewLocale, turnId } = body;
+    let action: CandidateAction = body.action ?? "answer";
+    let answer = action === "answer" ? body.answer : undefined;
     const questionCount = env.REVIEW_SESSION_QUESTION_COUNT;
 
     let session = await this.reviewSessionRepository.findByIdAndUserId(
@@ -163,6 +190,37 @@ export class ReviewSessionStreamService {
     if (!session) {
       throw new NotFoundError("Review session not found");
     }
+
+    // The same turn sent again (a resend after a dropped connection, or a
+    // retry of a failed one). It is never stored twice.
+    if (turnId) {
+      const stored = findStoredTurn(session.items, turnId);
+
+      if (stored === "superseded") {
+        throw new ConflictError(
+          "This answer was already handled",
+          "turn_superseded",
+        );
+      }
+
+      if (stored === "latest") {
+        if (
+          session.status === "pending_review" ||
+          session.status === "completed"
+        ) {
+          // The turn finished the session: send the final report back, no
+          // model call.
+          this.replayFinalReport(res, session);
+          return;
+        }
+        // Stored, but the run that took it may have ended before its reply:
+        // continue like a resume (pending question, a missing one, or the
+        // evaluation), without storing the turn again.
+        action = "answer";
+        answer = undefined;
+      }
+    }
+    const turnIdField = turnId ? { turnId } : {};
 
     if (
       session.status === "pending_review" ||
@@ -192,15 +250,20 @@ export class ReviewSessionStreamService {
             question: pendingQuestion,
             answer: CANDIDATE_ACTION_MARKERS.end,
             kind: "end" as const,
+            ...turnIdField,
           };
+          // Flagged first: a resend of this turn then finds the session
+          // already ending and resumes the evaluation.
+          await this.reviewSessionRepository.markEndedEarly(sessionId);
           await this.reviewSessionRepository.appendTurn(currentItem.id, turn);
           session = replaceItem(session, currentItem.id, (item) => ({
             ...item,
             turns: [...item.turns, turn],
             pendingQuestion: null,
           }));
+        } else {
+          await this.reviewSessionRepository.markEndedEarly(sessionId);
         }
-        await this.reviewSessionRepository.markEndedEarly(sessionId);
         session = { ...session, endedEarly: true };
       }
     } else if (action === "repeat" || action === "skip") {
@@ -211,6 +274,7 @@ export class ReviewSessionStreamService {
         question: currentItem.pendingQuestion,
         answer: CANDIDATE_ACTION_MARKERS[action],
         kind: action,
+        ...turnIdField,
       };
 
       if (action === "repeat") {
@@ -243,6 +307,7 @@ export class ReviewSessionStreamService {
         question: currentItem.pendingQuestion,
         answer,
         kind: "answer" as const,
+        ...turnIdField,
       };
 
       await this.reviewSessionRepository.appendTurn(currentItem.id, turn);
@@ -397,6 +462,18 @@ export class ReviewSessionStreamService {
       stopHeartbeat();
       res.off("close", onClose);
     }
+  }
+
+  /** Resend of the turn that finished the session: its final report again. */
+  private replayFinalReport(res: Response, session: ReviewSessionRecord): void {
+    res.writeHead(200, SSE_HEADERS);
+    res.flushHeaders();
+    writeFinalReport(res, {
+      status: session.status === "completed" ? "completed" : "pending_review",
+      interviewLocale: session.interviewLocale,
+      endedEarly: session.endedEarly,
+      items: session.items,
+    });
   }
 
   private async streamQuestion(
