@@ -1,4 +1,4 @@
-import { getCurrentQuestion } from "@/features/interview/lib/current-question";
+import { getCurrentQuestion } from "../../interview/lib/current-question";
 
 import type { ReviewDisplayMessage } from "./review-display-messages";
 
