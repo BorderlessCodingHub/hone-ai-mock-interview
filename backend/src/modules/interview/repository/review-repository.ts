@@ -43,6 +43,18 @@ function toReviewItemRecord(row: PrismaReviewItem): ReviewItemRecord {
 
 const PAIR_SIMILARITY_THRESHOLD = 0.7;
 
+export type ListRelevantForGenerationParams = {
+  /** Free-text phrases from the interview the items are ranked against. */
+  queries: string[];
+  /** Maximum number of items returned. */
+  limit: number;
+  /**
+   * How many open items (highest priority first, then most recently updated)
+   * are always kept, whatever their relevance, so active topics stay visible.
+   */
+  pinnedLimit: number;
+};
+
 export class ReviewRepository {
   async listByUserId(userId: number): Promise<ReviewItemRecord[]> {
     const rows = await prisma.reviewItem.findMany({
@@ -50,6 +62,87 @@ export class ReviewRepository {
       orderBy: { updatedAt: "desc" },
     });
     return rows.map(toReviewItemRecord);
+  }
+
+  /**
+   * The user's review items most related to an interview, at most `limit`.
+   *
+   * Each item is scored by the best pg_trgm `word_similarity` of its topic and
+   * of its angle against any of the query phrases (both weighted equally, so
+   * an item scores 1 when both appear in the same phrase). The `pinnedLimit`
+   * open items with the highest priority come first; the remaining slots go
+   * to the highest scores, ties broken by the most recent update. A user with
+   * `limit` items or fewer gets all of them. The result is ordered by
+   * `updatedAt` desc, like `listByUserId`.
+   */
+  async listRelevantForGeneration(
+    userId: number,
+    params: ListRelevantForGenerationParams,
+  ): Promise<ReviewItemRecord[]> {
+    const limit = Math.max(0, Math.floor(params.limit));
+    if (limit === 0) {
+      return [];
+    }
+    const pinnedLimit = Math.max(0, Math.floor(params.pinnedLimit));
+
+    const rows = await prisma.$queryRaw<ReviewItemRecord[]>`
+      WITH queries AS (
+        SELECT unnest(${params.queries}::text[]) AS query
+      ),
+      ranked AS (
+        SELECT
+          item.*,
+          COALESCE(
+            (
+              SELECT MAX(
+                0.5 * word_similarity(item."topic", queries.query)
+                + 0.5 * word_similarity(item."angle", queries.query)
+              )
+              FROM queries
+            ),
+            0
+          ) AS relevance,
+          CASE
+            WHEN item."status" = 'active' THEN ROW_NUMBER() OVER (
+              PARTITION BY item."status"
+              ORDER BY
+                CASE item."priority"
+                  WHEN 'high' THEN 0
+                  WHEN 'medium' THEN 1
+                  ELSE 2
+                END,
+                item."updated_at" DESC
+            )
+          END AS pin_rank
+        FROM "review_items" AS item
+        WHERE item."user_id" = ${userId}
+      )
+      SELECT
+        "id",
+        "user_id" AS "userId",
+        "session_id" AS "sessionId",
+        "topic",
+        "angle",
+        "description",
+        "priority"::text AS "priority",
+        "status"::text AS "status",
+        "learned_at" AS "learnedAt",
+        "created_at" AS "createdAt",
+        "updated_at" AS "updatedAt"
+      FROM ranked
+      ORDER BY
+        COALESCE(pin_rank <= ${pinnedLimit}, false) DESC,
+        relevance DESC,
+        "updated_at" DESC,
+        "id"
+      LIMIT ${limit}
+    `;
+
+    return rows.sort(
+      (a, b) =>
+        b.updatedAt.getTime() - a.updatedAt.getTime() ||
+        a.id.localeCompare(b.id),
+    );
   }
 
   async deleteByIdAndUserId(id: string, userId: number): Promise<boolean> {
