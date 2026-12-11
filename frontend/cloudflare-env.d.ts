@@ -9,8 +9,7 @@ interface __BaseEnv_CloudflareEnv {
 	BETTER_AUTH_SECRET: string;
 	BETTER_AUTH_URL: string;
 	BORDERLESS_API_BASE: string;
-	SERVER_INTERNAL_URL: string;
-	INTERNAL_AUTH_SYNC_SECRET: string;
+	HONE_JWT_SECRET: string;
 	WORKER_SELF_REFERENCE: Fetcher /* ai-mock-interview */;
 }
 declare namespace Cloudflare {
