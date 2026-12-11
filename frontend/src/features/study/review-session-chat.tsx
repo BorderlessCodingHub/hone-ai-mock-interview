@@ -18,7 +18,9 @@ import { useAppLocale } from "@/features/app-locale/app-locale-provider";
 import { useAuth } from "@/features/auth/session-provider";
 import { useInterviewLocale } from "@/features/interview-locale/use-interview-locale";
 import { InterviewChatInput } from "@/features/interview/interview-chat-input";
+import { InterviewConnectionLost } from "@/features/interview/interview-connection-lost";
 import { InterviewCurrentQuestion } from "@/features/interview/interview-current-question";
+import { createStallWatchdog } from "@/features/interview/lib/connection-status";
 import { formatTopicAngleLabel } from "@/features/study/lib/format-topic-angle";
 import {
   InterviewMessageList,
@@ -55,6 +57,11 @@ import {
 } from "./lib/review-display-messages";
 import { dropUnsentAnswer, isAnswerSaved } from "./lib/review-draft";
 import { clearLastReviewSessionId } from "./lib/review-session-storage";
+import {
+  RESUME_RETRY_MS,
+  resolveLostReply,
+  shouldRetryResume,
+} from "./lib/review-turn-recovery";
 import { ReviewSessionProgress } from "./review-session-progress";
 
 function ReviewTopicDivider({ topic }: { topic: string }) {
@@ -72,10 +79,20 @@ type ReviewDisplayItem =
   | { type: "message"; message: DisplayMessage };
 
 /** The chat with topic dividers; follows the newest message like the plain list. */
-function ReviewTopicTranscript({ items }: { items: ReviewDisplayItem[] }) {
+function ReviewTopicTranscript({
+  items,
+  footer = null,
+}: {
+  items: ReviewDisplayItem[];
+  /** After the last message (e.g. "Connection lost"). */
+  footer?: React.ReactNode;
+}) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
-  useStickToBottom(scrollRef, bottomRef, items);
+  const hasFooter = footer !== null && footer !== false;
+  // A new identity whenever a message or the footer comes or goes.
+  const content = useMemo(() => ({ items, hasFooter }), [items, hasFooter]);
+  useStickToBottom(scrollRef, bottomRef, content);
 
   return (
     <div
@@ -98,6 +115,7 @@ function ReviewTopicTranscript({ items }: { items: ReviewDisplayItem[] }) {
           />
         );
       })}
+      {footer}
       <div ref={bottomRef} aria-hidden />
     </div>
   );
@@ -176,6 +194,19 @@ type ReviewSessionChatProps = {
  */
 type ReviewTurnOutcome = "done" | "rejected" | "unknown";
 
+/**
+ * One request to the stream, before recovery: `interrupted` (dropped, worth
+ * one automatic resume), `lost` (stalled or the resume dropped too: offer
+ * Resume) or `busy` (a resume refused while the server is still on it).
+ */
+type ReviewRunResult = ReviewTurnOutcome | "interrupted" | "lost" | "busy";
+
+/** A turn shown as "Connection lost", waiting for Resume. */
+type LostReviewTurn = {
+  /** The answer the session may not have yet (checked after Resume). */
+  pendingAnswer?: { content: string; sendId?: string };
+};
+
 export function ReviewSessionChat({ sessionId }: ReviewSessionChatProps) {
   return <ReviewSessionChatContent key={sessionId} sessionId={sessionId} />;
 }
@@ -198,8 +229,12 @@ function ReviewSessionChatContent({ sessionId }: ReviewSessionChatProps) {
     useState<ReviewSessionStreamMetaProgress | null>(null);
   const [isEvaluating, setIsEvaluating] = useState(false);
   const [isRedirecting, setIsRedirecting] = useState(false);
+  // A reply that could not be recovered automatically: the chat shows
+  // "Connection lost" with Resume instead of an endless "typing…".
+  const [lostTurn, setLostTurn] = useState<LostReviewTurn | null>(null);
 
   const abortRef = useRef<AbortController | null>(null);
+  const unmountedRef = useRef(false);
   // One turn at a time, decided synchronously (see createTurnGate).
   const turnGateRef = useRef(createTurnGate());
   const streamingContentRef = useRef("");
@@ -209,6 +244,7 @@ function ReviewSessionChatContent({ sessionId }: ReviewSessionChatProps) {
   const sendTurnRef = useRef<
     (answer: string | undefined) => Promise<ReviewTurnOutcome>
   >(async () => "done");
+  const resumeLostTurnRef = useRef<() => void>(() => {});
   const statusCopy = getComposerStatusCopy(locale);
   const isOnline = useOnlineStatus();
   const persistedDraft = usePersistedDraft({
@@ -226,9 +262,12 @@ function ReviewSessionChatContent({ sessionId }: ReviewSessionChatProps) {
     session?.status === "in_progress" &&
     !isStreaming &&
     !isEvaluating &&
-    !isRedirecting;
+    !isRedirecting &&
+    // The missing reply comes first: no question waits for an answer.
+    lostTurn === null;
   const showWelcome =
     messages.length === 0 &&
+    lostTurn === null &&
     !isStreaming &&
     !isEvaluating &&
     session?.status === "in_progress";
@@ -357,7 +396,11 @@ function ReviewSessionChatContent({ sessionId }: ReviewSessionChatProps) {
   }, [router, sessionQuery.error, t]);
 
   useEffect(() => {
-    return () => abortRef.current?.abort();
+    unmountedRef.current = false;
+    return () => {
+      unmountedRef.current = true;
+      abortRef.current?.abort();
+    };
   }, []);
 
   /** After a drop: does the session hold this answer? */
@@ -372,20 +415,103 @@ function ReviewSessionChatContent({ sessionId }: ReviewSessionChatProps) {
     }
   }
 
+  /**
+   * Asks for the missing reply without resending the answer (study turns
+   * have no turn id): the server replays the pending question, writes the
+   * missing one or runs the evaluation again. While it is still on the
+   * turn (409) it is asked again shortly, up to the stall timeout.
+   */
+  async function resumeReply(): Promise<"done" | "lost" | "unknown"> {
+    const startedAt = Date.now();
+    while (true) {
+      // Left the page meanwhile: nothing to ask for.
+      if (unmountedRef.current) return "unknown";
+      const result = await runTurn(undefined, { isResume: true });
+      if (result === "busy") {
+        if (unmountedRef.current || !shouldRetryResume(startedAt, Date.now())) {
+          return "lost";
+        }
+        // Keep "typing…" between attempts: the reply is on its way.
+        setIsStreaming(true);
+        await new Promise((resolve) => setTimeout(resolve, RESUME_RETRY_MS));
+        continue;
+      }
+      if (result === "interrupted" || result === "lost") return "lost";
+      return result === "unknown" ? "unknown" : "done";
+    }
+  }
+
+  /** What happens to the answer once the reply was asked for again. */
+  async function settleAnswer(
+    pending: LostReviewTurn["pendingAnswer"],
+    resumed: "done" | "lost" | "unknown",
+  ): Promise<ReviewTurnOutcome> {
+    if (resumed === "unknown") return "unknown";
+    const saved = pending ? await checkAnswerSaved(pending.content) : "done";
+    if (resumed === "done") return saved;
+
+    // The reply could not be recovered: say so, and offer Resume.
+    setIsEvaluating(false);
+    const resolution = resolveLostReply(
+      saved === "done" ? "saved" : saved === "rejected" ? "missing" : "unknown",
+    );
+    if (!resolution.showConnectionLost) {
+      // The session never got the answer: it goes back to the composer.
+      toast.error(t.review.chat.streamFailed);
+    } else if (!unmountedRef.current) {
+      setLostTurn({
+        pendingAnswer: resolution.keepAnswerPending ? pending : undefined,
+      });
+    }
+    return resolution.answer;
+  }
+
+  /** The sent answer, once the server's side of its turn is known. */
+  function applyAnswerOutcome(
+    content: string,
+    sendId: string,
+    outcome: ReviewTurnOutcome,
+  ) {
+    if (outcome === "done") {
+      persistedDraft.confirm(sendId);
+      return;
+    }
+    if (outcome === "rejected") {
+      // Never saved: take it out of the chat and give it back, unless a
+      // new answer was started meanwhile.
+      persistedDraft.release();
+      setMessages((current) => dropUnsentAnswer(current, content));
+      setDraft((prev) => (prev.trim() ? prev : content));
+    }
+    // "unknown": the chat shows it; the saved copy waits for Resume or the
+    // next visit, which check it against the session.
+  }
+
   async function sendTurn(
     answer: string | undefined,
+    sendId?: string,
   ): Promise<ReviewTurnOutcome> {
     const gate = turnGateRef.current;
     if (!gate.tryEnter()) return "rejected";
+    // A new turn replaces the "Connection lost" note.
+    setLostTurn(null);
 
     try {
       const outcome = await runTurn(answer);
-      if (outcome === "interrupted") {
-        // The connection dropped mid-turn. Resume once without resending
-        // the answer: the server replays the pending question, or writes
-        // the missing one if the answer was saved.
-        await runTurn(undefined, { isResume: true });
-        return answer === undefined ? "done" : checkAnswerSaved(answer);
+      if (outcome === "busy") {
+        // A start while the server is still on the last reply: wait for it.
+        setIsStreaming(true);
+        await new Promise((resolve) => setTimeout(resolve, RESUME_RETRY_MS));
+        return settleAnswer(undefined, await resumeReply());
+      }
+      if (outcome === "interrupted" || outcome === "lost") {
+        // A drop is resumed once right away; after a long silence a second
+        // wait would double it, so go straight to Resume.
+        const resumed =
+          outcome === "interrupted" ? await resumeReply() : "lost";
+        const pending =
+          answer === undefined ? undefined : { content: answer, sendId };
+        return settleAnswer(pending, resumed);
       }
       return outcome;
     } finally {
@@ -393,10 +519,50 @@ function ReviewSessionChatContent({ sessionId }: ReviewSessionChatProps) {
     }
   }
 
+  /** Resume: ask for the lost reply again (the answer is never resent). */
+  function resumeLostTurn() {
+    const lost = lostTurn;
+    if (!lost || !navigator.onLine) return;
+    const gate = turnGateRef.current;
+    if (!gate.tryEnter()) return;
+    setLostTurn(null);
+
+    const pending = lost.pendingAnswer;
+    void (async () => {
+      try {
+        return await settleAnswer(pending, await resumeReply());
+      } finally {
+        gate.leave();
+      }
+    })().then((outcome) => {
+      if (pending?.sendId) {
+        applyAnswerOutcome(pending.content, pending.sendId, outcome);
+      }
+    });
+  }
+
+  useEffect(() => {
+    resumeLostTurnRef.current = resumeLostTurn;
+  });
+
+  // Back on the network or the tab: a lost reply is asked for again.
+  useEffect(() => {
+    function recheck() {
+      if (document.visibilityState !== "visible") return;
+      resumeLostTurnRef.current();
+    }
+    document.addEventListener("visibilitychange", recheck);
+    window.addEventListener("online", recheck);
+    return () => {
+      document.removeEventListener("visibilitychange", recheck);
+      window.removeEventListener("online", recheck);
+    };
+  }, []);
+
   async function runTurn(
     answer: string | undefined,
     options: { isResume?: boolean } = {},
-  ): Promise<ReviewTurnOutcome | "interrupted"> {
+  ): Promise<ReviewRunResult> {
     if (answer !== undefined) {
       if (!canSend) {
         return "rejected";
@@ -437,12 +603,19 @@ function ReviewSessionChatContent({ sessionId }: ReviewSessionChatProps) {
     setStreamingContent("");
     streamingContentRef.current = "";
     abortRef.current = new AbortController();
+    // No byte (token or heartbeat) for a while: the connection is gone
+    // even if the browser has not noticed. Stop waiting and offer Resume.
+    const watchdog = createStallWatchdog({
+      onStall: () => abortRef.current?.abort(),
+    });
+    watchdog.start();
 
     let pendingReviewComplete = false;
 
     try {
       await streamReviewSessionTurn(sessionId, trimmedAnswer, locale, token, {
         signal: abortRef.current.signal,
+        onActivity: watchdog.touch,
         onToken: (chunk) => {
           streamingContentRef.current += chunk;
           setStreamingContent((prev) => prev + chunk);
@@ -478,11 +651,20 @@ function ReviewSessionChatContent({ sessionId }: ReviewSessionChatProps) {
       }
       return "done";
     } catch (err) {
+      watchdog.stop();
+      // A stalled stream was aborted by the watchdog, not by leaving.
+      if (watchdog.stalled) return "lost";
       const kind = classifyTurnError(err);
 
       if (kind === "aborted") {
         // Left mid-turn: whether the answer arrived is unknown.
         return "unknown";
+      }
+
+      if (kind === "turn_in_progress" && answer === undefined) {
+        // Still writing the reply this start / resume asks for (e.g. the
+        // page was reloaded mid-reply): ask again soon.
+        return "busy";
       }
 
       if (kind === "turn_in_progress") {
@@ -502,8 +684,9 @@ function ReviewSessionChatContent({ sessionId }: ReviewSessionChatProps) {
         return "done";
       }
 
-      if (kind === "interrupted" && !options.isResume) {
-        return "interrupted";
+      if (kind === "interrupted") {
+        // A drop is resumed once; a resume that drops too is lost.
+        return options.isResume ? "lost" : "interrupted";
       }
 
       toast.error(getErrorMessage(err, t.review.chat.streamFailed));
@@ -514,6 +697,7 @@ function ReviewSessionChatContent({ sessionId }: ReviewSessionChatProps) {
       // stream comes after the server saved it.
       return kind === "rejected" ? "rejected" : "done";
     } finally {
+      watchdog.stop();
       setIsStreaming(false);
       setStreamingContent("");
       streamingContentRef.current = "";
@@ -560,21 +744,9 @@ function ReviewSessionChatContent({ sessionId }: ReviewSessionChatProps) {
     const sendId = createTurnId();
     persistedDraft.markSending(content, sendId);
     setDraft("");
-    void sendTurn(content).then((outcome) => {
-      if (outcome === "done") {
-        persistedDraft.confirm(sendId);
-        return;
-      }
-      if (outcome === "rejected") {
-        // Never saved: take it out of the chat and give it back, unless a
-        // new answer was started meanwhile.
-        persistedDraft.release();
-        setMessages((current) => dropUnsentAnswer(current, content));
-        setDraft((prev) => (prev.trim() ? prev : content));
-      }
-      // "unknown": the chat shows it; the saved copy waits for the next
-      // visit, which checks it against the session.
-    });
+    void sendTurn(content, sendId).then((outcome) =>
+      applyAnswerOutcome(content, sendId, outcome),
+    );
   }
 
   // Once the session is loaded, put a saved draft back (unless the
@@ -675,6 +847,15 @@ function ReviewSessionChatContent({ sessionId }: ReviewSessionChatProps) {
     );
   }
 
+  const connectionLostNote =
+    lostTurn !== null && !isStreaming ? (
+      <InterviewConnectionLost
+        copy={statusCopy}
+        onResume={resumeLostTurn}
+        canResume={isOnline}
+      />
+    ) : null;
+
   return (
     <div className="flex h-full w-full min-h-0 flex-col doc-scroll:h-auto doc-scroll:flex-1">
       <div className="mb-2 flex shrink-0 items-center justify-between gap-3 sm:mb-4">
@@ -705,7 +886,10 @@ function ReviewSessionChatContent({ sessionId }: ReviewSessionChatProps) {
           )}
         >
           {hasTopicDividers ? (
-            <ReviewTopicTranscript items={displayItems} />
+            <ReviewTopicTranscript
+              items={displayItems}
+              footer={connectionLostNote}
+            />
           ) : (
             <InterviewMessageList
               messages={chatOnlyMessages}
@@ -713,6 +897,7 @@ function ReviewSessionChatContent({ sessionId }: ReviewSessionChatProps) {
               onStart={handleStart}
               welcomeText={t.review.chat.welcome}
               startLabel={t.review.chat.start}
+              footer={connectionLostNote}
             />
           )}
         </div>
