@@ -942,10 +942,15 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
       {viewMode === "chat" ? (
         <div className="flex-1 flex flex-col min-h-0">
           {currentQuestion && (
-            <InterviewCurrentQuestion
-              key={currentQuestion.id}
-              content={currentQuestion.content}
-            />
+            // When the document scrolls (phones in a browser tab) the
+            // question sticks under the top bar on a white band across the
+            // pane's gutters, so messages pass under it unseen.
+            <div className="contents doc-scroll:sticky doc-scroll:top-(--app-sticky-top) doc-scroll:z-10 doc-scroll:-mx-3 doc-scroll:block doc-scroll:bg-paper-white doc-scroll:px-3 doc-scroll:pt-2 doc-scroll:pb-2 doc-scroll:sm:-mx-4 doc-scroll:sm:px-4">
+              <InterviewCurrentQuestion
+                key={currentQuestion.id}
+                content={currentQuestion.content}
+              />
+            </div>
           )}
 
           {/* The expanded editor takes the pane; the list keeps its scroll. */}

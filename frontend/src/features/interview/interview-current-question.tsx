@@ -78,7 +78,9 @@ export function InterviewCurrentQuestion({
     <section
       aria-labelledby={headingId}
       data-pinned-question=""
-      className="mb-2 shrink-0 rounded-2xl border border-border-hairline bg-paper-white px-4 py-2.5 shadow-(--shadow-subtle-3) sm:mb-4"
+      // When the document scrolls (phones in a browser tab) the chat wraps
+      // it in a sticky band that brings the spacing below.
+      className="mb-2 shrink-0 rounded-2xl border border-border-hairline bg-paper-white px-4 py-2.5 shadow-(--shadow-subtle-3) sm:mb-4 doc-scroll:mb-0"
     >
       <div className="flex items-center justify-between gap-2">
         <h3
