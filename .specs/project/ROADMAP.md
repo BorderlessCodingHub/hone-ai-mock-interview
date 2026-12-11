@@ -2,7 +2,7 @@
 
 | Priority | Feature | Status | Spec |
 |----------|---------|--------|------|
-| P0 | Signed Hone access tokens (AD-026) | PR #5 open — deploy needs `HONE_JWT_SECRET` | [ANALYSIS §3.1](./ANALYSIS-2026-11-06.md) |
+| P0 | Signed Hone access tokens (AD-026) | Done — on `main` 2026-12-10 (PR #5 ported); `HONE_JWT_SECRET` set on Railway (API + worker) and Cloudflare (build + runtime) | [ANALYSIS §3.1](./ANALYSIS-2026-11-06.md) |
 | P0 | Level-up: gates, deploy, observability, docs (streams A + C) | Planned (2026-11-06) | [LEVEL-UP-PLAN.md](./LEVEL-UP-PLAN.md) |
 | P1 | Progressive Web App v1 (install + offline history) | Specified (2026-11-06) | [spec.md](../features/pwa/spec.md) · [design.md](../features/pwa/design.md) · [tasks.md](../features/pwa/tasks.md) |
 | P1 | Interview UI — answering experience | Planned (2026-11-06) | [LEVEL-UP-PLAN.md](./LEVEL-UP-PLAN.md) · LABS01-194…198 |
@@ -26,7 +26,7 @@
 > Checkboxes refreshed 2026-11-06 against production (`labs.borderlesscoding.com/ai-mock-interview`). Resume preview UI remains open.
 
 ### M5 — Level-up & PWA (Q4 2026)
-- [ ] Signed Hone tokens in production (AD-026)
+- [x] Signed Hone tokens in production (AD-026)
 - [ ] Every PR gated: FE + BE CI, integration/E2E, Playwright smoke
 - [ ] Sentry in production
 - [ ] PWA v1 acceptance passes on Android + iPhone
