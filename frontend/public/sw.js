@@ -10,21 +10,47 @@
  * Strategies:
  * - <base>/_next/static/*  cache-first (content-hashed, immutable), trimmed.
  * - <base>/icons/*         stale-while-revalidate.
- * - navigations            network-only; offline → precached offline.html.
- *                          Page HTML is never cached (pages are per-user).
+ * - navigations to the signed-in history pages (APP_PAGES)
+ *                          network-first; each successful response is kept
+ *                          in hone-pages-*, so a page opened before can be
+ *                          reopened offline (even after a cold start) and
+ *                          rendered from the IndexedDB query cache. These
+ *                          pages are client-rendered shells with no user data
+ *                          in their HTML (data comes from the API with a
+ *                          bearer token). Offline with no copy → offline.html.
+ * - other navigations      network-only; offline → precached offline.html.
+ * - RSC payloads           never cached: offline, a client-side navigation's
+ *                          RSC fetch fails and Next falls back to a full
+ *                          navigation, which the rule above serves.
  * - everything else        untouched: API/auth routes, RSC payloads,
  *                          SSE streams, cross-origin backend calls, non-GET.
  *
  * Updates: a new worker waits until the page posts { type: "SKIP_WAITING" }
  * (see service-worker-registration.tsx); it never skips waiting on its own.
  *
+ * Sign-out also deletes hone-pages-* (from the page, with the query cache).
+ *
  * Bump CACHE_VERSION when the precache list or strategies change.
  */
-const CACHE_VERSION = "v2";
+const CACHE_VERSION = "v3";
 const CACHE_PREFIX = "hone-";
 const PRECACHE = `${CACHE_PREFIX}precache-${CACHE_VERSION}`;
 const STATIC_CACHE = `${CACHE_PREFIX}static-${CACHE_VERSION}`;
 const STATIC_MAX_ENTRIES = 250;
+const PAGES_CACHE = `${CACHE_PREFIX}pages-${CACHE_VERSION}`;
+const PAGES_MAX_ENTRIES = 40;
+
+// Signed-in pages whose data is kept offline (basePath-relative; each also
+// covers its sub-paths). Resumes, profile, login and the public site stay
+// network-only.
+const APP_PAGES = [
+  "/dashboard",
+  "/practice",
+  "/feedback",
+  "/study",
+  "/interview",
+  "/review-session",
+];
 
 // "" locally, "/ai-mock-interview" on Labs.
 const BASE = new URL(self.registration.scope).pathname.replace(/\/$/, "");
@@ -56,7 +82,7 @@ self.addEventListener("message", (event) => {
 });
 
 self.addEventListener("activate", (event) => {
-  const keep = new Set([PRECACHE, STATIC_CACHE]);
+  const keep = new Set([PRECACHE, STATIC_CACHE, PAGES_CACHE]);
   event.waitUntil(
     (async () => {
       const names = await caches.keys();
@@ -95,7 +121,11 @@ self.addEventListener("fetch", (event) => {
   if (isBypassed(request, url)) return;
 
   if (request.mode === "navigate") {
-    event.respondWith(handleNavigation(event));
+    event.respondWith(
+      isAppPage(url)
+        ? handleAppPageNavigation(event, url)
+        : handleNavigation(event),
+    );
     return;
   }
 
@@ -109,20 +139,62 @@ self.addEventListener("fetch", (event) => {
   }
 });
 
+async function fetchNavigation(event) {
+  const preloaded = await event.preloadResponse;
+  return preloaded || fetch(event.request);
+}
+
+async function offlineResponse() {
+  const offline = await caches.match(OFFLINE_URL, { cacheName: PRECACHE });
+  return (
+    offline ||
+    new Response("Offline", {
+      status: 503,
+      headers: { "Content-Type": "text/plain; charset=utf-8" },
+    })
+  );
+}
+
 async function handleNavigation(event) {
   try {
-    const preloaded = await event.preloadResponse;
-    if (preloaded) return preloaded;
-    return await fetch(event.request);
+    return await fetchNavigation(event);
   } catch {
-    const offline = await caches.match(OFFLINE_URL, { cacheName: PRECACHE });
-    return (
-      offline ||
-      new Response("Offline", {
-        status: 503,
-        headers: { "Content-Type": "text/plain; charset=utf-8" },
-      })
-    );
+    return offlineResponse();
+  }
+}
+
+function isAppPage(url) {
+  const path = url.pathname.slice(BASE.length) || "/";
+  return APP_PAGES.some((page) => path === page || path.startsWith(`${page}/`));
+}
+
+// One copy per path: the query string only picks what the client renders
+// (e.g. which feedback is open); the HTML shell is the same.
+function pageCacheKey(url) {
+  return `${url.origin}${url.pathname}`;
+}
+
+async function handleAppPageNavigation(event, url) {
+  const key = pageCacheKey(url);
+  try {
+    const response = await fetchNavigation(event);
+    // Only a real page: not a redirect (e.g. to /login) or an error page.
+    if (response.ok && response.type === "basic" && !response.redirected) {
+      const copy = response.clone();
+      event.waitUntil(
+        (async () => {
+          const cache = await caches.open(PAGES_CACHE);
+          // Delete first so a revisited page moves to the newest end.
+          await cache.delete(key);
+          await cache.put(key, copy);
+          await trimCache(cache, PAGES_MAX_ENTRIES);
+        })().catch(() => {}),
+      );
+    }
+    return response;
+  } catch {
+    const cached = await caches.match(key, { cacheName: PAGES_CACHE });
+    return cached || offlineResponse();
   }
 }
 
