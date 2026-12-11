@@ -176,6 +176,7 @@ export function StudySessionTranscript({
             <InterviewMessageList
               messages={chatOnlyMessages}
               showWelcome={false}
+              followPage={false}
             />
           )}
         </div>

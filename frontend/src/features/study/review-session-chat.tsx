@@ -24,6 +24,7 @@ import {
   type DisplayMessage,
 } from "@/features/interview/interview-message-list";
 import { InterviewMessageBubble } from "@/features/interview/interview-message-bubble";
+import { useStickToBottom } from "@/features/interview/use-stick-to-bottom";
 import { trackEvent } from "@/lib/analytics";
 import { ApiError } from "@/lib/api/client";
 import { reviewSessionsApi } from "@/lib/api/review-sessions";
@@ -64,6 +65,42 @@ function ReviewTopicDivider({ topic }: { topic: string }) {
   );
 }
 
+type ReviewDisplayItem =
+  | { type: "topic"; id: string; topic: string }
+  | { type: "message"; message: DisplayMessage };
+
+/** The chat with topic dividers; follows the newest message like the plain list. */
+function ReviewTopicTranscript({ items }: { items: ReviewDisplayItem[] }) {
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const bottomRef = useRef<HTMLDivElement>(null);
+  useStickToBottom(scrollRef, bottomRef, items);
+
+  return (
+    <div
+      ref={scrollRef}
+      className="flex-1 space-y-3 overflow-y-auto overscroll-contain bg-paper-white py-2 sm:space-y-4 sm:rounded-[20px] sm:p-4 sm:shadow-(--shadow-subtle-3)"
+    >
+      {items.map((item) => {
+        if (item.type === "topic") {
+          return <ReviewTopicDivider key={item.id} topic={item.topic} />;
+        }
+
+        const message = item.message;
+        return (
+          <InterviewMessageBubble
+            key={message.id}
+            role={message.role}
+            content={message.content}
+            isStreaming={"streaming" in message && Boolean(message.streaming)}
+            isTyping={"typing" in message && Boolean(message.typing)}
+          />
+        );
+      })}
+      <div ref={bottomRef} aria-hidden />
+    </div>
+  );
+}
+
 function reviewMessageToDisplay(
   message: Extract<ReviewDisplayMessage, { kind: "human" | "ai" }>,
 ): DisplayMessage {
@@ -80,14 +117,8 @@ function buildDisplayItems(
   messages: ReviewDisplayMessage[],
   isStreaming: boolean,
   streamingContent: string,
-): Array<
-  | { type: "topic"; id: string; topic: string }
-  | { type: "message"; message: DisplayMessage }
-> {
-  const items: Array<
-    | { type: "topic"; id: string; topic: string }
-    | { type: "message"; message: DisplayMessage }
-  > = [];
+): ReviewDisplayItem[] {
+  const items: ReviewDisplayItem[] = [];
 
   for (const message of messages) {
     if (message.kind === "topic") {
@@ -646,28 +677,7 @@ function ReviewSessionChatContent({ sessionId }: ReviewSessionChatProps) {
           )}
         >
           {hasTopicDividers ? (
-            <div className="flex-1 space-y-3 overflow-y-auto overscroll-contain bg-paper-white py-2 sm:space-y-4 sm:rounded-[20px] sm:p-4 sm:shadow-(--shadow-subtle-3)">
-              {displayItems.map((item) => {
-                if (item.type === "topic") {
-                  return (
-                    <ReviewTopicDivider key={item.id} topic={item.topic} />
-                  );
-                }
-
-                const message = item.message;
-                return (
-                  <InterviewMessageBubble
-                    key={message.id}
-                    role={message.role}
-                    content={message.content}
-                    isStreaming={
-                      "streaming" in message && Boolean(message.streaming)
-                    }
-                    isTyping={"typing" in message && Boolean(message.typing)}
-                  />
-                );
-              })}
-            </div>
+            <ReviewTopicTranscript items={displayItems} />
           ) : (
             <InterviewMessageList
               messages={chatOnlyMessages}
