@@ -13,7 +13,10 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
-import { AppErrorState, getErrorMessage } from "@/components/app/app-error-state";
+import {
+  AppErrorState,
+  getErrorMessage,
+} from "@/components/app/app-error-state";
 import { useAppLocale } from "@/features/app-locale/app-locale-provider";
 import { useAuth } from "@/features/auth/session-provider";
 import { useInterviewLocale } from "@/features/interview-locale/use-interview-locale";
@@ -31,19 +34,25 @@ import { useStickToBottom } from "@/features/interview/use-stick-to-bottom";
 import { trackEvent } from "@/lib/analytics";
 import { ApiError } from "@/lib/api/client";
 import { reviewSessionsApi } from "@/lib/api/review-sessions";
-import { streamReviewSessionTurn } from "@/lib/api/review-session-stream";
+import {
+  streamReviewSessionTurn,
+  type ReviewTurnInput,
+} from "@/lib/api/review-session-stream";
 import { useReviewSession } from "@/lib/query/hooks/use-review-session";
 import { queryKeys } from "@/lib/query/keys";
 import { cn } from "@/lib/utils";
 import type {
   ReviewSession,
-  ReviewSessionStreamMeta,
+  ReviewSessionStreamMetaComplete,
   ReviewSessionStreamMetaProgress,
 } from "@/types/review-sessions";
 
 import { getComposerStatusCopy } from "@/features/interview/composer-status-copy";
 import { classifyTurnError } from "@/features/interview/lib/turn-errors";
-import { createTurnGate, createTurnId } from "@/features/interview/lib/turn-gate";
+import {
+  createTurnGate,
+  createTurnId,
+} from "@/features/interview/lib/turn-gate";
 import { useOnlineStatus } from "@/lib/use-online-status";
 import { usePersistedDraft } from "@/features/interview/use-persisted-draft";
 
@@ -55,11 +64,12 @@ import {
   appendTopicDivider,
   type ReviewDisplayMessage,
 } from "./lib/review-display-messages";
-import { dropUnsentAnswer, isAnswerSaved } from "./lib/review-draft";
+import { dropTurnMessage, isDraftTurnSaved } from "./lib/review-draft";
 import { clearLastReviewSessionId } from "./lib/review-session-storage";
 import {
   RESUME_RETRY_MS,
-  resolveLostReply,
+  isOwnTurnInProgress,
+  isTurnSupersededError,
   shouldRetryResume,
 } from "./lib/review-turn-recovery";
 import { ReviewSessionProgress } from "./review-session-progress";
@@ -186,26 +196,44 @@ type ReviewSessionChatProps = {
 };
 
 /**
- * How a turn ended, for the answer it carried:
- * - `done`: the server kept the answer (or there was none);
- * - `rejected`: it never kept it, so it goes back into the composer;
- * - `unknown`: the connection dropped and the chat could not be checked;
- *   the answer stays saved on the device for the next visit.
+ * How a turn ended:
+ * - `done`: the server kept it (or there was nothing to keep);
+ * - `rejected`: it never kept it, so an answer goes back into the composer;
+ * - `unknown`: the reply could not be recovered ("Connection lost"); Resume
+ *   resends the same turn, which settles it.
  */
 type ReviewTurnOutcome = "done" | "rejected" | "unknown";
 
 /**
  * One request to the stream, before recovery: `interrupted` (dropped, worth
- * one automatic resume), `lost` (stalled or the resume dropped too: offer
- * Resume) or `busy` (a resume refused while the server is still on it).
+ * one automatic resend), `lost` (stalled: offer Resume), `busy` (the server
+ * is still on this turn) or `superseded` (the server kept this turn and the
+ * session moved on).
  */
-type ReviewRunResult = ReviewTurnOutcome | "interrupted" | "lost" | "busy";
+type ReviewRunResult =
+  | ReviewTurnOutcome
+  | "interrupted"
+  | "lost"
+  | "busy"
+  | "superseded";
 
 /** A turn shown as "Connection lost", waiting for Resume. */
 type LostReviewTurn = {
-  /** The answer the session may not have yet (checked after Resume). */
-  pendingAnswer?: { content: string; sendId?: string };
+  turn: ReviewTurnInput;
+  /** Resent as is: the server never stores the same turn twice. */
+  turnId?: string;
 };
+
+/** Starts (or resumes) the session: asks for the pending question. */
+const START_TURN: ReviewTurnInput = { action: "answer" };
+
+function isStartTurn(turn: ReviewTurnInput): boolean {
+  return turn.action === "answer" && turn.answer === undefined;
+}
+
+function wait(ms: number) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
 
 export function ReviewSessionChat({ sessionId }: ReviewSessionChatProps) {
   return <ReviewSessionChatContent key={sessionId} sessionId={sessionId} />;
@@ -242,7 +270,10 @@ function ReviewSessionChatContent({ sessionId }: ReviewSessionChatProps) {
   const sessionItemsRef = useRef(session?.items ?? []);
   const autoStartedForSessionRef = useRef<string | null>(null);
   const sendTurnRef = useRef<
-    (answer: string | undefined) => Promise<ReviewTurnOutcome>
+    (
+      turn: ReviewTurnInput,
+      turnId: string | undefined,
+    ) => Promise<ReviewTurnOutcome>
   >(async () => "done");
   const resumeLostTurnRef = useRef<() => void>(() => {});
   const statusCopy = getComposerStatusCopy(locale);
@@ -309,13 +340,14 @@ function ReviewSessionChatContent({ sessionId }: ReviewSessionChatProps) {
   );
 
   const seedReportCache = useCallback(
-    (meta: Extract<ReviewSessionStreamMeta, { status: "pending_review" }>) => {
+    (meta: ReviewSessionStreamMetaComplete) => {
       queryClient.setQueryData<ReviewSession>(
         queryKeys.reviewSession(sessionId),
         {
           id: sessionId,
-          status: "pending_review",
+          status: meta.status,
           interviewLocale: meta.interviewLocale,
+          endedEarly: meta.endedEarly,
           items: meta.report.map((item) => ({
             id: item.reviewSessionItemId,
             reviewItemId: item.reviewItemId,
@@ -329,6 +361,8 @@ function ReviewSessionChatContent({ sessionId }: ReviewSessionChatProps) {
             turns: [],
             wentWell: item.wentWell,
             workOn: item.workOn,
+            skipped: item.skipped,
+            answered: item.answered,
           })),
         },
       );
@@ -363,9 +397,7 @@ function ReviewSessionChatContent({ sessionId }: ReviewSessionChatProps) {
       );
       redirectForSession(nextSession);
     } catch (err) {
-      toast.error(
-        getErrorMessage(err, t.review.chat.loadFailed),
-      );
+      toast.error(getErrorMessage(err, t.review.chat.loadFailed));
     }
   }, [fetchWithAuth, redirectForSession, sessionId, t]);
 
@@ -403,93 +435,98 @@ function ReviewSessionChatContent({ sessionId }: ReviewSessionChatProps) {
     };
   }, []);
 
-  /** After a drop: does the session hold this answer? */
-  async function checkAnswerSaved(answer: string): Promise<ReviewTurnOutcome> {
-    try {
-      const latest = await fetchWithAuth((token) =>
-        reviewSessionsApi.getById(token, sessionId),
-      );
-      return isAnswerSaved(latest.items, answer) ? "done" : "rejected";
-    } catch {
-      return "unknown";
-    }
+  /** The reply could not be recovered: say so, and offer Resume. */
+  function showConnectionLost(turn: ReviewTurnInput, turnId?: string) {
+    setIsEvaluating(false);
+    if (!unmountedRef.current) setLostTurn({ turn, turnId });
   }
 
   /**
-   * Asks for the missing reply without resending the answer (study turns
-   * have no turn id): the server replays the pending question, writes the
-   * missing one or runs the evaluation again. While it is still on the
-   * turn (409) it is asked again shortly, up to the stall timeout.
+   * Sends one turn until its outcome is known. A dropped connection resends
+   * it once with the same turn id (the server continues or replays it,
+   * never stores it twice); while the server is still on it (409) it is
+   * asked again shortly, up to the stall timeout. A reply that cannot be
+   * recovered shows "Connection lost" with Resume.
    */
-  async function resumeReply(): Promise<"done" | "lost" | "unknown"> {
+  async function deliverTurn(
+    firstTurn: ReviewTurnInput,
+    firstTurnId: string | undefined,
+    isResend: boolean,
+  ): Promise<ReviewTurnOutcome> {
+    let turn = firstTurn;
+    let turnId = firstTurnId;
+    let resend = isResend;
+    let retried = false;
+    // The server kept the turn and moved on: only the question is missing.
+    let kept = false;
+    const settle = (outcome: ReviewTurnOutcome) => (kept ? "done" : outcome);
     const startedAt = Date.now();
+
     while (true) {
       // Left the page meanwhile: nothing to ask for.
-      if (unmountedRef.current) return "unknown";
-      const result = await runTurn(undefined, { isResume: true });
+      if (unmountedRef.current) return settle("unknown");
+      const result = await runTurn(turn, turnId, { isResend: resend });
+
       if (result === "busy") {
         if (unmountedRef.current || !shouldRetryResume(startedAt, Date.now())) {
-          return "lost";
+          showConnectionLost(turn, turnId);
+          return settle("unknown");
         }
         // Keep "typing…" between attempts: the reply is on its way.
         setIsStreaming(true);
-        await new Promise((resolve) => setTimeout(resolve, RESUME_RETRY_MS));
+        await wait(RESUME_RETRY_MS);
         continue;
       }
-      if (result === "interrupted" || result === "lost") return "lost";
-      return result === "unknown" ? "unknown" : "done";
+      if (result === "superseded") {
+        kept = true;
+        turn = START_TURN;
+        turnId = undefined;
+        resend = true;
+        continue;
+      }
+      if (result === "interrupted" && !retried) {
+        retried = true;
+        resend = true;
+        continue;
+      }
+      if (result === "interrupted" || result === "lost") {
+        // A second drop, or a long silence (a second wait would double
+        // it): go straight to Resume.
+        showConnectionLost(turn, turnId);
+        return settle("unknown");
+      }
+      return settle(result);
     }
   }
 
-  /** What happens to the answer once the reply was asked for again. */
-  async function settleAnswer(
-    pending: LostReviewTurn["pendingAnswer"],
-    resumed: "done" | "lost" | "unknown",
-  ): Promise<ReviewTurnOutcome> {
-    if (resumed === "unknown") return "unknown";
-    const saved = pending ? await checkAnswerSaved(pending.content) : "done";
-    if (resumed === "done") return saved;
-
-    // The reply could not be recovered: say so, and offer Resume.
-    setIsEvaluating(false);
-    const resolution = resolveLostReply(
-      saved === "done" ? "saved" : saved === "rejected" ? "missing" : "unknown",
-    );
-    if (!resolution.showConnectionLost) {
-      // The session never got the answer: it goes back to the composer.
-      toast.error(t.review.chat.streamFailed);
-    } else if (!unmountedRef.current) {
-      setLostTurn({
-        pendingAnswer: resolution.keepAnswerPending ? pending : undefined,
-      });
-    }
-    return resolution.answer;
-  }
-
-  /** The sent answer, once the server's side of its turn is known. */
-  function applyAnswerOutcome(
-    content: string,
-    sendId: string,
+  /** What happens to a sent turn once the server's side of it is known. */
+  function applyTurnOutcome(
+    turn: ReviewTurnInput,
+    turnId: string | undefined,
     outcome: ReviewTurnOutcome,
   ) {
+    if (!turnId) return;
     if (outcome === "done") {
-      persistedDraft.confirm(sendId);
+      persistedDraft.confirm(turnId);
       return;
     }
     if (outcome === "rejected") {
-      // Never saved: take it out of the chat and give it back, unless a
-      // new answer was started meanwhile.
-      persistedDraft.release();
-      setMessages((current) => dropUnsentAnswer(current, content));
-      setDraft((prev) => (prev.trim() ? prev : content));
+      // Never saved: take it out of the chat, and give an answer back
+      // unless a new one was started meanwhile.
+      setMessages((current) => dropTurnMessage(current, turnId));
+      const content = turn.action === "answer" ? turn.answer : undefined;
+      if (content) {
+        persistedDraft.release();
+        setDraft((prev) => (prev.trim() ? prev : content));
+      }
     }
-    // "unknown": the chat shows it; the saved copy waits for Resume or the
-    // next visit, which check it against the session.
+    // "unknown": the chat shows it with "Connection lost"; the saved copy
+    // waits for Resume or the next visit, which check it by turn id.
   }
 
   async function sendTurn(
-    answer: string | undefined,
-    sendId?: string,
+    turn: ReviewTurnInput,
+    turnId: string | undefined,
   ): Promise<ReviewTurnOutcome> {
     const gate = turnGateRef.current;
     if (!gate.tryEnter()) return "rejected";
@@ -497,29 +534,13 @@ function ReviewSessionChatContent({ sessionId }: ReviewSessionChatProps) {
     setLostTurn(null);
 
     try {
-      const outcome = await runTurn(answer);
-      if (outcome === "busy") {
-        // A start while the server is still on the last reply: wait for it.
-        setIsStreaming(true);
-        await new Promise((resolve) => setTimeout(resolve, RESUME_RETRY_MS));
-        return settleAnswer(undefined, await resumeReply());
-      }
-      if (outcome === "interrupted" || outcome === "lost") {
-        // A drop is resumed once right away; after a long silence a second
-        // wait would double it, so go straight to Resume.
-        const resumed =
-          outcome === "interrupted" ? await resumeReply() : "lost";
-        const pending =
-          answer === undefined ? undefined : { content: answer, sendId };
-        return settleAnswer(pending, resumed);
-      }
-      return outcome;
+      return await deliverTurn(turn, turnId, false);
     } finally {
       gate.leave();
     }
   }
 
-  /** Resume: ask for the lost reply again (the answer is never resent). */
+  /** Resume: the lost turn again, same turn id (continued, never re-run). */
   function resumeLostTurn() {
     const lost = lostTurn;
     if (!lost || !navigator.onLine) return;
@@ -527,18 +548,13 @@ function ReviewSessionChatContent({ sessionId }: ReviewSessionChatProps) {
     if (!gate.tryEnter()) return;
     setLostTurn(null);
 
-    const pending = lost.pendingAnswer;
     void (async () => {
       try {
-        return await settleAnswer(pending, await resumeReply());
+        return await deliverTurn(lost.turn, lost.turnId, true);
       } finally {
         gate.leave();
       }
-    })().then((outcome) => {
-      if (pending?.sendId) {
-        applyAnswerOutcome(pending.content, pending.sendId, outcome);
-      }
-    });
+    })().then((outcome) => applyTurnOutcome(lost.turn, lost.turnId, outcome));
   }
 
   useEffect(() => {
@@ -559,24 +575,26 @@ function ReviewSessionChatContent({ sessionId }: ReviewSessionChatProps) {
     };
   }, []);
 
+  /**
+   * One request to the stream. `isResend`: the turn was sent before (a
+   * retry or Resume), so it is already in the chat.
+   */
   async function runTurn(
-    answer: string | undefined,
-    options: { isResume?: boolean } = {},
+    turn: ReviewTurnInput,
+    turnId: string | undefined,
+    { isResend }: { isResend: boolean },
   ): Promise<ReviewRunResult> {
-    if (answer !== undefined) {
-      if (!canSend) {
-        return "rejected";
-      }
+    const isStart = isStartTurn(turn);
+    const answer = turn.action === "answer" ? turn.answer?.trim() : undefined;
 
-      const trimmedAnswer = answer.trim();
-      if (!trimmedAnswer) {
+    if (!isResend) {
+      if (isStart) {
+        if (isStreaming || isEvaluating || isRedirecting) return "done";
+      } else if (!canSend) {
+        return "rejected";
+      } else if (turn.action === "answer" && !answer) {
         return "rejected";
       }
-    } else if (
-      !options.isResume &&
-      (isStreaming || isEvaluating || isRedirecting)
-    ) {
-      return "done";
     }
 
     const token = await getAccessToken();
@@ -585,9 +603,8 @@ function ReviewSessionChatContent({ sessionId }: ReviewSessionChatProps) {
       return "rejected";
     }
 
-    const trimmedAnswer = answer?.trim();
-    if (trimmedAnswer) {
-      setMessages((current) => appendHumanMessage(current, trimmedAnswer));
+    if (!isResend && answer) {
+      setMessages((current) => appendHumanMessage(current, answer, { turnId }));
     }
 
     const willEvaluate =
@@ -610,11 +627,15 @@ function ReviewSessionChatContent({ sessionId }: ReviewSessionChatProps) {
     });
     watchdog.start();
 
-    let pendingReviewComplete = false;
+    let sessionFinished = false;
+    const body: ReviewTurnInput =
+      turn.action === "answer" ? { action: "answer", answer } : turn;
 
     try {
-      await streamReviewSessionTurn(sessionId, trimmedAnswer, locale, token, {
+      await streamReviewSessionTurn(sessionId, body, locale, token, {
         signal: abortRef.current.signal,
+        // Same id on every attempt: a resend continues, never re-answers.
+        turnId,
         onActivity: watchdog.touch,
         onToken: (chunk) => {
           streamingContentRef.current += chunk;
@@ -622,7 +643,7 @@ function ReviewSessionChatContent({ sessionId }: ReviewSessionChatProps) {
         },
         onMeta: (meta) => {
           if (meta.status === "pending_review") {
-            pendingReviewComplete = true;
+            sessionFinished = true;
             trackEvent({ name: "review_session_finished" });
             seedReportCache(meta);
             router.push(`/review-session/${sessionId}/report`);
@@ -641,7 +662,7 @@ function ReviewSessionChatContent({ sessionId }: ReviewSessionChatProps) {
         },
       });
 
-      if (pendingReviewComplete) {
+      if (sessionFinished) {
         return "done";
       }
 
@@ -657,21 +678,17 @@ function ReviewSessionChatContent({ sessionId }: ReviewSessionChatProps) {
       const kind = classifyTurnError(err);
 
       if (kind === "aborted") {
-        // Left mid-turn: whether the answer arrived is unknown.
+        // Left mid-turn: whether the turn arrived is unknown.
         return "unknown";
       }
 
-      if (kind === "turn_in_progress" && answer === undefined) {
-        // Still writing the reply this start / resume asks for (e.g. the
-        // page was reloaded mid-reply): ask again soon.
-        return "busy";
-      }
-
       if (kind === "turn_in_progress") {
-        toast.info(
-          t.review.chat.turnInProgress,
-          { id: `review-turn-in-progress-${sessionId}` },
-        );
+        // Still writing the reply this start / resend asks for (e.g. the
+        // page was reloaded mid-reply): ask again soon.
+        if (isOwnTurnInProgress({ isStart, isResend })) return "busy";
+        toast.info(t.review.chat.turnInProgress, {
+          id: `review-turn-in-progress-${sessionId}`,
+        });
         void queryClient.invalidateQueries({
           queryKey: queryKeys.reviewSession(sessionId),
         });
@@ -679,21 +696,20 @@ function ReviewSessionChatContent({ sessionId }: ReviewSessionChatProps) {
         return "rejected";
       }
 
+      if (isTurnSupersededError(err)) return "superseded";
+
       if (err instanceof ApiError && err.status === 409) {
         await handleStreamConflict();
         return "done";
       }
 
-      if (kind === "interrupted") {
-        // A drop is resumed once; a resume that drops too is lost.
-        return options.isResume ? "lost" : "interrupted";
-      }
+      if (kind === "interrupted") return "interrupted";
 
       toast.error(getErrorMessage(err, t.review.chat.streamFailed));
       void queryClient.invalidateQueries({
         queryKey: queryKeys.reviewSession(sessionId),
       });
-      // A refused request never saved the answer; an error inside the
+      // A refused request never saved the turn; an error inside the
       // stream comes after the server saved it.
       return kind === "rejected" ? "rejected" : "done";
     } finally {
@@ -719,7 +735,7 @@ function ReviewSessionChatContent({ sessionId }: ReviewSessionChatProps) {
     if (autoStartedForSessionRef.current === sessionId) return;
 
     autoStartedForSessionRef.current = sessionId;
-    void sendTurnRef.current(undefined);
+    void sendTurnRef.current(START_TURN, undefined);
   }, [
     sessionQuery.isSuccess,
     session?.status,
@@ -733,24 +749,26 @@ function ReviewSessionChatContent({ sessionId }: ReviewSessionChatProps) {
 
   function handleStart() {
     if (!isOnline) return;
-    void sendTurn(undefined);
+    void sendTurn(START_TURN, undefined);
   }
 
   function handleSubmit(content: string) {
     // Another turn is on its way, or no connection: keep the answer where
     // it is (and saved on the device).
     if (turnGateRef.current.isBusy || !isOnline) return;
-    // Saved on the device until the server has it (see usePersistedDraft).
-    const sendId = createTurnId();
-    persistedDraft.markSending(content, sendId);
+    // Saved on the device with its turn id until the server has it (see
+    // usePersistedDraft).
+    const turnId = createTurnId();
+    const turn: ReviewTurnInput = { action: "answer", answer: content };
+    persistedDraft.markSending(content, turnId);
     setDraft("");
-    void sendTurn(content, sendId).then((outcome) =>
-      applyAnswerOutcome(content, sendId, outcome),
+    void sendTurn(turn, turnId).then((outcome) =>
+      applyTurnOutcome(turn, turnId, outcome),
     );
   }
 
   // Once the session is loaded, put a saved draft back (unless the
-  // session already holds it), or drop it when the session is over.
+  // session already holds its turn), or drop it when the session is over.
   const { restore: restoreDraft, clear: clearDraft } = persistedDraft;
   useEffect(() => {
     if (!session) return;
@@ -759,7 +777,11 @@ function ReviewSessionChatContent({ sessionId }: ReviewSessionChatProps) {
       return;
     }
     restoreDraft((stored) =>
-      stored.turnId && isAnswerSaved(session.items, stored.text)
+      stored.turnId &&
+      isDraftTurnSaved(session.items, {
+        turnId: stored.turnId,
+        text: stored.text,
+      })
         ? "discard"
         : "restore",
     );
@@ -815,8 +837,7 @@ function ReviewSessionChatContent({ sessionId }: ReviewSessionChatProps) {
 
   // 404 redirects to /study (effect above); any other failure gets a retry.
   const isNotFound =
-    sessionQuery.error instanceof ApiError &&
-    sessionQuery.error.status === 404;
+    sessionQuery.error instanceof ApiError && sessionQuery.error.status === 404;
   if (!session && sessionQuery.isError && !isNotFound) {
     return (
       <AppErrorState

@@ -1,16 +1,33 @@
 import type { InterviewLocale } from "./interview";
 import type { ReviewItemStatus, ReviewPriority } from "./review-items";
 
-export type ReviewSessionStatus = "in_progress" | "pending_review" | "completed";
+export type ReviewSessionStatus =
+  | "in_progress"
+  | "pending_review"
+  | "completed";
 
 export type CreateReviewSessionInput = {
   reviewItemIds: string[];
   interviewLocale: InterviewLocale;
 };
 
+/**
+ * What a stored turn was: a real answer, or a Repeat / Skip / End action.
+ * Turns saved before actions existed read as `answer`.
+ */
+export type ReviewSessionTurnKind = "answer" | "repeat" | "skip" | "end";
+
+/** The study session actions (the interview's Repeat / Skip / End). */
+export type ReviewSessionAction = Exclude<ReviewSessionTurnKind, "answer">;
+
 export type ReviewSessionTurn = {
   question: string;
+  /** For an action turn, a marker for the model: render from `kind`. */
   answer: string;
+  /** Missing on turns cached before the field existed: an answer. */
+  kind?: ReviewSessionTurnKind;
+  /** Only when the client sent one with the turn. */
+  turnId?: string;
 };
 
 export type ReviewSessionItemReport = {
@@ -26,11 +43,17 @@ export type ReviewSessionItemReport = {
   turns: ReviewSessionTurn[];
   wentWell: string[];
   workOn: string[];
+  /** The candidate skipped this topic: no suggestion, not applied. */
+  skipped?: boolean;
+  /** At least one real answer; `false` (not skipped) = never reached. */
+  answered?: boolean;
 };
 
 export type ReviewSessionSummary = {
   id: string;
   status: ReviewSessionStatus;
+  /** Ended with the End action before every topic was covered. */
+  endedEarly?: boolean;
   topics: string[];
   createdAt: string;
   completedAt: string | null;
@@ -47,6 +70,8 @@ export type ReviewSession = {
   id: string;
   status: ReviewSessionStatus;
   interviewLocale: InterviewLocale;
+  /** Ended with the End action before every topic was covered. */
+  endedEarly?: boolean;
   items: ReviewSessionItemReport[];
 };
 
@@ -77,10 +102,14 @@ export type ReviewSessionStreamMetaEvaluating = {
   status: "evaluating";
 };
 
-/** SSE meta — evaluation complete */
+/**
+ * SSE meta — evaluation complete. `completed` when no topic had an answer
+ * (all skipped, or ended before any answer): nothing to apply.
+ */
 export type ReviewSessionStreamMetaComplete = {
-  status: "pending_review";
+  status: "pending_review" | "completed";
   interviewLocale: InterviewLocale;
+  endedEarly?: boolean;
   report: Array<{
     reviewSessionItemId: string;
     reviewItemId: string | null;
@@ -91,6 +120,8 @@ export type ReviewSessionStreamMetaComplete = {
     suggestedPriority: ReviewPriority | null;
     wentWell: string[];
     workOn: string[];
+    skipped?: boolean;
+    answered?: boolean;
   }>;
 };
 
