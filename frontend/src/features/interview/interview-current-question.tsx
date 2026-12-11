@@ -22,6 +22,8 @@ function toQuestionBlock(block: HTMLElement): QuestionBlock {
 
 type InterviewCurrentQuestionProps = {
   content: string;
+  /** What the question is about (a study topic), after the title if it fits. */
+  label?: string;
 };
 
 /**
@@ -33,6 +35,7 @@ type InterviewCurrentQuestionProps = {
  */
 export function InterviewCurrentQuestion({
   content,
+  label,
 }: InterviewCurrentQuestionProps) {
   const { t } = useAppLocale();
   const copy = t.interview.currentQuestion;
@@ -85,10 +88,16 @@ export function InterviewCurrentQuestion({
       <div className="flex items-center justify-between gap-2">
         <h3
           id={headingId}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-jade-deep"
+          className="inline-flex min-w-0 items-center gap-1.5 text-xs font-semibold text-jade-deep"
         >
-          <MessageSquareText className="size-3.5" aria-hidden />
-          {copy.title}
+          <MessageSquareText className="size-3.5 shrink-0" aria-hidden />
+          <span className="shrink-0">{copy.title}</span>
+          {label && (
+            <span className="truncate font-medium text-text-base" title={label}>
+              <span aria-hidden>· </span>
+              {label}
+            </span>
+          )}
         </h3>
         {(isOverflowing || isExpanded) && (
           <button
@@ -96,7 +105,7 @@ export function InterviewCurrentQuestion({
             onClick={() => setIsExpanded((prev) => !prev)}
             aria-expanded={isExpanded}
             aria-controls={bodyId}
-            className="-my-1 inline-flex min-h-11 cursor-pointer items-center gap-1 rounded-full px-2 text-xs font-medium text-text-base transition-colors hover:text-ink-black md:min-h-8 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jade focus-visible:ring-offset-2"
+            className="-my-1 inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1 rounded-full px-2 text-xs font-medium text-text-base transition-colors hover:text-ink-black md:min-h-8 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jade focus-visible:ring-offset-2"
           >
             {isExpanded ? copy.showLess : copy.showMore}
             <ChevronDown
