@@ -206,7 +206,12 @@ async function streamReviewSessionTurn(
   app: Express,
   token: string,
   sessionId: string,
-  body: { answer?: string; interviewLocale?: "en" | "pt" } = {},
+  body: {
+    answer?: string;
+    interviewLocale?: "en" | "pt";
+    action?: "answer" | "repeat" | "skip" | "end";
+    turnId?: string;
+  } = {},
 ) {
   return request(app)
     .post(`/api/review-sessions/${sessionId}/stream`)
@@ -477,6 +482,7 @@ describe("Review Sessions API E2E", () => {
         {
           question: "Question about System Design?",
           answer: "Answer 1 for review session item.",
+          kind: "answer",
         },
       ]);
     });
@@ -1314,6 +1320,179 @@ describe("Review Sessions API E2E", () => {
         status: "learned",
         learnedAt: expect.any(String),
       });
+    });
+  });
+
+  describe("repeat / skip / end actions", () => {
+    async function createSession(token: string, userId: number) {
+      const first = await seedReviewItem(userId, {
+        topic: "System Design",
+        description: "Practice scalability trade-offs.",
+        priority: ReviewPriority.high,
+      });
+      const second = await seedReviewItem(userId, {
+        topic: "TypeScript",
+        description: "Practice generics.",
+        priority: ReviewPriority.medium,
+      });
+      const createResponse = await request(app)
+        .post("/api/review-sessions/")
+        .set(authHeader(token))
+        .send({ reviewItemIds: [first.id, second.id], interviewLocale: "en" });
+      expect(createResponse.status).toBe(201);
+      return createResponse.body.id as string;
+    }
+
+    async function getReport(token: string, sessionId: string) {
+      const response = await request(app)
+        .get(`/api/review-sessions/${sessionId}`)
+        .set(authHeader(token));
+      expect(response.status).toBe(200);
+      return response.body;
+    }
+
+    it("repeats without a model call, skips an item out of evaluation and applies only the answered one", async () => {
+      const { token, userId } = await authenticate();
+      const sessionId = await createSession(token, userId);
+
+      await streamReviewSessionTurn(app, token, sessionId);
+      const callsBefore = reviewSessionAiMock.streamQuestion.mock.calls.length;
+
+      const repeat = await streamReviewSessionTurn(app, token, sessionId, {
+        action: "repeat",
+      });
+      expect(repeat.status).toBe(200);
+      expect(repeat.text).toContain("Question about System Design?");
+      expect(reviewSessionAiMock.streamQuestion.mock.calls.length).toBe(
+        callsBefore,
+      );
+
+      const skip = await streamReviewSessionTurn(app, token, sessionId, {
+        action: "skip",
+      });
+      expect(skip.status).toBe(200);
+      expect(skip.text).toContain("TypeScript?");
+
+      const last = await streamReviewSessionTurn(app, token, sessionId, {
+        answer: "Generics keep types flexible.",
+      });
+      expect(last.text).toContain("pending_review");
+      expect(reviewSessionAiMock.evaluate).toHaveBeenCalledTimes(1);
+
+      const report = await getReport(token, sessionId);
+      expect(report.endedEarly).toBe(false);
+      expect(report.items[0]).toMatchObject({
+        skipped: true,
+        answered: false,
+        suggestedStatus: null,
+      });
+      expect(
+        report.items[0].turns.map((turn: { kind: string }) => turn.kind),
+      ).toEqual(["repeat", "skip"]);
+      expect(report.items[1]).toMatchObject({
+        skipped: false,
+        answered: true,
+        suggestedStatus: "learned",
+      });
+
+      const rejected = await request(app)
+        .post(`/api/review-sessions/${sessionId}/apply`)
+        .set(authHeader(token))
+        .send({
+          items: report.items.map((item: { id: string }) => ({
+            reviewSessionItemId: item.id,
+            status: "learned",
+          })),
+        });
+      expect(rejected.status).toBe(400);
+
+      const applied = await request(app)
+        .post(`/api/review-sessions/${sessionId}/apply`)
+        .set(authHeader(token))
+        .send({
+          items: [{ reviewSessionItemId: report.items[1].id, status: "learned" }],
+        });
+      expect(applied.status).toBe(200);
+      expect(applied.body.status).toBe("completed");
+    });
+
+    it("ends early, evaluates only the answered item and flags the session", async () => {
+      const { token, userId } = await authenticate();
+      const sessionId = await createSession(token, userId);
+
+      await streamReviewSessionTurn(app, token, sessionId);
+      await streamReviewSessionTurn(app, token, sessionId, {
+        answer: "Shard by tenant.",
+      });
+
+      const end = await streamReviewSessionTurn(app, token, sessionId, {
+        action: "end",
+      });
+      expect(end.status).toBe(200);
+      expect(end.text).toContain('"endedEarly":true');
+      expect(end.text).toContain("pending_review");
+      expect(reviewSessionAiMock.evaluate).toHaveBeenCalledTimes(1);
+
+      const report = await getReport(token, sessionId);
+      expect(report).toMatchObject({ status: "pending_review", endedEarly: true });
+      expect(report.items[1]).toMatchObject({
+        answered: false,
+        suggestedStatus: null,
+      });
+
+      const list = await request(app)
+        .get("/api/review-sessions?status=pending_review")
+        .set(authHeader(token));
+      expect(list.body.sessions[0]).toMatchObject({
+        id: sessionId,
+        endedEarly: true,
+      });
+    });
+
+    it("completes a session ended before any answer, with nothing to apply", async () => {
+      const { token, userId } = await authenticate();
+      const sessionId = await createSession(token, userId);
+
+      await streamReviewSessionTurn(app, token, sessionId);
+      const end = await streamReviewSessionTurn(app, token, sessionId, {
+        action: "end",
+      });
+
+      expect(end.text).toContain('"status":"completed"');
+      expect(reviewSessionAiMock.evaluate).not.toHaveBeenCalled();
+      const report = await getReport(token, sessionId);
+      expect(report).toMatchObject({ status: "completed", endedEarly: true });
+    });
+
+    it("never stores a resent turn twice", async () => {
+      const { token, userId } = await authenticate();
+      const sessionId = await createSession(token, userId);
+      const turnId = randomUUID();
+
+      await streamReviewSessionTurn(app, token, sessionId);
+      const first = await streamReviewSessionTurn(app, token, sessionId, {
+        answer: "Shard by tenant.",
+        turnId,
+      });
+      expect(first.status).toBe(200);
+
+      const resend = await streamReviewSessionTurn(app, token, sessionId, {
+        answer: "Shard by tenant.",
+        turnId,
+      });
+      expect(resend.status).toBe(200);
+      expect(resend.text).toContain("TypeScript?");
+
+      const report = await getReport(token, sessionId);
+      expect(report.items[0].turns).toEqual([
+        {
+          question: "Question about System Design?",
+          answer: "Shard by tenant.",
+          kind: "answer",
+          turnId,
+        },
+      ]);
+      expect(report.items[1].turns).toEqual([]);
     });
   });
 });
