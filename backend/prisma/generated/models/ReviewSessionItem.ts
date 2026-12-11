@@ -44,6 +44,7 @@ export type ReviewSessionItemMinAggregateOutputType = {
   description: string | null
   currentPriority: $Enums.ReviewPriority | null
   pendingQuestion: string | null
+  skipped: boolean | null
   suggestedStatus: $Enums.ReviewItemStatus | null
   suggestedPriority: $Enums.ReviewPriority | null
   confirmedStatus: $Enums.ReviewItemStatus | null
@@ -62,6 +63,7 @@ export type ReviewSessionItemMaxAggregateOutputType = {
   description: string | null
   currentPriority: $Enums.ReviewPriority | null
   pendingQuestion: string | null
+  skipped: boolean | null
   suggestedStatus: $Enums.ReviewItemStatus | null
   suggestedPriority: $Enums.ReviewPriority | null
   confirmedStatus: $Enums.ReviewItemStatus | null
@@ -81,6 +83,7 @@ export type ReviewSessionItemCountAggregateOutputType = {
   turns: number
   currentPriority: number
   pendingQuestion: number
+  skipped: number
   suggestedStatus: number
   suggestedPriority: number
   wentWell: number
@@ -111,6 +114,7 @@ export type ReviewSessionItemMinAggregateInputType = {
   description?: true
   currentPriority?: true
   pendingQuestion?: true
+  skipped?: true
   suggestedStatus?: true
   suggestedPriority?: true
   confirmedStatus?: true
@@ -129,6 +133,7 @@ export type ReviewSessionItemMaxAggregateInputType = {
   description?: true
   currentPriority?: true
   pendingQuestion?: true
+  skipped?: true
   suggestedStatus?: true
   suggestedPriority?: true
   confirmedStatus?: true
@@ -148,6 +153,7 @@ export type ReviewSessionItemCountAggregateInputType = {
   turns?: true
   currentPriority?: true
   pendingQuestion?: true
+  skipped?: true
   suggestedStatus?: true
   suggestedPriority?: true
   wentWell?: true
@@ -256,6 +262,7 @@ export type ReviewSessionItemGroupByOutputType = {
   turns: runtime.JsonValue
   currentPriority: $Enums.ReviewPriority
   pendingQuestion: string | null
+  skipped: boolean
   suggestedStatus: $Enums.ReviewItemStatus | null
   suggestedPriority: $Enums.ReviewPriority | null
   wentWell: string[]
@@ -300,6 +307,7 @@ export type ReviewSessionItemWhereInput = {
   turns?: Prisma.JsonFilter<"ReviewSessionItem">
   currentPriority?: Prisma.EnumReviewPriorityFilter<"ReviewSessionItem"> | $Enums.ReviewPriority
   pendingQuestion?: Prisma.StringNullableFilter<"ReviewSessionItem"> | string | null
+  skipped?: Prisma.BoolFilter<"ReviewSessionItem"> | boolean
   suggestedStatus?: Prisma.EnumReviewItemStatusNullableFilter<"ReviewSessionItem"> | $Enums.ReviewItemStatus | null
   suggestedPriority?: Prisma.EnumReviewPriorityNullableFilter<"ReviewSessionItem"> | $Enums.ReviewPriority | null
   wentWell?: Prisma.StringNullableListFilter<"ReviewSessionItem">
@@ -323,6 +331,7 @@ export type ReviewSessionItemOrderByWithRelationInput = {
   turns?: Prisma.SortOrder
   currentPriority?: Prisma.SortOrder
   pendingQuestion?: Prisma.SortOrderInput | Prisma.SortOrder
+  skipped?: Prisma.SortOrder
   suggestedStatus?: Prisma.SortOrderInput | Prisma.SortOrder
   suggestedPriority?: Prisma.SortOrderInput | Prisma.SortOrder
   wentWell?: Prisma.SortOrder
@@ -349,6 +358,7 @@ export type ReviewSessionItemWhereUniqueInput = Prisma.AtLeast<{
   turns?: Prisma.JsonFilter<"ReviewSessionItem">
   currentPriority?: Prisma.EnumReviewPriorityFilter<"ReviewSessionItem"> | $Enums.ReviewPriority
   pendingQuestion?: Prisma.StringNullableFilter<"ReviewSessionItem"> | string | null
+  skipped?: Prisma.BoolFilter<"ReviewSessionItem"> | boolean
   suggestedStatus?: Prisma.EnumReviewItemStatusNullableFilter<"ReviewSessionItem"> | $Enums.ReviewItemStatus | null
   suggestedPriority?: Prisma.EnumReviewPriorityNullableFilter<"ReviewSessionItem"> | $Enums.ReviewPriority | null
   wentWell?: Prisma.StringNullableListFilter<"ReviewSessionItem">
@@ -372,6 +382,7 @@ export type ReviewSessionItemOrderByWithAggregationInput = {
   turns?: Prisma.SortOrder
   currentPriority?: Prisma.SortOrder
   pendingQuestion?: Prisma.SortOrderInput | Prisma.SortOrder
+  skipped?: Prisma.SortOrder
   suggestedStatus?: Prisma.SortOrderInput | Prisma.SortOrder
   suggestedPriority?: Prisma.SortOrderInput | Prisma.SortOrder
   wentWell?: Prisma.SortOrder
@@ -401,6 +412,7 @@ export type ReviewSessionItemScalarWhereWithAggregatesInput = {
   turns?: Prisma.JsonWithAggregatesFilter<"ReviewSessionItem">
   currentPriority?: Prisma.EnumReviewPriorityWithAggregatesFilter<"ReviewSessionItem"> | $Enums.ReviewPriority
   pendingQuestion?: Prisma.StringNullableWithAggregatesFilter<"ReviewSessionItem"> | string | null
+  skipped?: Prisma.BoolWithAggregatesFilter<"ReviewSessionItem"> | boolean
   suggestedStatus?: Prisma.EnumReviewItemStatusNullableWithAggregatesFilter<"ReviewSessionItem"> | $Enums.ReviewItemStatus | null
   suggestedPriority?: Prisma.EnumReviewPriorityNullableWithAggregatesFilter<"ReviewSessionItem"> | $Enums.ReviewPriority | null
   wentWell?: Prisma.StringNullableListFilter<"ReviewSessionItem">
@@ -420,6 +432,7 @@ export type ReviewSessionItemCreateInput = {
   turns?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   currentPriority: $Enums.ReviewPriority
   pendingQuestion?: string | null
+  skipped?: boolean
   suggestedStatus?: $Enums.ReviewItemStatus | null
   suggestedPriority?: $Enums.ReviewPriority | null
   wentWell?: Prisma.ReviewSessionItemCreatewentWellInput | string[]
@@ -443,6 +456,7 @@ export type ReviewSessionItemUncheckedCreateInput = {
   turns?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   currentPriority: $Enums.ReviewPriority
   pendingQuestion?: string | null
+  skipped?: boolean
   suggestedStatus?: $Enums.ReviewItemStatus | null
   suggestedPriority?: $Enums.ReviewPriority | null
   wentWell?: Prisma.ReviewSessionItemCreatewentWellInput | string[]
@@ -462,6 +476,7 @@ export type ReviewSessionItemUpdateInput = {
   turns?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   currentPriority?: Prisma.EnumReviewPriorityFieldUpdateOperationsInput | $Enums.ReviewPriority
   pendingQuestion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  skipped?: Prisma.BoolFieldUpdateOperationsInput | boolean
   suggestedStatus?: Prisma.NullableEnumReviewItemStatusFieldUpdateOperationsInput | $Enums.ReviewItemStatus | null
   suggestedPriority?: Prisma.NullableEnumReviewPriorityFieldUpdateOperationsInput | $Enums.ReviewPriority | null
   wentWell?: Prisma.ReviewSessionItemUpdatewentWellInput | string[]
@@ -485,6 +500,7 @@ export type ReviewSessionItemUncheckedUpdateInput = {
   turns?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   currentPriority?: Prisma.EnumReviewPriorityFieldUpdateOperationsInput | $Enums.ReviewPriority
   pendingQuestion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  skipped?: Prisma.BoolFieldUpdateOperationsInput | boolean
   suggestedStatus?: Prisma.NullableEnumReviewItemStatusFieldUpdateOperationsInput | $Enums.ReviewItemStatus | null
   suggestedPriority?: Prisma.NullableEnumReviewPriorityFieldUpdateOperationsInput | $Enums.ReviewPriority | null
   wentWell?: Prisma.ReviewSessionItemUpdatewentWellInput | string[]
@@ -506,6 +522,7 @@ export type ReviewSessionItemCreateManyInput = {
   turns?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   currentPriority: $Enums.ReviewPriority
   pendingQuestion?: string | null
+  skipped?: boolean
   suggestedStatus?: $Enums.ReviewItemStatus | null
   suggestedPriority?: $Enums.ReviewPriority | null
   wentWell?: Prisma.ReviewSessionItemCreatewentWellInput | string[]
@@ -525,6 +542,7 @@ export type ReviewSessionItemUpdateManyMutationInput = {
   turns?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   currentPriority?: Prisma.EnumReviewPriorityFieldUpdateOperationsInput | $Enums.ReviewPriority
   pendingQuestion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  skipped?: Prisma.BoolFieldUpdateOperationsInput | boolean
   suggestedStatus?: Prisma.NullableEnumReviewItemStatusFieldUpdateOperationsInput | $Enums.ReviewItemStatus | null
   suggestedPriority?: Prisma.NullableEnumReviewPriorityFieldUpdateOperationsInput | $Enums.ReviewPriority | null
   wentWell?: Prisma.ReviewSessionItemUpdatewentWellInput | string[]
@@ -546,6 +564,7 @@ export type ReviewSessionItemUncheckedUpdateManyInput = {
   turns?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   currentPriority?: Prisma.EnumReviewPriorityFieldUpdateOperationsInput | $Enums.ReviewPriority
   pendingQuestion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  skipped?: Prisma.BoolFieldUpdateOperationsInput | boolean
   suggestedStatus?: Prisma.NullableEnumReviewItemStatusFieldUpdateOperationsInput | $Enums.ReviewItemStatus | null
   suggestedPriority?: Prisma.NullableEnumReviewPriorityFieldUpdateOperationsInput | $Enums.ReviewPriority | null
   wentWell?: Prisma.ReviewSessionItemUpdatewentWellInput | string[]
@@ -585,6 +604,7 @@ export type ReviewSessionItemCountOrderByAggregateInput = {
   turns?: Prisma.SortOrder
   currentPriority?: Prisma.SortOrder
   pendingQuestion?: Prisma.SortOrder
+  skipped?: Prisma.SortOrder
   suggestedStatus?: Prisma.SortOrder
   suggestedPriority?: Prisma.SortOrder
   wentWell?: Prisma.SortOrder
@@ -609,6 +629,7 @@ export type ReviewSessionItemMaxOrderByAggregateInput = {
   description?: Prisma.SortOrder
   currentPriority?: Prisma.SortOrder
   pendingQuestion?: Prisma.SortOrder
+  skipped?: Prisma.SortOrder
   suggestedStatus?: Prisma.SortOrder
   suggestedPriority?: Prisma.SortOrder
   confirmedStatus?: Prisma.SortOrder
@@ -627,6 +648,7 @@ export type ReviewSessionItemMinOrderByAggregateInput = {
   description?: Prisma.SortOrder
   currentPriority?: Prisma.SortOrder
   pendingQuestion?: Prisma.SortOrder
+  skipped?: Prisma.SortOrder
   suggestedStatus?: Prisma.SortOrder
   suggestedPriority?: Prisma.SortOrder
   confirmedStatus?: Prisma.SortOrder
@@ -758,6 +780,7 @@ export type ReviewSessionItemCreateWithoutReviewItemInput = {
   turns?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   currentPriority: $Enums.ReviewPriority
   pendingQuestion?: string | null
+  skipped?: boolean
   suggestedStatus?: $Enums.ReviewItemStatus | null
   suggestedPriority?: $Enums.ReviewPriority | null
   wentWell?: Prisma.ReviewSessionItemCreatewentWellInput | string[]
@@ -779,6 +802,7 @@ export type ReviewSessionItemUncheckedCreateWithoutReviewItemInput = {
   turns?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   currentPriority: $Enums.ReviewPriority
   pendingQuestion?: string | null
+  skipped?: boolean
   suggestedStatus?: $Enums.ReviewItemStatus | null
   suggestedPriority?: $Enums.ReviewPriority | null
   wentWell?: Prisma.ReviewSessionItemCreatewentWellInput | string[]
@@ -829,6 +853,7 @@ export type ReviewSessionItemScalarWhereInput = {
   turns?: Prisma.JsonFilter<"ReviewSessionItem">
   currentPriority?: Prisma.EnumReviewPriorityFilter<"ReviewSessionItem"> | $Enums.ReviewPriority
   pendingQuestion?: Prisma.StringNullableFilter<"ReviewSessionItem"> | string | null
+  skipped?: Prisma.BoolFilter<"ReviewSessionItem"> | boolean
   suggestedStatus?: Prisma.EnumReviewItemStatusNullableFilter<"ReviewSessionItem"> | $Enums.ReviewItemStatus | null
   suggestedPriority?: Prisma.EnumReviewPriorityNullableFilter<"ReviewSessionItem"> | $Enums.ReviewPriority | null
   wentWell?: Prisma.StringNullableListFilter<"ReviewSessionItem">
@@ -848,6 +873,7 @@ export type ReviewSessionItemCreateWithoutReviewSessionInput = {
   turns?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   currentPriority: $Enums.ReviewPriority
   pendingQuestion?: string | null
+  skipped?: boolean
   suggestedStatus?: $Enums.ReviewItemStatus | null
   suggestedPriority?: $Enums.ReviewPriority | null
   wentWell?: Prisma.ReviewSessionItemCreatewentWellInput | string[]
@@ -869,6 +895,7 @@ export type ReviewSessionItemUncheckedCreateWithoutReviewSessionInput = {
   turns?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   currentPriority: $Enums.ReviewPriority
   pendingQuestion?: string | null
+  skipped?: boolean
   suggestedStatus?: $Enums.ReviewItemStatus | null
   suggestedPriority?: $Enums.ReviewPriority | null
   wentWell?: Prisma.ReviewSessionItemCreatewentWellInput | string[]
@@ -915,6 +942,7 @@ export type ReviewSessionItemCreateManyReviewItemInput = {
   turns?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   currentPriority: $Enums.ReviewPriority
   pendingQuestion?: string | null
+  skipped?: boolean
   suggestedStatus?: $Enums.ReviewItemStatus | null
   suggestedPriority?: $Enums.ReviewPriority | null
   wentWell?: Prisma.ReviewSessionItemCreatewentWellInput | string[]
@@ -934,6 +962,7 @@ export type ReviewSessionItemUpdateWithoutReviewItemInput = {
   turns?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   currentPriority?: Prisma.EnumReviewPriorityFieldUpdateOperationsInput | $Enums.ReviewPriority
   pendingQuestion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  skipped?: Prisma.BoolFieldUpdateOperationsInput | boolean
   suggestedStatus?: Prisma.NullableEnumReviewItemStatusFieldUpdateOperationsInput | $Enums.ReviewItemStatus | null
   suggestedPriority?: Prisma.NullableEnumReviewPriorityFieldUpdateOperationsInput | $Enums.ReviewPriority | null
   wentWell?: Prisma.ReviewSessionItemUpdatewentWellInput | string[]
@@ -955,6 +984,7 @@ export type ReviewSessionItemUncheckedUpdateWithoutReviewItemInput = {
   turns?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   currentPriority?: Prisma.EnumReviewPriorityFieldUpdateOperationsInput | $Enums.ReviewPriority
   pendingQuestion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  skipped?: Prisma.BoolFieldUpdateOperationsInput | boolean
   suggestedStatus?: Prisma.NullableEnumReviewItemStatusFieldUpdateOperationsInput | $Enums.ReviewItemStatus | null
   suggestedPriority?: Prisma.NullableEnumReviewPriorityFieldUpdateOperationsInput | $Enums.ReviewPriority | null
   wentWell?: Prisma.ReviewSessionItemUpdatewentWellInput | string[]
@@ -975,6 +1005,7 @@ export type ReviewSessionItemUncheckedUpdateManyWithoutReviewItemInput = {
   turns?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   currentPriority?: Prisma.EnumReviewPriorityFieldUpdateOperationsInput | $Enums.ReviewPriority
   pendingQuestion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  skipped?: Prisma.BoolFieldUpdateOperationsInput | boolean
   suggestedStatus?: Prisma.NullableEnumReviewItemStatusFieldUpdateOperationsInput | $Enums.ReviewItemStatus | null
   suggestedPriority?: Prisma.NullableEnumReviewPriorityFieldUpdateOperationsInput | $Enums.ReviewPriority | null
   wentWell?: Prisma.ReviewSessionItemUpdatewentWellInput | string[]
@@ -995,6 +1026,7 @@ export type ReviewSessionItemCreateManyReviewSessionInput = {
   turns?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   currentPriority: $Enums.ReviewPriority
   pendingQuestion?: string | null
+  skipped?: boolean
   suggestedStatus?: $Enums.ReviewItemStatus | null
   suggestedPriority?: $Enums.ReviewPriority | null
   wentWell?: Prisma.ReviewSessionItemCreatewentWellInput | string[]
@@ -1014,6 +1046,7 @@ export type ReviewSessionItemUpdateWithoutReviewSessionInput = {
   turns?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   currentPriority?: Prisma.EnumReviewPriorityFieldUpdateOperationsInput | $Enums.ReviewPriority
   pendingQuestion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  skipped?: Prisma.BoolFieldUpdateOperationsInput | boolean
   suggestedStatus?: Prisma.NullableEnumReviewItemStatusFieldUpdateOperationsInput | $Enums.ReviewItemStatus | null
   suggestedPriority?: Prisma.NullableEnumReviewPriorityFieldUpdateOperationsInput | $Enums.ReviewPriority | null
   wentWell?: Prisma.ReviewSessionItemUpdatewentWellInput | string[]
@@ -1035,6 +1068,7 @@ export type ReviewSessionItemUncheckedUpdateWithoutReviewSessionInput = {
   turns?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   currentPriority?: Prisma.EnumReviewPriorityFieldUpdateOperationsInput | $Enums.ReviewPriority
   pendingQuestion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  skipped?: Prisma.BoolFieldUpdateOperationsInput | boolean
   suggestedStatus?: Prisma.NullableEnumReviewItemStatusFieldUpdateOperationsInput | $Enums.ReviewItemStatus | null
   suggestedPriority?: Prisma.NullableEnumReviewPriorityFieldUpdateOperationsInput | $Enums.ReviewPriority | null
   wentWell?: Prisma.ReviewSessionItemUpdatewentWellInput | string[]
@@ -1055,6 +1089,7 @@ export type ReviewSessionItemUncheckedUpdateManyWithoutReviewSessionInput = {
   turns?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   currentPriority?: Prisma.EnumReviewPriorityFieldUpdateOperationsInput | $Enums.ReviewPriority
   pendingQuestion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  skipped?: Prisma.BoolFieldUpdateOperationsInput | boolean
   suggestedStatus?: Prisma.NullableEnumReviewItemStatusFieldUpdateOperationsInput | $Enums.ReviewItemStatus | null
   suggestedPriority?: Prisma.NullableEnumReviewPriorityFieldUpdateOperationsInput | $Enums.ReviewPriority | null
   wentWell?: Prisma.ReviewSessionItemUpdatewentWellInput | string[]
@@ -1078,6 +1113,7 @@ export type ReviewSessionItemSelect<ExtArgs extends runtime.Types.Extensions.Int
   turns?: boolean
   currentPriority?: boolean
   pendingQuestion?: boolean
+  skipped?: boolean
   suggestedStatus?: boolean
   suggestedPriority?: boolean
   wentWell?: boolean
@@ -1101,6 +1137,7 @@ export type ReviewSessionItemSelectCreateManyAndReturn<ExtArgs extends runtime.T
   turns?: boolean
   currentPriority?: boolean
   pendingQuestion?: boolean
+  skipped?: boolean
   suggestedStatus?: boolean
   suggestedPriority?: boolean
   wentWell?: boolean
@@ -1124,6 +1161,7 @@ export type ReviewSessionItemSelectUpdateManyAndReturn<ExtArgs extends runtime.T
   turns?: boolean
   currentPriority?: boolean
   pendingQuestion?: boolean
+  skipped?: boolean
   suggestedStatus?: boolean
   suggestedPriority?: boolean
   wentWell?: boolean
@@ -1147,6 +1185,7 @@ export type ReviewSessionItemSelectScalar = {
   turns?: boolean
   currentPriority?: boolean
   pendingQuestion?: boolean
+  skipped?: boolean
   suggestedStatus?: boolean
   suggestedPriority?: boolean
   wentWell?: boolean
@@ -1157,7 +1196,7 @@ export type ReviewSessionItemSelectScalar = {
   createdAt?: boolean
 }
 
-export type ReviewSessionItemOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "reviewSessionId" | "reviewItemId" | "order" | "topic" | "angle" | "description" | "turns" | "currentPriority" | "pendingQuestion" | "suggestedStatus" | "suggestedPriority" | "wentWell" | "workOn" | "confirmedStatus" | "confirmedPriority" | "confirmedAt" | "createdAt", ExtArgs["result"]["reviewSessionItem"]>
+export type ReviewSessionItemOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "reviewSessionId" | "reviewItemId" | "order" | "topic" | "angle" | "description" | "turns" | "currentPriority" | "pendingQuestion" | "skipped" | "suggestedStatus" | "suggestedPriority" | "wentWell" | "workOn" | "confirmedStatus" | "confirmedPriority" | "confirmedAt" | "createdAt", ExtArgs["result"]["reviewSessionItem"]>
 export type ReviewSessionItemInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   reviewSession?: boolean | Prisma.ReviewSessionDefaultArgs<ExtArgs>
   reviewItem?: boolean | Prisma.ReviewSessionItem$reviewItemArgs<ExtArgs>
@@ -1188,6 +1227,10 @@ export type $ReviewSessionItemPayload<ExtArgs extends runtime.Types.Extensions.I
     turns: runtime.JsonValue
     currentPriority: $Enums.ReviewPriority
     pendingQuestion: string | null
+    /**
+     * The learner skipped this item: no more questions, never evaluated or applied.
+     */
+    skipped: boolean
     suggestedStatus: $Enums.ReviewItemStatus | null
     suggestedPriority: $Enums.ReviewPriority | null
     wentWell: string[]
@@ -1631,6 +1674,7 @@ export interface ReviewSessionItemFieldRefs {
   readonly turns: Prisma.FieldRef<"ReviewSessionItem", 'Json'>
   readonly currentPriority: Prisma.FieldRef<"ReviewSessionItem", 'ReviewPriority'>
   readonly pendingQuestion: Prisma.FieldRef<"ReviewSessionItem", 'String'>
+  readonly skipped: Prisma.FieldRef<"ReviewSessionItem", 'Boolean'>
   readonly suggestedStatus: Prisma.FieldRef<"ReviewSessionItem", 'ReviewItemStatus'>
   readonly suggestedPriority: Prisma.FieldRef<"ReviewSessionItem", 'ReviewPriority'>
   readonly wentWell: Prisma.FieldRef<"ReviewSessionItem", 'String[]'>
