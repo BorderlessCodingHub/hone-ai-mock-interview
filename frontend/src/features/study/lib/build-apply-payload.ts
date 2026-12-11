@@ -13,17 +13,23 @@ export class ApplyPayloadValidationError extends Error {
   }
 }
 
+/**
+ * The apply body: every answered topic, and only those. Skipped and
+ * unanswered topics were never evaluated; the server refuses them (400).
+ */
 export function buildApplyPayload(
   cards: ReportCardState[],
 ): ApplyReviewSessionRequest {
-  for (const card of cards) {
+  const applicable = cards.filter((card) => card.coverage === "answered");
+
+  for (const card of applicable) {
     if (card.status === "active" && card.priority === null) {
       throw new ApplyPayloadValidationError(card.topic);
     }
   }
 
   return {
-    items: cards.map((card) => ({
+    items: applicable.map((card) => ({
       reviewSessionItemId: card.reviewSessionItemId,
       status: card.status,
       ...(card.status === "active" ? { priority: card.priority! } : {}),

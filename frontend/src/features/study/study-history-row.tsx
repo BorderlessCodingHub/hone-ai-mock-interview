@@ -14,6 +14,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { useAppLocale } from "@/features/app-locale/app-locale-provider";
+import { EndedEarlyBadge } from "@/features/interview/ended-early-badge";
 import { useOfflineLock } from "@/lib/use-offline-lock";
 import { formatDate } from "@/features/app-locale/lib/format";
 import { cn } from "@/lib/utils";
@@ -67,7 +68,12 @@ export function StudyHistoryRow({
           </span>
         </div>
 
-        <div className="flex items-center justify-end text-[10px] text-text-base">
+        <div className="flex items-center justify-between gap-2 text-[10px] text-text-base">
+          {summary.endedEarly ? (
+            <EndedEarlyBadge label={t.review.actions.endedEarly} />
+          ) : (
+            <span />
+          )}
           <span>{dateLabel}</span>
         </div>
       </button>

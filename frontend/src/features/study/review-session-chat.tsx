@@ -224,6 +224,11 @@ function isStartTurn(turn: ReviewTurnInput): boolean {
   return turn.action === "answer" && turn.answer === undefined;
 }
 
+/** A finished session's results (and transcript) in the study hub. */
+function completedSessionHref(sessionId: string) {
+  return `/study?sessionId=${sessionId}`;
+}
+
 function wait(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
@@ -384,11 +389,31 @@ function ReviewSessionChatContent({ sessionId }: ReviewSessionChatProps) {
       }
 
       if (nextSession.status === "completed") {
-        router.replace("/study");
+        router.replace(completedSessionHref(sessionId));
       }
     },
     [router, sessionId],
   );
+
+  /**
+   * The session ended with nothing to apply (every topic skipped, or ended
+   * before any answer): no report to confirm, so its results open in the
+   * study hub, where each topic reads "Skipped" / "Not answered".
+   */
+  const finishWithoutReport = useCallback(() => {
+    setIsRedirecting(true);
+    clearLastReviewSessionId();
+    toast.info(t.review.chat.nothingToApply, {
+      id: `review-nothing-to-apply-${sessionId}`,
+    });
+    void queryClient.invalidateQueries({
+      queryKey: queryKeys.reviewSession(sessionId),
+    });
+    void queryClient.invalidateQueries({
+      queryKey: ["review-sessions", "list"],
+    });
+    router.replace(completedSessionHref(sessionId));
+  }, [queryClient, router, sessionId, t]);
 
   const handleStreamConflict = useCallback(async () => {
     try {
@@ -412,7 +437,7 @@ function ReviewSessionChatContent({ sessionId }: ReviewSessionChatProps) {
     }
 
     if (session.status === "completed") {
-      router.replace("/study");
+      router.replace(completedSessionHref(sessionId));
     }
   }, [router, session, sessionId]);
 
@@ -654,6 +679,13 @@ function ReviewSessionChatContent({ sessionId }: ReviewSessionChatProps) {
             trackEvent({ name: "review_session_finished" });
             seedReportCache(meta);
             router.push(`/review-session/${sessionId}/report`);
+            return;
+          }
+
+          if (meta.status === "completed") {
+            sessionFinished = true;
+            trackEvent({ name: "review_session_finished" });
+            finishWithoutReport();
             return;
           }
 

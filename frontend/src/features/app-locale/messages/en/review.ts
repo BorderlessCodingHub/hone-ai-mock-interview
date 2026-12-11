@@ -22,6 +22,8 @@ export const review = {
     turnInProgress:
       "Your previous answer is still being processed. Please wait a moment.",
     streamFailed: "Stream failed",
+    nothingToApply:
+      "Session ended. No topic was answered, so there's nothing to apply.",
     progress: (
       topic: number,
       totalTopics: number,
@@ -87,6 +89,13 @@ export const review = {
       low: "Suggested: low priority",
     },
     noSuggestion: "No suggestion",
+    /** Topics the session never evaluated (no apply controls). */
+    coverage: {
+      skipped: "Skipped",
+      not_answered: "Not answered",
+    },
+    notEvaluated:
+      "Not evaluated. This topic stays in your study list as it is.",
     outcome: "Review outcome",
     keepActive: "Keep active",
     markLearned: "Mark as learned",

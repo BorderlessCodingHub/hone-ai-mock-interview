@@ -2,10 +2,16 @@ import type { ReviewItemStatus, ReviewPriority } from "@/types/review-items";
 import type { ReviewSessionItemReport } from "@/types/review-sessions";
 
 import { formatTopicAngleLabel } from "./format-topic-angle";
+import {
+  getReviewItemCoverage,
+  type ReviewItemCoverage,
+} from "./review-item-coverage";
 
 export type ReportCardState = {
   reviewSessionItemId: string;
   topic: string;
+  /** Only `answered` topics get apply controls and go in the payload. */
+  coverage: ReviewItemCoverage;
   currentPriority: ReviewPriority;
   suggestedStatus: ReviewItemStatus | null;
   suggestedPriority: ReviewPriority | null;
@@ -24,15 +30,18 @@ export function initReportCardState(
   item: ReviewSessionItemReport,
 ): ReportCardState {
   const topicLabel = formatTopicAngleLabel(item.topic, item.angle);
+  const coverage = getReviewItemCoverage(item);
 
   if (item.suggestedStatus === null) {
     return {
       reviewSessionItemId: item.id,
       topic: topicLabel,
+      coverage,
       currentPriority: item.currentPriority,
       suggestedStatus: item.suggestedStatus,
       suggestedPriority: item.suggestedPriority,
-      evaluationFailed: true,
+      // Skipped / unanswered topics were never evaluated: not a failure.
+      evaluationFailed: coverage === "answered",
       wentWell: item.wentWell,
       workOn: item.workOn,
       status: "active",
@@ -49,6 +58,7 @@ export function initReportCardState(
   return {
     reviewSessionItemId: item.id,
     topic: topicLabel,
+    coverage,
     currentPriority: item.currentPriority,
     suggestedStatus: item.suggestedStatus,
     suggestedPriority: item.suggestedPriority,
