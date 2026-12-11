@@ -1,6 +1,10 @@
 import type { Response } from "express";
 
 import { env } from "@/config/env";
+import {
+  CANDIDATE_ACTION_MARKERS,
+  type CandidateAction,
+} from "@/modules/interview/constants/candidate-actions";
 import { createUsageCaptureCallback } from "@/modules/token-usage/callbacks/token-usage-callback";
 import type { TokenUsageService } from "@/modules/token-usage/service/token-usage-service";
 import type { LlmUsage } from "@/modules/token-usage/types/llm-usage";
@@ -11,6 +15,12 @@ import type {
   ReviewSessionItemRecord,
   ReviewSessionRecord,
 } from "@/modules/review-sessions/types/review-session-record";
+import {
+  answeredTurnCount,
+  isItemFinished,
+  isItemReviewable,
+  toPromptTurns,
+} from "@/modules/review-sessions/utils/review-session-turns";
 import type { ReviewSessionEvaluationOutput } from "@/modules/review-sessions/validations/review-session-schemas";
 import {
   BadRequestError,
@@ -42,13 +52,15 @@ type ReviewSessionStreamReportItem = {
   suggestedPriority: string | null;
   wentWell: string[];
   workOn: string[];
+  skipped: boolean;
+  answered: boolean;
 };
 
 function findCurrentItem(
   items: ReviewSessionItemRecord[],
   questionCount: number,
 ): ReviewSessionItemRecord | undefined {
-  return items.find((item) => item.turns.length < questionCount);
+  return items.find((item) => !isItemFinished(item, questionCount));
 }
 
 function toReportItem(item: ReviewSessionItemRecord): ReviewSessionStreamReportItem {
@@ -62,13 +74,30 @@ function toReportItem(item: ReviewSessionItemRecord): ReviewSessionStreamReportI
     suggestedPriority: item.suggestedPriority,
     wentWell: item.wentWell ?? [],
     workOn: item.workOn ?? [],
+    skipped: item.skipped,
+    answered: answeredTurnCount(item.turns) > 0,
   };
 }
 
 type ReviewSessionStreamBody = {
   answer?: string;
   interviewLocale: InterviewLocale;
+  /** Defaults to "answer". `answer` is ignored for the other actions. */
+  action?: CandidateAction;
 };
+
+function replaceItem(
+  session: ReviewSessionRecord,
+  itemId: string,
+  update: (item: ReviewSessionItemRecord) => ReviewSessionItemRecord,
+): ReviewSessionRecord {
+  return {
+    ...session,
+    items: session.items.map((item) =>
+      item.id === itemId ? update(item) : item,
+    ),
+  };
+}
 
 export class ReviewSessionStreamService {
   /**
@@ -121,7 +150,9 @@ export class ReviewSessionStreamService {
     body: ReviewSessionStreamBody,
     res: Response,
   ): Promise<void> {
-    const { answer, interviewLocale } = body;
+    const { interviewLocale } = body;
+    const action: CandidateAction = body.action ?? "answer";
+    const answer = action === "answer" ? body.answer : undefined;
     const questionCount = env.REVIEW_SESSION_QUESTION_COUNT;
 
     let session = await this.reviewSessionRepository.findByIdAndUserId(
@@ -144,53 +175,100 @@ export class ReviewSessionStreamService {
     // saved answer without a follow-up question.
     await this.tokenUsageService.assertWithinLimit(userId);
 
-    // A call without an answer starts or resumes the session: it replays the
-    // pending question, generates a missing one (a previous stream failed or
-    // was cut off) or re-runs an evaluation that never finished.
+    // A call without an answer or action starts or resumes the session: it
+    // replays the pending question, generates a missing one (a previous
+    // stream failed or was cut off) or re-runs an evaluation that never
+    // finished.
     let answeredItemId: string | undefined;
-    if (answer) {
-      const currentItem = findCurrentItem(session.items, questionCount);
+    const currentItem = findCurrentItem(session.items, questionCount);
+
+    if (action === "end") {
+      // Ends the session now. Items with at least one answer are evaluated;
+      // skipped items and items never reached are left out.
+      if (currentItem && !session.endedEarly) {
+        const pendingQuestion = currentItem.pendingQuestion;
+        if (pendingQuestion) {
+          const turn = {
+            question: pendingQuestion,
+            answer: CANDIDATE_ACTION_MARKERS.end,
+            kind: "end" as const,
+          };
+          await this.reviewSessionRepository.appendTurn(currentItem.id, turn);
+          session = replaceItem(session, currentItem.id, (item) => ({
+            ...item,
+            turns: [...item.turns, turn],
+            pendingQuestion: null,
+          }));
+        }
+        await this.reviewSessionRepository.markEndedEarly(sessionId);
+        session = { ...session, endedEarly: true };
+      }
+    } else if (action === "repeat" || action === "skip") {
+      if (!currentItem?.pendingQuestion) {
+        throw new BadRequestError(`No pending question to ${action}`);
+      }
+      const turn = {
+        question: currentItem.pendingQuestion,
+        answer: CANDIDATE_ACTION_MARKERS[action],
+        kind: action,
+      };
+
+      if (action === "repeat") {
+        // Not a turn: the same question stays pending and is sent again.
+        await this.reviewSessionRepository.appendTurn(currentItem.id, turn, {
+          keepPendingQuestion: true,
+        });
+        session = replaceItem(session, currentItem.id, (item) => ({
+          ...item,
+          turns: [...item.turns, turn],
+        }));
+      } else {
+        // No more questions for this item, and it is never evaluated.
+        await this.reviewSessionRepository.appendTurn(currentItem.id, turn, {
+          markSkipped: true,
+        });
+        session = replaceItem(session, currentItem.id, (item) => ({
+          ...item,
+          turns: [...item.turns, turn],
+          pendingQuestion: null,
+          skipped: true,
+        }));
+      }
+    } else if (answer) {
       if (!currentItem?.pendingQuestion) {
         throw new BadRequestError("No pending question to answer");
       }
       answeredItemId = currentItem.id;
-
-      await this.reviewSessionRepository.appendTurn(currentItem.id, {
+      const turn = {
         question: currentItem.pendingQuestion,
         answer,
-      });
-
-      session = {
-        ...session,
-        items: session.items.map((item) =>
-          item.id === currentItem.id
-            ? {
-                ...item,
-                turns: [
-                  ...item.turns,
-                  { question: currentItem.pendingQuestion!, answer },
-                ],
-                pendingQuestion: null,
-              }
-            : item,
-        ),
+        kind: "answer" as const,
       };
+
+      await this.reviewSessionRepository.appendTurn(currentItem.id, turn);
+
+      session = replaceItem(session, currentItem.id, (item) => ({
+        ...item,
+        turns: [...item.turns, turn],
+        pendingQuestion: null,
+      }));
     }
 
-    const allItemsComplete = session.items.every(
-      (item) => item.turns.length >= questionCount,
+    const allItemsComplete = session.items.every((item) =>
+      isItemFinished(item, questionCount),
     );
+    const readyForEvaluation = allItemsComplete || session.endedEarly;
 
     // The answer finished an item but not the session: evaluate that item
     // now, without holding up the next question. The last item is evaluated
     // by the end-of-session run below.
-    if (answeredItemId && !allItemsComplete) {
+    if (answeredItemId && !readyForEvaluation) {
       const answeredItem = session.items.find(
         (item) => item.id === answeredItemId,
       );
       if (
         answeredItem &&
-        answeredItem.turns.length >= questionCount &&
+        answeredTurnCount(answeredItem.turns) >= questionCount &&
         answeredItem.suggestedStatus === null
       ) {
         this.startBackgroundEvaluation(
@@ -240,7 +318,7 @@ export class ReviewSessionStreamService {
     };
 
     try {
-      if (allItemsComplete) {
+      if (readyForEvaluation) {
         await this.runEvaluation(
           userId,
           sessionId,
@@ -256,21 +334,21 @@ export class ReviewSessionStreamService {
         return;
       }
 
-      const currentItem = findCurrentItem(session.items, questionCount);
-      if (!currentItem) {
+      const questionItem = findCurrentItem(session.items, questionCount);
+      if (!questionItem) {
         closeWithError(new Error("No review session item is ready for a question"));
         return;
       }
 
       const itemIndex = session.items.findIndex(
-        (item) => item.id === currentItem.id,
+        (item) => item.id === questionItem.id,
       );
       const writeProgressMeta = (): void => {
         writeEvent(res, "meta", {
-          reviewSessionItemId: currentItem.id,
+          reviewSessionItemId: questionItem.id,
           itemIndex,
           totalItems: session.items.length,
-          turnsCompleted: currentItem.turns.length,
+          turnsCompleted: answeredTurnCount(questionItem.turns),
           questionsPerItem: questionCount,
           status: session.status,
         });
@@ -278,16 +356,17 @@ export class ReviewSessionStreamService {
         res.end();
       };
 
-      if (currentItem.pendingQuestion) {
-        // Resume after a reload: resend the stored question, no LLM call.
-        writeEvent(res, "token", { content: currentItem.pendingQuestion });
+      if (questionItem.pendingQuestion) {
+        // Resume after a reload, or a repeat: resend the stored question, no
+        // LLM call.
+        writeEvent(res, "token", { content: questionItem.pendingQuestion });
         writeProgressMeta();
         return;
       }
 
       const streamed = await this.streamQuestion(
         userId,
-        currentItem,
+        questionItem,
         interviewLocale,
         res,
         () => aborted,
@@ -303,7 +382,7 @@ export class ReviewSessionStreamService {
       }
 
       await this.reviewSessionRepository.setPendingQuestion(
-        currentItem.id,
+        questionItem.id,
         streamed.content,
       );
 
@@ -333,7 +412,7 @@ export class ReviewSessionStreamService {
         topic: item.topic,
         angle: item.angle,
         description: item.description,
-        turns: item.turns,
+        turns: toPromptTurns(item.turns),
         interviewLocale,
       },
       { callbacks: [usageCapture.callback] },
@@ -409,7 +488,10 @@ export class ReviewSessionStreamService {
         sessionId,
         userId,
       )) ?? session;
-    const missingItems = stored.items.filter(
+    // Skipped items and items an early end left without an answer are never
+    // evaluated.
+    const reviewableItems = stored.items.filter(isItemReviewable);
+    const missingItems = reviewableItems.filter(
       (item) => item.suggestedStatus === null,
     );
 
@@ -465,10 +547,21 @@ export class ReviewSessionStreamService {
       });
     }
 
-    await this.reviewSessionRepository.markPendingReview(
-      sessionId,
-      interviewLocale,
-    );
+    // Nothing to review (every item skipped, or ended before any answer):
+    // the session is complete right away, with nothing to apply.
+    const finalStatus =
+      reviewableItems.length === 0 ? "completed" : "pending_review";
+    if (finalStatus === "completed") {
+      await this.reviewSessionRepository.markCompletedWithoutReview(
+        sessionId,
+        interviewLocale,
+      );
+    } else {
+      await this.reviewSessionRepository.markPendingReview(
+        sessionId,
+        interviewLocale,
+      );
+    }
 
     if (isAborted()) {
       return;
@@ -488,13 +581,12 @@ export class ReviewSessionStreamService {
       return;
     }
 
-    writeEvent(res, "meta", {
-      status: "pending_review",
+    writeFinalReport(res, {
+      status: finalStatus,
       interviewLocale,
-      report: updatedSession.items.map(toReportItem),
+      endedEarly: session.endedEarly,
+      items: updatedSession.items,
     });
-    writeDone(res);
-    res.end();
   }
 
   private async evaluateItem(
@@ -509,7 +601,7 @@ export class ReviewSessionStreamService {
         angle: item.angle,
         description: item.description,
         currentPriority: item.currentPriority,
-        turns: item.turns,
+        turns: toPromptTurns(item.turns),
         interviewLocale,
       },
       { callbacks: [usageCapture.callback] },
@@ -596,6 +688,29 @@ function toSuggestion(evaluation: ReviewSessionEvaluationOutput) {
     wentWell: evaluation.wentWell ?? [],
     workOn: evaluation.workOn ?? [],
   };
+}
+
+/**
+ * The last event of a session: its final status (`pending_review`, or
+ * `completed` when nothing was left to review) and the per-item report.
+ */
+function writeFinalReport(
+  res: Response,
+  report: {
+    status: "pending_review" | "completed";
+    interviewLocale: InterviewLocale;
+    endedEarly: boolean;
+    items: ReviewSessionItemRecord[];
+  },
+): void {
+  writeEvent(res, "meta", {
+    status: report.status,
+    interviewLocale: report.interviewLocale,
+    endedEarly: report.endedEarly,
+    report: report.items.map(toReportItem),
+  });
+  writeDone(res);
+  res.end();
 }
 
 function closeWithErrorOnResponse(res: Response): void {
