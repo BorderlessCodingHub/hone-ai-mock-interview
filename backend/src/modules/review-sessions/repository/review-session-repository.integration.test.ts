@@ -449,6 +449,14 @@ describe("ReviewSessionRepository (integration)", () => {
 
     expect(created.status).toBe("in_progress");
 
+    for (const item of created.items) {
+      await repository.appendTurn(item.id, {
+        question: "Q1",
+        answer: "A1",
+        kind: "answer",
+      });
+    }
+
     await repository.markPendingReview(created.id, "en");
     let found = await repository.findByIdAndUserId(created.id, user.id);
     expect(found!.status).toBe("pending_review");
@@ -856,5 +864,154 @@ describe("ReviewSessionRepository (integration)", () => {
     });
 
     expect(rows.map((row) => row.id)).not.toContain(created.id);
+  });
+
+  describe("repeat / skip / end-early actions", () => {
+    async function createTwoItemSession() {
+      const { user, first, second } = await seedReviewItems();
+      const created = await repository.create(
+        user.id,
+        [first, second].map((item) => ({
+          reviewItemId: item.id,
+          topic: item.topic,
+          angle: item.angle,
+          description: item.description,
+          currentPriority: item.priority,
+        })),
+        "en",
+      );
+      return { user, created };
+    }
+
+    it("new sessions are not ended early and their items are not skipped", async () => {
+      const { user, created } = await createTwoItemSession();
+
+      const found = await repository.findByIdAndUserId(created.id, user.id);
+
+      expect(found!.endedEarly).toBe(false);
+      expect(found!.items.map((item) => item.skipped)).toEqual([false, false]);
+    });
+
+    it("appendTurn stores the turn kind and turn id", async () => {
+      const { user, created } = await createTwoItemSession();
+      const itemId = created.items[0]!.id;
+      const turnId = crypto.randomUUID();
+
+      await repository.appendTurn(itemId, {
+        question: "Q1",
+        answer: "A1",
+        kind: "answer",
+        turnId,
+      });
+
+      const found = await repository.findByIdAndUserId(created.id, user.id);
+      expect(found!.items[0]!.turns).toEqual([
+        { question: "Q1", answer: "A1", kind: "answer", turnId },
+      ]);
+    });
+
+    it("appendTurn keeps the pending question for a repeat", async () => {
+      const { user, created } = await createTwoItemSession();
+      const itemId = created.items[0]!.id;
+
+      await repository.setPendingQuestion(itemId, "Q1");
+      await repository.appendTurn(
+        itemId,
+        { question: "Q1", answer: "[repeat]", kind: "repeat" },
+        { keepPendingQuestion: true },
+      );
+
+      const found = await repository.findByIdAndUserId(created.id, user.id);
+      expect(found!.items[0]!.pendingQuestion).toBe("Q1");
+      expect(found!.items[0]!.turns).toEqual([
+        { question: "Q1", answer: "[repeat]", kind: "repeat" },
+      ]);
+    });
+
+    it("appendTurn marks the item skipped and clears its pending question for a skip", async () => {
+      const { user, created } = await createTwoItemSession();
+      const itemId = created.items[0]!.id;
+
+      await repository.setPendingQuestion(itemId, "Q1");
+      await repository.appendTurn(
+        itemId,
+        { question: "Q1", answer: "[skip]", kind: "skip" },
+        { markSkipped: true },
+      );
+
+      const found = await repository.findByIdAndUserId(created.id, user.id);
+      expect(found!.items[0]!.skipped).toBe(true);
+      expect(found!.items[0]!.pendingQuestion).toBeNull();
+      expect(found!.items[1]!.skipped).toBe(false);
+    });
+
+    it("markEndedEarly flags the session and keeps it in progress", async () => {
+      const { user, created } = await createTwoItemSession();
+
+      await repository.markEndedEarly(created.id);
+
+      const found = await repository.findByIdAndUserId(created.id, user.id);
+      expect(found!.endedEarly).toBe(true);
+      expect(found!.status).toBe("in_progress");
+    });
+
+    it("markCompletedWithoutReview completes the session with its locale and dates", async () => {
+      const { user, created } = await createTwoItemSession();
+
+      await repository.markCompletedWithoutReview(created.id, "pt");
+
+      const found = await repository.findByIdAndUserId(created.id, user.id);
+      expect(found!.status).toBe("completed");
+      expect(found!.interviewLocale).toBe("pt");
+      expect(found!.evaluatedAt).toBeInstanceOf(Date);
+      expect(found!.completedAt).toBeInstanceOf(Date);
+    });
+
+    it("markCompletedIfAllConfirmed ignores skipped and unanswered items", async () => {
+      const { user, created } = await createTwoItemSession();
+      const [answered, skipped] = created.items;
+
+      await repository.appendTurn(answered!.id, {
+        question: "Q1",
+        answer: "A1",
+        kind: "answer",
+      });
+      await repository.appendTurn(
+        skipped!.id,
+        { question: "Q1", answer: "[skip]", kind: "skip" },
+        { markSkipped: true },
+      );
+      await repository.markPendingReview(created.id, "en");
+
+      expect(await repository.markCompletedIfAllConfirmed(created.id)).toBe(
+        false,
+      );
+
+      await repository.confirmItem(answered!.id, {
+        status: "learned",
+        priority: null,
+      });
+
+      expect(await repository.markCompletedIfAllConfirmed(created.id)).toBe(
+        true,
+      );
+      const found = await repository.findByIdAndUserId(created.id, user.id);
+      expect(found!.status).toBe("completed");
+      expect(found!.items[1]!.confirmedStatus).toBeNull();
+    });
+
+    it("findManyByUserId returns the ended-early flag", async () => {
+      const { user, created } = await createTwoItemSession();
+      await repository.markEndedEarly(created.id);
+
+      const rows = await repository.findManyByUserId({
+        userId: user.id,
+        statuses: ["in_progress"],
+        skip: 0,
+        take: 10,
+      });
+
+      expect(rows.find((row) => row.id === created.id)!.endedEarly).toBe(true);
+    });
   });
 });
