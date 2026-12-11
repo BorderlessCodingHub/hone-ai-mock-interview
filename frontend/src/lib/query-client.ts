@@ -3,6 +3,7 @@ import { toast } from "sonner";
 
 import { APP_MESSAGES } from "@/features/app-locale/messages";
 import { currentLocale, getErrorMessage } from "@/lib/api/error-copy";
+import { isOffline } from "@/lib/use-online-status";
 
 export const queryClient = new QueryClient({
   queryCache: new QueryCache({
@@ -11,6 +12,9 @@ export const queryClient = new QueryClient({
       // error with a retry button. Toast only when a background refetch fails
       // while stale data is still on screen, so errors aren't shown twice.
       if (query.state.data === undefined) return;
+
+      // Offline, every refetch fails; the offline banner already says why.
+      if (isOffline()) return;
 
       // Outside React: read the UI language from the shared locale cookie.
       const locale = currentLocale();
