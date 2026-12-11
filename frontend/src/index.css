@@ -5,6 +5,23 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* Inside the app shell while the document scrolls (phones in a browser tab;
+   see the `data-document-scroll` block below). Full-bleed screens use it to
+   let their panes grow with their content instead of scrolling inside. The
+   expanded answer editor is a writing mode that keeps the locked shell. */
+@custom-variant doc-scroll {
+  @media (max-width: 767px) and (display-mode: browser) {
+    &:where(
+        .app-shell[data-document-scroll]:not(
+            :has([data-chat-composer][data-expanded])
+          )
+          *
+      ) {
+      @slot;
+    }
+  }
+}
+
 :root {
   --background: #2b2b2b;
   --foreground: #171311;
@@ -537,16 +554,22 @@ html:has(.app-shell) body {
 
 /* Phones in a browser tab: mobile browsers only collapse their address bar
    and toolbar when the document itself scrolls, never for an inner
-   scroller. So on pages flagged `data-document-scroll` (AppShell: every page
-   without its own scroller) the shell grows with its content and the
-   document scrolls: the top bar sticks to the top and the tab bar is fixed
-   to the bottom, with main padded to clear it. Full-bleed screens (chat,
-   study, feedback) keep the locked shell, which pins their composers above
-   the keyboard. The installed PWA (display-mode standalone) has no browser
-   bars and keeps the locked shell too; so do browsers without display-mode
-   support. Unlayered, so these win over the shell's Tailwind utilities. */
+   scroller. So the shell (AppShell sets `data-document-scroll` on every
+   page) grows with its content and the document scrolls: the top bar
+   sticks to the top and the tab bar is fixed to the bottom, with main
+   padded to clear it. Full-bleed screens (chat, study, feedback) let their
+   panes grow too through the `doc-scroll:` variant: the chat's pinned
+   question sticks under the top bar (--app-sticky-top) and composers stick
+   above the tab bar, or above the keyboard while typing
+   (--app-sticky-bottom). The expanded answer editor keeps the locked shell:
+   a writing mode that fills the screen. The installed PWA (display-mode
+   standalone) has no browser bars and keeps the locked shell too; so do
+   browsers without display-mode or :has() support. Unlayered, so these win
+   over the shell's Tailwind utilities. */
 @media (max-width: 767px) and (display-mode: browser) {
-  .app-shell[data-document-scroll] {
+  .app-shell[data-document-scroll]:not(
+      :has([data-chat-composer][data-expanded])
+    ) {
     top: 0;
     height: auto;
     /* svh, not dvh: the minimum must not jump while the bars collapse. */
@@ -555,39 +578,87 @@ html:has(.app-shell) body {
     /* Clip stray horizontal overflow without creating a scroll container
        (which would break the sticky top bar). */
     overflow-x: clip;
-    /* Sticky footers (e.g. the review report's actions) rest on the tab bar. */
+    /* The top bar: h-12, its hairline and the notch inset. */
+    --app-sticky-top: calc(3rem + 1px + env(safe-area-inset-top, 0px));
+    /* Sticky footers (the review report's actions, the study selection bar,
+       chat composers) rest on the tab bar. */
     --app-sticky-bottom: calc(
       var(--app-tab-bar-height, 0px) + env(safe-area-inset-bottom, 0px)
     );
+
+    & .app-shell-column {
+      min-height: 100svh;
+      overflow: visible;
+    }
+
+    & .app-top-bar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    & .app-shell-main {
+      flex: 1 0 auto;
+      overflow: visible;
+      padding-bottom: calc(
+        1.25rem + var(--app-tab-bar-height, 0px) +
+          env(safe-area-inset-bottom, 0px)
+      );
+    }
+
+    /* Full-bleed screens end flush with the tab bar (their composer or
+       sticky bar brings its own spacing). */
+    & .app-shell-main[data-full-bleed] {
+      padding-bottom: calc(
+        var(--app-tab-bar-height, 0px) + env(safe-area-inset-bottom, 0px)
+      );
+    }
+
+    & .app-tab-bar {
+      position: fixed;
+      inset-inline: 0;
+      bottom: 0;
+      z-index: 30;
+      padding-inline: env(safe-area-inset-left, 0px)
+        env(safe-area-inset-right, 0px);
+    }
   }
 
-  .app-shell[data-document-scroll] .app-shell-column {
-    min-height: 100svh;
-    overflow: visible;
-  }
-
-  .app-shell[data-document-scroll] .app-top-bar {
-    position: sticky;
-    top: 0;
-    z-index: 20;
-  }
-
-  .app-shell[data-document-scroll] .app-shell-main {
-    flex: 1 0 auto;
-    overflow: visible;
-    padding-bottom: calc(
-      1.25rem + var(--app-tab-bar-height, 0px) +
-        env(safe-area-inset-bottom, 0px)
+  /* While typing the tab bar steps aside (rule above), so nothing pads for
+     it and sticky composers rest on the bottom edge, or on top of an iOS
+     keyboard, which covers the layout viewport instead of shrinking it
+     (--app-keyboard-inset, set by use-visual-viewport-height). Android
+     shrinks the layout viewport itself, so the inset stays unset there. */
+  .app-shell[data-document-scroll]:has(
+      :is(
+        textarea,
+        input:is(
+          [type="text"],
+          [type="search"],
+          [type="email"],
+          [type="url"],
+          [type="number"],
+          :not([type])
+        )
+      ):focus
+    ) {
+    --app-tab-bar-height: 0px;
+    --app-sticky-bottom: calc(
+      var(--app-safe-bottom, 0px) + var(--app-keyboard-inset, 0px)
     );
   }
 
-  .app-shell[data-document-scroll] .app-tab-bar {
-    position: fixed;
-    inset-inline: 0;
-    bottom: 0;
-    z-index: 30;
-    padding-inline: env(safe-area-inset-left, 0px)
-      env(safe-area-inset-right, 0px);
+  /* The top bar folds away while answering with the keyboard up (rules
+     above): the chat's pinned question then sits right under the notch. */
+  html[data-keyboard-open]
+    .app-shell[data-document-scroll]:has([data-chat-composer] textarea:focus) {
+    --app-sticky-top: env(safe-area-inset-top, 0px);
+  }
+
+  @media (max-height: 720px) {
+    .app-shell[data-document-scroll]:has([data-chat-composer] textarea:focus) {
+      --app-sticky-top: env(safe-area-inset-top, 0px);
+    }
   }
 
   /* The open drawer covers the page: keep the page behind it still. */

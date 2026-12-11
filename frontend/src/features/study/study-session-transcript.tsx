@@ -84,7 +84,7 @@ export function StudySessionTranscript({
   );
 
   return (
-    <div className="flex h-full w-full min-h-0 flex-col overflow-y-auto">
+    <div className="flex h-full w-full min-h-0 flex-col overflow-y-auto doc-scroll:h-auto doc-scroll:flex-1 doc-scroll:overflow-visible">
       <div className="mb-4 flex shrink-0 items-center gap-3">
         {onBack && (
           <button
@@ -155,7 +155,7 @@ export function StudySessionTranscript({
               description={t.study.transcript.emptyDescription}
             />
           ) : hasTopicDividers ? (
-            <div className="flex-1 space-y-4 overflow-y-auto rounded-[20px] bg-paper-white p-4 shadow-(--shadow-subtle-3)">
+            <div className="flex-1 space-y-4 overflow-y-auto rounded-[20px] bg-paper-white p-4 shadow-(--shadow-subtle-3) doc-scroll:overflow-visible">
               {displayMessages.map((message) => {
                 if (message.kind === "topic") {
                   return (

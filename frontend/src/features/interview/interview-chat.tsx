@@ -859,7 +859,7 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
   }
 
   return (
-    <div className="flex flex-col h-full w-full min-h-0">
+    <div className="flex flex-col h-full w-full min-h-0 doc-scroll:h-auto doc-scroll:flex-1">
       {/* Phones get one compact status row (turn count + Chat/Review); the
           title is visually hidden there to leave the height to the chat. */}
       <div className="mb-2 flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 sm:mb-4">
@@ -978,7 +978,7 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
           </div>
 
           {isCompleted && (
-            <div className="mt-2 max-h-[45%] shrink-0 overflow-y-auto overscroll-contain sm:mt-4 md:max-h-none md:overflow-visible">
+            <div className="mt-2 max-h-[45%] shrink-0 overflow-y-auto overscroll-contain sm:mt-4 md:max-h-none md:overflow-visible doc-scroll:max-h-none doc-scroll:overflow-visible">
               <InterviewCompletionBanner
                 sessionId={sessionId}
                 feedback={sessionFeedback}
@@ -1053,7 +1053,7 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
           />
         </div>
       ) : (
-        <div className="flex-1 overflow-y-auto min-h-0">
+        <div className="flex-1 overflow-y-auto min-h-0 doc-scroll:overflow-visible">
           <InterviewReviewPanel
             sessionId={sessionId}
             messages={serverMessages}

@@ -80,7 +80,7 @@ export function StudyHistorySidebar({
       <div
         id="study-history-list"
         className={cn(
-          "min-h-0 flex-1 overflow-y-auto overscroll-contain",
+          "min-h-0 flex-1 overflow-y-auto overscroll-contain doc-scroll:overflow-visible",
           !mobileOpen && "max-lg:hidden",
         )}
       >

@@ -69,7 +69,7 @@ function SessionFeedbackDetail({
   if (messagesQuery.isLoading) {
     return (
       <div
-        className="flex h-full items-center justify-center gap-2 py-12 text-sm text-text-base"
+        className="flex h-full items-center justify-center gap-2 py-12 text-sm text-text-base doc-scroll:h-auto"
         role="status"
       >
         <Loader2 className="h-5 w-5 animate-spin text-jade-deep" />
@@ -80,7 +80,7 @@ function SessionFeedbackDetail({
 
   if (messagesQuery.error) {
     return (
-      <div className="h-full space-y-4 overflow-y-auto overscroll-contain p-4 sm:space-y-6 sm:p-6">
+      <div className="h-full space-y-4 overflow-y-auto overscroll-contain p-4 sm:space-y-6 sm:p-6 doc-scroll:h-auto doc-scroll:overflow-visible">
         <AppPageHeader
           headingLevel={2}
           title={t.feedback.detail.title}
@@ -98,7 +98,7 @@ function SessionFeedbackDetail({
   }
 
   return (
-    <div className="h-full space-y-4 overflow-y-auto overscroll-contain p-4 sm:space-y-6 sm:p-6">
+    <div className="h-full space-y-4 overflow-y-auto overscroll-contain p-4 sm:space-y-6 sm:p-6 doc-scroll:h-auto doc-scroll:overflow-visible">
       <AppPageHeader
         headingLevel={2}
         title={t.feedback.detail.title}
@@ -240,13 +240,13 @@ function FeedbackContent() {
   const selectedResumeName = selectedSession?.resumeName ?? t.feedback.resumeFallback;
 
   return (
-    <div className="flex h-full min-h-0 flex-col overflow-hidden lg:flex-row">
+    <div className="flex h-full min-h-0 flex-col overflow-hidden lg:flex-row doc-scroll:h-auto doc-scroll:overflow-visible">
       {/* Sidebar List */}
       {/* On phones the open list takes the whole pane (details step aside);
           collapsed, it is one row naming the report on screen. */}
       <aside
         className={cn(
-          "flex min-h-0 w-full shrink-0 flex-col overflow-hidden border-b border-border-hairline bg-fog-white lg:h-full lg:w-80 lg:border-r lg:border-b-0",
+          "flex min-h-0 w-full shrink-0 flex-col overflow-hidden border-b border-border-hairline bg-fog-white lg:h-full lg:w-80 lg:border-r lg:border-b-0 doc-scroll:overflow-visible",
           isMobileListOpen && "max-lg:flex-1 max-lg:border-b-0",
         )}
       >
@@ -291,7 +291,7 @@ function FeedbackContent() {
         <div
           id="feedback-report-list"
           className={cn(
-            "flex-1 divide-y divide-border-hairline overflow-y-auto overscroll-contain",
+            "flex-1 divide-y divide-border-hairline overflow-y-auto overscroll-contain doc-scroll:overflow-visible",
             !isMobileListOpen && "max-lg:hidden",
           )}
         >
@@ -389,7 +389,7 @@ function FeedbackContent() {
       {/* Detail Pane */}
       <section
         className={cn(
-          "relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-paper-white",
+          "relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-paper-white doc-scroll:overflow-visible",
           isMobileListOpen && "max-lg:hidden",
         )}
       >

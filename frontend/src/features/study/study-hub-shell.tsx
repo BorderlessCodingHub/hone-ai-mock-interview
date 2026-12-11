@@ -96,10 +96,10 @@ export function StudyHubShell() {
     (sessionQuery.isLoading || isRedirecting || !sessionQuery.isFetched);
 
   return (
-    <div className="flex h-full min-h-0 flex-col overflow-hidden lg:flex-row">
+    <div className="flex h-full min-h-0 flex-col overflow-hidden lg:flex-row doc-scroll:h-auto doc-scroll:overflow-visible">
       <aside
         className={cn(
-          "flex min-h-0 w-full shrink-0 flex-col overflow-hidden border-b border-border-hairline bg-fog-white lg:h-full lg:w-80 lg:border-r lg:border-b-0",
+          "flex min-h-0 w-full shrink-0 flex-col overflow-hidden border-b border-border-hairline bg-fog-white lg:h-full lg:w-80 lg:border-r lg:border-b-0 doc-scroll:overflow-visible",
           mobileHistoryOpen && "max-lg:flex-1 max-lg:border-b-0",
         )}
       >
@@ -113,7 +113,7 @@ export function StudyHubShell() {
 
       <section
         className={cn(
-          "relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-paper-white",
+          "relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-paper-white doc-scroll:overflow-visible",
           mobileHistoryOpen && "max-lg:hidden",
         )}
       >
@@ -135,14 +135,14 @@ export function StudyHubShell() {
             }
           />
         ) : showTranscript && sessionId ? (
-          <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden px-3 pt-2 pb-2 sm:p-4">
+          <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden px-3 pt-2 pb-2 sm:p-4 doc-scroll:h-auto doc-scroll:overflow-visible">
             <StudySessionTranscript
               sessionId={sessionId}
               onBack={handleBackToHub}
             />
           </div>
         ) : (
-          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6 sm:py-6 md:px-10 md:py-8">
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6 sm:py-6 md:px-10 md:py-8 doc-scroll:overflow-visible">
             <StudyHubContent />
           </div>
         )}
