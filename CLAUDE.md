@@ -72,7 +72,7 @@ Local infra: Postgres + Redis via `bun run db:start` (Docker) or Homebrew servic
 4. Env goes through `config/env` (t3-env + Zod). No `process.env` reads elsewhere.
 5. Long or retryable LLM work runs in BullMQ jobs, not in the request.
 
-### Auth (AD-025)
+### Auth (AD-026)
 
 - The Next server checks Borderless credentials and mints a **Hone access token** (HS256, `iss=hone-web`, `aud=hone-api`, `jti`, `exp ≤ 24h`, `HONE_JWT_SECRET`).
 - The API accepts only tokens that pass `jwt.verify` with that secret, issuer and audience. Logout revokes the `jti` in Redis.

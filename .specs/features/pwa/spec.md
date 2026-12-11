@@ -34,7 +34,7 @@ Hone is practiced in short, repeated sessions — the kind of habit that lives o
 
 | Feature / code | Relevance |
 | -------------- | --------- |
-| PR #5 / AD-025 signed Hone token | Offline shell must not treat "offline" as "401" (would sign the user out) |
+| PR #5 / AD-026 signed Hone token | Offline shell must not treat "offline" as "401" (would sign the user out) |
 | `AuthGuard` (client-only) | Offline open with a stored session must render the shell, not redirect to `/login` |
 | `fetchWithAuth` 401 → sign out | Network errors (`TypeError: Failed to fetch`) MUST NOT trigger sign-out |
 | `sse-stream.ts` / interview + review streams | SW MUST NOT intercept; streams are cross-origin (Railway) |
