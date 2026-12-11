@@ -306,3 +306,176 @@ describe("ReviewRepository (integration)", () => {
     );
   });
 });
+
+describe("ReviewRepository.listRelevantForGeneration (integration)", () => {
+  const repository = new ReviewRepository();
+
+  afterEach(() => resetDatabase());
+  afterAll(() => disconnectDatabase());
+
+  type SeedItem = {
+    topic: string;
+    angle: string;
+    priority?: ReviewPriority;
+    status?: "active" | "learned";
+    minutesAgo: number;
+  };
+
+  async function seedItems(
+    userId: number,
+    sessionId: string,
+    items: SeedItem[],
+  ) {
+    const now = Date.now();
+    await prisma.reviewItem.createMany({
+      data: items.map((item) => {
+        const at = new Date(now - item.minutesAgo * 60_000);
+        return {
+          userId,
+          sessionId,
+          topic: item.topic,
+          angle: item.angle,
+          description: `Practice ${item.topic}`,
+          priority: item.priority ?? ReviewPriority.low,
+          status: item.status ?? "active",
+          learnedAt: item.status === "learned" ? at : null,
+          createdAt: at,
+          updatedAt: at,
+        };
+      }),
+    });
+  }
+
+  function fillers(count: number, startMinutesAgo: number): SeedItem[] {
+    return Array.from({ length: count }, (_, index) => ({
+      topic: `ux writing ${index}`,
+      angle: `tone of voice ${index}`,
+      status: index % 2 === 0 ? ("learned" as const) : ("active" as const),
+      minutesAgo: startMinutesAgo + index,
+    }));
+  }
+
+  it("returns every item, ordered like listByUserId, when the user has no more than the limit", async () => {
+    const { user, session } = await seedSession();
+    await seedItems(user.id, session.id, [
+      { topic: "caching", angle: "write-path invalidation", minutesAgo: 30 },
+      { topic: "sql", angle: "composite index order", minutesAgo: 10 },
+      ...fillers(3, 20),
+    ]);
+
+    const relevant = await repository.listRelevantForGeneration(user.id, {
+      queries: ["How do you invalidate a cache on writes?"],
+      limit: 5,
+      pinnedLimit: 2,
+    });
+    const all = await repository.listByUserId(user.id);
+
+    expect(relevant).toEqual(all);
+  });
+
+  it("caps the result, keeps pinned open items and ranks items related to the queries above newer unrelated ones", async () => {
+    const { user, session } = await seedSession();
+    await seedItems(user.id, session.id, [
+      ...fillers(30, 1),
+      // Old but clearly related to the interview.
+      {
+        topic: "caching",
+        angle: "write-path invalidation",
+        minutesAgo: 500,
+      },
+      {
+        topic: "sql indexes",
+        angle: "composite index column order",
+        status: "learned",
+        minutesAgo: 600,
+      },
+      // Old and unrelated, but open and high priority: always pinned.
+      {
+        topic: "leadership",
+        angle: "conflict resolution",
+        priority: ReviewPriority.high,
+        minutesAgo: 700,
+      },
+      // Pinned and related at once: must appear only once.
+      {
+        topic: "caching",
+        angle: "cache stampede",
+        priority: ReviewPriority.high,
+        minutesAgo: 800,
+      },
+    ]);
+
+    const result = await repository.listRelevantForGeneration(user.id, {
+      queries: [
+        "How would you handle cache invalidation on the write path?",
+        "Which column order would you pick for a composite index in SQL?",
+      ],
+      limit: 6,
+      pinnedLimit: 2,
+    });
+
+    const labels = result.map((item) => `${item.topic} / ${item.angle}`);
+    expect(result).toHaveLength(6);
+    expect(new Set(result.map((item) => item.id)).size).toBe(6);
+    expect(labels).toEqual(
+      expect.arrayContaining([
+        "caching / write-path invalidation",
+        "sql indexes / composite index column order",
+        "leadership / conflict resolution",
+        "caching / cache stampede",
+      ]),
+    );
+    const updatedAts = result.map((item) => item.updatedAt.getTime());
+    expect(updatedAts).toEqual([...updatedAts].sort((a, b) => b - a));
+    expect(result.every((item) => item.userId === user.id)).toBe(true);
+  });
+
+  it("falls back to pinned and most recent items when there are no queries", async () => {
+    const { user, session } = await seedSession();
+    await seedItems(user.id, session.id, [
+      ...fillers(10, 1),
+      {
+        topic: "leadership",
+        angle: "conflict resolution",
+        priority: ReviewPriority.high,
+        minutesAgo: 700,
+      },
+    ]);
+
+    const result = await repository.listRelevantForGeneration(user.id, {
+      queries: [],
+      limit: 3,
+      pinnedLimit: 1,
+    });
+
+    expect(result.map((item) => item.topic)).toEqual([
+      "ux writing 0",
+      "ux writing 1",
+      "leadership",
+    ]);
+  });
+
+  it("never returns another user's items", async () => {
+    const { user, session } = await seedSession();
+    const other = await prisma.user.create({
+      data: {
+        name: "Other",
+        email: "other-review@example.com",
+        password: "hashed-password",
+      },
+    });
+    await seedItems(user.id, session.id, fillers(2, 1));
+    await seedItems(other.id, session.id, [
+      { topic: "caching", angle: "write-path invalidation", minutesAgo: 1 },
+    ]);
+
+    const result = await repository.listRelevantForGeneration(user.id, {
+      queries: ["cache invalidation on the write path"],
+      limit: 5,
+      pinnedLimit: 1,
+    });
+
+    expect(result).toHaveLength(2);
+    expect(result.every((item) => item.userId === user.id)).toBe(true);
+  });
+});
