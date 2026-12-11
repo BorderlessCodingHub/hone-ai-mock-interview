@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -46,6 +46,9 @@ export function isNavItemActive(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
+/** Matches the drawer's `data-closed` duration below. */
+const DRAWER_CLOSE_MS = 200;
+
 type AppSidebarProps = {
   isOpen?: boolean;
   onClose?: () => void;
@@ -57,6 +60,29 @@ export function AppSidebar({ isOpen, onClose }: AppSidebarProps) {
   const { isInstalled } = usePwaInstall();
   const { t } = useAppLocale();
   const mobileDialogRef = useRef<HTMLDivElement>(null);
+
+  // Keep the drawer mounted while it slides out, then unmount it.
+  const [wasOpen, setWasOpen] = useState(isOpen);
+  const [isClosing, setIsClosing] = useState(false);
+  if (wasOpen !== isOpen) {
+    setWasOpen(isOpen);
+    setIsClosing(!isOpen);
+  }
+
+  useEffect(() => {
+    if (!isClosing) {
+      return;
+    }
+
+    const reduceMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    const timer = window.setTimeout(
+      () => setIsClosing(false),
+      reduceMotion ? 0 : DRAWER_CLOSE_MS,
+    );
+    return () => window.clearTimeout(timer);
+  }, [isClosing]);
 
   useEffect(() => {
     if (!isOpen) {
@@ -220,23 +246,42 @@ export function AppSidebar({ isOpen, onClose }: AppSidebarProps) {
       {/* Desktop sidebar */}
       <div className="hidden md:flex">{sidebar}</div>
 
-      {/* Mobile drawer overlay */}
-      {isOpen && (
+      {/* Mobile drawer overlay: the backdrop fades and the panel slides in
+          from the left; on close it plays in reverse before unmounting. */}
+      {(isOpen || isClosing) && (
         <div
           ref={mobileDialogRef}
           id="app-mobile-navigation"
-          className="fixed inset-0 z-[60] bg-black/50 md:hidden"
+          data-state={isOpen ? "open" : "closed"}
+          className={cn(
+            "fixed inset-0 z-[60] md:hidden",
+            !isOpen && "pointer-events-none",
+          )}
           role="dialog"
           aria-modal="true"
+          aria-hidden={!isOpen || undefined}
           aria-label={t.shell.appNavigation}
           tabIndex={-1}
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) {
-              onClose?.();
-            }
-          }}
         >
-          <div className="absolute inset-y-0 left-0 flex bg-fog-white pt-[env(safe-area-inset-top)] pl-[env(safe-area-inset-left)]">
+          {/* Backdrop fades on its own so the panel above stays opaque. */}
+          <div
+            aria-hidden="true"
+            className={cn(
+              "absolute inset-0 bg-black/50 motion-reduce:animate-none",
+              isOpen
+                ? "animate-in fade-in-0 duration-300 ease-out"
+                : "animate-out fade-out-0 fill-mode-forwards duration-200 ease-in",
+            )}
+            onMouseDown={() => onClose?.()}
+          />
+          <div
+            className={cn(
+              "absolute inset-y-0 left-0 flex bg-fog-white pt-[env(safe-area-inset-top)] pl-[env(safe-area-inset-left)] shadow-xl motion-reduce:animate-none",
+              isOpen
+                ? "animate-in slide-in-from-left duration-300 ease-out"
+                : "animate-out slide-out-to-left fill-mode-forwards duration-200 ease-in",
+            )}
+          >
             {sidebar}
           </div>
         </div>
