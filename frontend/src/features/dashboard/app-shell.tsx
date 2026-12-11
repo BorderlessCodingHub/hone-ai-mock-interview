@@ -49,9 +49,15 @@ export function AppShell({
   // are only set while an iOS keyboard is open (use-visual-viewport-height);
   // `relative` + `top` (not a transform) keeps the fixed drawer anchored to
   // the viewport.
+  // `data-document-scroll`: pages without their own scroller (everything but
+  // the full-bleed chat / study / feedback screens) let the document scroll
+  // on phones in a browser tab, so mobile browsers can collapse their
+  // toolbars. The overrides live in index.css; desktop and the installed
+  // PWA keep this locked, inner-scrolling layout.
   return (
     <div
       data-tab-bar=""
+      data-document-scroll={noPadding ? undefined : ""}
       className="app-shell app-canvas manrope relative top-[var(--app-offset-top,0px)] flex h-[var(--app-height,100dvh)] min-h-0 overflow-hidden bg-paper-white pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] text-ink-black md:pt-[env(safe-area-inset-top)]"
     >
       <AppSidebar isOpen={sidebarOpen} onClose={closeSidebar} />
@@ -59,7 +65,7 @@ export function AppShell({
       <LayoutDebugOverlay />
 
       <div
-        className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
+        className="app-shell-column flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
         aria-hidden={sidebarOpen || undefined}
         inert={sidebarOpen || undefined}
       >
@@ -77,7 +83,7 @@ export function AppShell({
             the shell's overflow clip and stretch the document, letting the
             page scroll past the shell into blank space. */}
         <main
-          className={`relative min-h-0 flex-1 bg-paper-white ${
+          className={`app-shell-main relative min-h-0 flex-1 bg-paper-white ${
             noPadding
               ? "flex flex-col overflow-hidden pb-[var(--app-safe-bottom)] *:min-h-0 *:flex-1"
               : "overflow-y-auto overscroll-contain px-4 pt-4 pb-[calc(1.25rem+var(--app-safe-bottom))] sm:px-6 md:px-10 md:pt-8 md:pb-[calc(2rem+var(--app-safe-bottom))]"
