@@ -7,10 +7,12 @@ import {
   useMemo,
   useSyncExternalStore,
 } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 
 import { ApiError, honeLocaleHeader } from "@/lib/api/client";
 import { authClient } from "@/lib/auth/auth-client";
+import { clearOfflineHistory } from "@/lib/query/offline-history-clear";
 import { env } from "@/config/env";
 import {
   clearAllDrafts,
@@ -96,6 +98,7 @@ export function AuthSessionProvider({
   children: React.ReactNode;
 }) {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const session = useSyncExternalStore(
     subscribeSession,
     getSessionSnapshot,
@@ -213,8 +216,10 @@ export function AuthSessionProvider({
     await authClient.signOut();
     clearStoredSession();
     notifySessionChange();
+    // After the session is gone, so no pending save can write it back.
+    await clearOfflineHistory(queryClient);
     router.push("/login");
-  }, [router]);
+  }, [queryClient, router]);
 
   const updateUser = useCallback(
     (partial: Partial<UserWithoutPassword>) => {
@@ -242,6 +247,7 @@ export function AuthSessionProvider({
         if (err instanceof ApiError && err.status === 401) {
           clearStoredSession();
           notifySessionChange();
+          await clearOfflineHistory(queryClient);
           try {
             await authClient.signOut();
           } catch {
@@ -252,7 +258,7 @@ export function AuthSessionProvider({
         throw err;
       }
     },
-    [getAccessToken, router],
+    [getAccessToken, queryClient, router],
   );
 
   const value = useMemo<AuthContextValue>(
