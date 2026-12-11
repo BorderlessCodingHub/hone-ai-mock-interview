@@ -3,6 +3,10 @@ import { toast } from "sonner";
 
 import { APP_MESSAGES } from "@/features/app-locale/messages";
 import { currentLocale, getErrorMessage } from "@/lib/api/error-copy";
+import {
+  OFFLINE_HISTORY_MAX_AGE,
+  OFFLINE_HISTORY_ROOTS,
+} from "@/lib/query/offline-history";
 import { isOffline } from "@/lib/use-online-status";
 
 export const queryClient = new QueryClient({
@@ -30,3 +34,9 @@ export const queryClient = new QueryClient({
     },
   }),
 });
+
+// Persisted history (see offline-history.ts) must outlive the default 5-minute
+// garbage collection, or unused entries would drop out of the saved copy.
+for (const root of OFFLINE_HISTORY_ROOTS) {
+  queryClient.setQueryDefaults(root, { gcTime: OFFLINE_HISTORY_MAX_AGE });
+}

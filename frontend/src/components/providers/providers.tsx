@@ -6,6 +6,7 @@ import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 import { Toaster } from "@/components/ui/sonner";
 import { AuthSessionProvider } from "@/features/auth/session-provider";
 import { queryClient } from "@/lib/query-client";
+import { OfflineHistoryProvider } from "@/lib/query/offline-history-provider";
 
 import { ConfirmDialogProvider } from "./confirm-dialog-provider";
 import { PostHogProvider } from "./posthog-provider";
@@ -26,12 +27,14 @@ export default function Providers({ children }: { children: React.ReactNode }) {
     >
       <QueryClientProvider client={queryClient}>
         <AuthSessionProvider>
-          <PostHogProvider>
-            <ConfirmDialogProvider>
-              {children}
-              <ReactQueryDevtools />
-            </ConfirmDialogProvider>
-          </PostHogProvider>
+          <OfflineHistoryProvider>
+            <PostHogProvider>
+              <ConfirmDialogProvider>
+                {children}
+                <ReactQueryDevtools />
+              </ConfirmDialogProvider>
+            </PostHogProvider>
+          </OfflineHistoryProvider>
         </AuthSessionProvider>
       </QueryClientProvider>
       <Toaster richColors />
