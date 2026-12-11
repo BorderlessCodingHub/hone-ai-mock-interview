@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { Loader2 } from "lucide-react";
 
 import { useAppLocale } from "@/features/app-locale/app-locale-provider";
+import { useOfflineLock } from "@/lib/use-offline-lock";
 
 type StudySelectionBarProps = {
   selectedCount: number;
@@ -25,7 +26,9 @@ export function StudySelectionBar({
   quotaNoticeId,
 }: StudySelectionBarProps) {
   const { t } = useAppLocale();
-  const isDisabled = selectedCount === 0 || isStarting || quotaExhausted;
+  const { offline, hint: offlineHint } = useOfflineLock();
+  const isDisabled =
+    selectedCount === 0 || isStarting || quotaExhausted || offline;
   // On phones the bar shares the screen with the tab bar; until something is
   // selected it only says "0 selected", so it stays out of the way.
   const hideOnPhone = selectedCount === 0 && !quotaExhausted;
@@ -44,13 +47,16 @@ export function StudySelectionBar({
         <div className="mx-auto mb-2 max-w-xl sm:mr-0">{quotaHint}</div>
       )}
       <div className="flex items-end justify-between gap-4">
-        <p className="text-sm text-text-base">{t.study.selection.selected(selectedCount)}</p>
+        <p className="text-sm text-text-base">
+          {t.study.selection.selected(selectedCount)}
+        </p>
         <div className="flex flex-col items-end gap-1.5">
           {!quotaExhausted && quotaHint}
           <button
             type="button"
             onClick={onStart}
             disabled={isDisabled}
+            title={offlineHint}
             aria-describedby={quotaExhausted ? quotaNoticeId : undefined}
             aria-busy={isStarting}
             className="flex min-w-[5.5rem] cursor-pointer items-center justify-center gap-1.5 rounded-full bg-jade-deep px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-ink-black disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jade focus-visible:ring-offset-2"

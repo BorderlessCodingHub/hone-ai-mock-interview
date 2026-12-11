@@ -14,6 +14,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { useAppLocale } from "@/features/app-locale/app-locale-provider";
+import { useOfflineLock } from "@/lib/use-offline-lock";
 import { formatDate } from "@/features/app-locale/lib/format";
 import { cn } from "@/lib/utils";
 import type { ReviewSessionSummary } from "@/types/review-sessions";
@@ -32,6 +33,7 @@ export function StudyHistoryRow({
   onDelete,
 }: StudyHistoryRowProps) {
   const { t, locale } = useAppLocale();
+  const { offline, hint: offlineHint } = useOfflineLock();
   const [deleteOpen, setDeleteOpen] = useState(false);
   const topicsLabel = summary.topics.join(", ");
   const dateLabel = formatDate(
@@ -73,6 +75,8 @@ export function StudyHistoryRow({
         type="button"
         aria-label={t.study.history.deleteAriaLabel}
         onClick={() => setDeleteOpen(true)}
+        disabled={offline}
+        title={offlineHint}
         className="flex w-11 shrink-0 cursor-pointer items-center justify-center text-text-base transition-colors hover:text-red-700 md:w-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-jade"
       >
         <Trash2 className="h-3.5 w-3.5" />

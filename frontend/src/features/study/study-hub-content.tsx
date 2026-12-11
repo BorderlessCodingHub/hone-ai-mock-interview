@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { AlertTriangle, BookOpen, Loader2 } from "lucide-react";
 
 import { useAppLocale } from "@/features/app-locale/app-locale-provider";
+import { useOfflineLock } from "@/lib/use-offline-lock";
 import { InterviewLocaleSelector } from "@/features/interview-locale/interview-locale-selector";
 import { SessionQuotaNotice } from "@/features/session-quota/session-quota-notice";
 import { StudyItemCard } from "@/features/study/study-item-card";
@@ -51,6 +52,7 @@ function removeFromSelection(
 export function StudyHubContent() {
   const { t } = useAppLocale();
   const startReviewSession = useStartReviewSession();
+  const { offline } = useOfflineLock();
   const updateStatus = useUpdateReviewItemStatus();
   const deleteReviewItem = useDeleteReviewItem();
   const deleteWeakAnswer = useDeleteWeakAnswer();
@@ -235,6 +237,7 @@ export function StudyHubContent() {
                         : undefined
                     }
                     onPractice={
+                      !offline &&
                       !quotaExhausted &&
                       !startReviewSession.isStarting &&
                       !isItemPending(item.id)
@@ -250,17 +253,17 @@ export function StudyHubContent() {
                       quotaExhausted ? STUDY_QUOTA_NOTICE_ID : undefined
                     }
                     onMarkLearned={
-                      !isItemPending(item.id)
+                      !offline && !isItemPending(item.id)
                         ? () => void handleMarkLearned(item.id)
                         : undefined
                     }
                     onReactivate={
-                      !isItemPending(item.id)
+                      !offline && !isItemPending(item.id)
                         ? () => void handleReactivate(item.id)
                         : undefined
                     }
                     onDelete={
-                      !isItemPending(item.id)
+                      !offline && !isItemPending(item.id)
                         ? () => void handleDelete(item.id)
                         : undefined
                     }
@@ -338,7 +341,7 @@ export function StudyHubContent() {
                   key={item.id}
                   item={item}
                   onDelete={
-                    !isWeakAnswerPending(item.id)
+                    !offline && !isWeakAnswerPending(item.id)
                       ? () => handleDeleteWeakAnswer(item.id)
                       : undefined
                   }

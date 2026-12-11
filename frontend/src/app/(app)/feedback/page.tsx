@@ -2,14 +2,10 @@
 
 import { useState, type MouseEvent } from "react";
 import ReactMarkdown from "react-markdown";
-import {
-  Trash2,
-  MessageSquare,
-  Loader2,
-  AlertCircle,
-} from "lucide-react";
+import { Trash2, MessageSquare, Loader2, AlertCircle } from "lucide-react";
 
 import { useAppLocale } from "@/features/app-locale/app-locale-provider";
+import { useOfflineLock } from "@/lib/use-offline-lock";
 import { formatDate } from "@/features/app-locale/lib/format";
 import { AppShell } from "@/features/dashboard/app-shell";
 import { useConfirmDialog } from "@/components/providers/confirm-dialog-provider";
@@ -185,6 +181,7 @@ function FeedbackContent() {
   const deleteSession = useDeleteSession();
   const confirmDialog = useConfirmDialog();
   const { t, locale } = useAppLocale();
+  const { offline, hint: offlineHint } = useOfflineLock();
 
   const [selectedSessionId, setSelectedSessionId] = useState<string | null>(
     null,
@@ -237,7 +234,8 @@ function FeedbackContent() {
   const selectedSession = finishedSessions.find(
     (s) => s.id === resolvedSessionId,
   );
-  const selectedResumeName = selectedSession?.resumeName ?? t.feedback.resumeFallback;
+  const selectedResumeName =
+    selectedSession?.resumeName ?? t.feedback.resumeFallback;
 
   return (
     <div className="flex h-full min-h-0 flex-col overflow-hidden lg:flex-row doc-scroll:h-auto doc-scroll:overflow-visible">
@@ -367,11 +365,11 @@ function FeedbackContent() {
 
                   <button
                     type="button"
-                    disabled={deletingId === sess.id}
+                    disabled={deletingId === sess.id || offline}
                     onClick={(e) => handleDeleteSession(sess.id, e)}
                     className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-border-hairline text-red-700 transition-colors hover:bg-red-50 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600 focus-visible:ring-offset-2"
                     aria-label={t.feedback.list.deleteAriaLabel(resumeName)}
-                    title={t.feedback.list.deleteTitle}
+                    title={offlineHint ?? t.feedback.list.deleteTitle}
                   >
                     {deletingId === sess.id ? (
                       <Loader2 className="h-3.5 w-3.5 animate-spin" />

@@ -29,6 +29,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { useAppLocale } from "@/features/app-locale/app-locale-provider";
+import { useOfflineLock } from "@/lib/use-offline-lock";
 import { formatDate } from "@/features/app-locale/lib/format";
 import { AppShell } from "@/features/dashboard/app-shell";
 import { useAuth } from "@/features/auth/session-provider";
@@ -79,6 +80,7 @@ function PracticeContent() {
   // follow the app language (`t`).
   const { locale } = useInterviewLocale();
   const { t, locale: appLocale } = useAppLocale();
+  const { offline, hint: offlineHint } = useOfflineLock();
   const copy = t.practice;
   const queryClient = useQueryClient();
   const router = useRouter();
@@ -548,7 +550,9 @@ function PracticeContent() {
               aria-describedby={
                 quotaExhausted ? PRACTICE_QUOTA_NOTICE_ID : undefined
               }
+              title={offlineHint}
               disabled={
+                offline ||
                 isCreatingSession ||
                 Boolean(resumesError) ||
                 readyResumes.length === 0 ||
@@ -664,6 +668,8 @@ function PracticeContent() {
                       type="button"
                       aria-label={copy.history.deleteLabel}
                       onClick={() => setSessionPendingDelete(sess.id)}
+                      disabled={offline}
+                      title={offlineHint}
                       className="flex w-11 shrink-0 cursor-pointer items-center justify-center text-text-base transition-colors hover:text-red-700 md:w-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-jade"
                     >
                       <Trash2 className="h-3.5 w-3.5" />

@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 
 import { useAppLocale } from "@/features/app-locale/app-locale-provider";
+import { useOfflineLock } from "@/lib/use-offline-lock";
 import { AppShell } from "@/features/dashboard/app-shell";
 import { useAuth } from "@/features/auth/session-provider";
 import { getStoredResumeId } from "@/features/auth/session-storage";
@@ -35,7 +36,10 @@ import {
 import { AppCard } from "@/components/app/app-card";
 import { AppEmptyState } from "@/components/app/app-empty-state";
 import { AppPageHeader } from "@/components/app/app-page-header";
-import { AppErrorState, getErrorMessage } from "@/components/app/app-error-state";
+import {
+  AppErrorState,
+  getErrorMessage,
+} from "@/components/app/app-error-state";
 
 const LEVELS: InterviewLevel[] = ["entry", "mid", "senior"];
 
@@ -58,6 +62,7 @@ function NewSessionContent() {
   // app language (`t`).
   const { locale } = useInterviewLocale();
   const { t } = useAppLocale();
+  const { offline, hint: offlineHint } = useOfflineLock();
   const copy = t.practice;
   const queryClient = useQueryClient();
   const [level, setLevel] = useState<InterviewLevel>(
@@ -137,11 +142,11 @@ function NewSessionContent() {
       void queryClient.invalidateQueries({ queryKey: queryKeys.sessionQuota });
       router.push(`/interview/${id}`);
     } catch (err) {
-      toast.error(
-        getErrorMessage(err, copy.newSession.createFailed),
-      );
+      toast.error(getErrorMessage(err, copy.newSession.createFailed));
       if (err instanceof ApiError && err.status === 429) {
-        void queryClient.invalidateQueries({ queryKey: queryKeys.sessionQuota });
+        void queryClient.invalidateQueries({
+          queryKey: queryKeys.sessionQuota,
+        });
       }
     } finally {
       setIsSubmitting(false);
@@ -282,7 +287,9 @@ function NewSessionContent() {
         aria-describedby={
           quotaExhausted ? NEW_SESSION_QUOTA_NOTICE_ID : undefined
         }
+        title={offlineHint}
         disabled={
+          offline ||
           isSubmitting ||
           resumeQuery.isLoading ||
           Boolean(resumeQuery.error) ||
