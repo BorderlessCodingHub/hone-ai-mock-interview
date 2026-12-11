@@ -204,6 +204,27 @@ export class ReviewSessionRepository {
     });
   }
 
+  /**
+   * Stores an evaluation only when the item has none yet, so an evaluation
+   * that finishes late never replaces one already saved for the item.
+   * Returns whether it was stored.
+   */
+  async saveSuggestionsIfMissing(
+    itemId: string,
+    suggestion: ReviewSessionSuggestion,
+  ): Promise<boolean> {
+    const { count } = await prisma.reviewSessionItem.updateMany({
+      where: { id: itemId, suggestedStatus: null },
+      data: {
+        suggestedStatus: suggestion.status,
+        suggestedPriority: suggestion.priority,
+        wentWell: suggestion.wentWell ?? [],
+        workOn: suggestion.workOn ?? [],
+      },
+    });
+    return count > 0;
+  }
+
   async markPendingReview(
     sessionId: string,
     interviewLocale: InterviewLocale,

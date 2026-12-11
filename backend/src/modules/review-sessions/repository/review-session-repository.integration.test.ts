@@ -344,6 +344,58 @@ describe("ReviewSessionRepository (integration)", () => {
     });
   });
 
+  it("saveSuggestionsIfMissing stores an evaluation only once per item", async () => {
+    const { user, first } = await seedReviewItems();
+
+    const created = await repository.create(
+      user.id,
+      [
+        {
+          reviewItemId: first.id,
+          topic: first.topic,
+          angle: first.angle,
+          description: first.description,
+          currentPriority: first.priority,
+        },
+      ],
+      "en",
+    );
+    const itemId = created.items[0]!.id;
+
+    const firstSave = await repository.saveSuggestionsIfMissing(itemId, {
+      status: "active",
+      priority: ReviewPriority.medium,
+      wentWell: ["Explained consistent hashing"],
+      workOn: ["Missed rebalancing costs"],
+    });
+    const secondSave = await repository.saveSuggestionsIfMissing(itemId, {
+      status: "learned",
+      priority: null,
+      wentWell: ["Late result"],
+      workOn: [],
+    });
+
+    expect(firstSave).toBe(true);
+    expect(secondSave).toBe(false);
+
+    const found = await repository.findByIdAndUserId(created.id, user.id);
+    expect(found!.items[0]).toMatchObject({
+      suggestedStatus: "active",
+      suggestedPriority: ReviewPriority.medium,
+      wentWell: ["Explained consistent hashing"],
+      workOn: ["Missed rebalancing costs"],
+    });
+  });
+
+  it("saveSuggestionsIfMissing does nothing for an item that no longer exists", async () => {
+    const stored = await repository.saveSuggestionsIfMissing(
+      crypto.randomUUID(),
+      { status: "learned", priority: null },
+    );
+
+    expect(stored).toBe(false);
+  });
+
   it("markPendingReview sets status and overwrites interviewLocale", async () => {
     const { user, first } = await seedReviewItems();
 
