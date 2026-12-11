@@ -27,7 +27,44 @@ export const review = {
       totalTopics: number,
       question: number,
       totalQuestions: number,
-    ) => `Topic ${topic}/${totalTopics} — Question ${question}/${totalQuestions}`,
+    ) =>
+      `Topic ${topic}/${totalTopics} — Question ${question}/${totalQuestions}`,
+  },
+  /**
+   * Repeat / Skip / End in a review session. Same keys as
+   * `interview.actions` (the same components render both).
+   */
+  actions: {
+    groupLabel: "Question actions",
+    repeat: "Repeat",
+    repeatLabel: "Ask for the question again",
+    skip: "Skip topic",
+    skipLabel: "Skip this topic and move to the next one",
+    end: "End session",
+    endLabel: "End the review session now",
+    working: "Working…",
+    endTitle: "End the review session now?",
+    endDescription:
+      "You'll get results for the topics you answered. Skipped and unanswered topics stay as they are.",
+    endDraftNote: "Your unsent answer won't be included.",
+    endConfirm: "End session",
+    skipTitle: "Skip this topic?",
+    skipDescription:
+      "Your unsent answer will be discarded and this topic won't be evaluated.",
+    skipConfirm: "Skip topic",
+    cancel: "Cancel",
+    keepAnswering: "Keep answering",
+    chipRepeat: "You asked to repeat the question",
+    chipSkip: "You skipped this topic",
+    chipEnd: "You ended the session early",
+    endedEarly: "Ended early",
+    endedToast: "Session ended. Review your results.",
+    endedBanner: "Session ended early",
+    /** "Ended early · 2 of 4 topics" */
+    endedEarlyStatus: (reached: number, total: number) =>
+      `Ended early · ${reached} of ${total} ${total === 1 ? "topic" : "topics"}`,
+    skippedCount: (count: number) =>
+      `${count} ${count === 1 ? "topic" : "topics"} skipped`,
   },
   report: {
     title: "Review results",

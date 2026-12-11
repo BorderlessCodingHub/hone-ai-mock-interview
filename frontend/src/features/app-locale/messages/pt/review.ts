@@ -8,9 +8,7 @@ export const review: ReviewMessages = {
     markedLearned: (n: number) =>
       n === 1 ? "1 marcado como aprendido" : `${n} marcados como aprendidos`,
     suggestedLearned: (n: number) =>
-      n === 1
-        ? "1 sugerido como aprendido"
-        : `${n} sugeridos como aprendidos`,
+      n === 1 ? "1 sugerido como aprendido" : `${n} sugeridos como aprendidos`,
     priorityChanges: (n: number) =>
       n === 1 ? "1 mudança de prioridade" : `${n} mudanças de prioridade`,
   },
@@ -20,7 +18,8 @@ export const review: ReviewMessages = {
     errorTitle: "Não foi possível carregar esta sessão de revisão",
     loadFailed: "Não foi possível carregar a sessão de revisão",
     redirecting: "Redirecionando…",
-    welcome: "Quando estiver pronto, clique para começar sua sessão de revisão.",
+    welcome:
+      "Quando estiver pronto, clique para começar sua sessão de revisão.",
     start: "Iniciar sessão de revisão",
     evaluating: "Avaliando suas respostas…",
     nextTopic: "Próximo tópico",
@@ -35,6 +34,37 @@ export const review: ReviewMessages = {
     ) =>
       `Tópico ${topic}/${totalTopics} — Pergunta ${question}/${totalQuestions}`,
   },
+  actions: {
+    groupLabel: "Ações da pergunta",
+    repeat: "Repetir",
+    repeatLabel: "Pedir a pergunta de novo",
+    skip: "Pular tópico",
+    skipLabel: "Pular este tópico e ir para o próximo",
+    end: "Encerrar sessão",
+    endLabel: "Encerrar a sessão de revisão agora",
+    working: "Aguarde…",
+    endTitle: "Encerrar a sessão de revisão agora?",
+    endDescription:
+      "Você vai receber resultados dos tópicos que respondeu. Tópicos pulados ou sem resposta ficam como estão.",
+    endDraftNote: "Sua resposta não enviada não será incluída.",
+    endConfirm: "Encerrar sessão",
+    skipTitle: "Pular este tópico?",
+    skipDescription:
+      "Sua resposta não enviada será descartada e este tópico não será avaliado.",
+    skipConfirm: "Pular tópico",
+    cancel: "Cancelar",
+    keepAnswering: "Continuar respondendo",
+    chipRepeat: "Você pediu para repetir a pergunta",
+    chipSkip: "Você pulou este tópico",
+    chipEnd: "Você encerrou a sessão antes do fim",
+    endedEarly: "Encerrada antes",
+    endedToast: "Sessão encerrada. Veja seus resultados.",
+    endedBanner: "Sessão encerrada antes do fim",
+    endedEarlyStatus: (reached: number, total: number) =>
+      `Encerrada antes · ${reached} de ${total} ${total === 1 ? "tópico" : "tópicos"}`,
+    skippedCount: (count: number) =>
+      `${count} ${count === 1 ? "tópico pulado" : "tópicos pulados"}`,
+  },
   report: {
     title: "Resultados da revisão",
     description:
@@ -43,7 +73,8 @@ export const review: ReviewMessages = {
     errorTitle: "Não foi possível carregar este relatório de revisão",
     applied: "Sugestões da revisão aplicadas",
     applyFailed: "Não foi possível aplicar as sugestões da revisão",
-    missingPriority: (topic: string) => `Escolha uma prioridade para "${topic}"`,
+    missingPriority: (topic: string) =>
+      `Escolha uma prioridade para "${topic}"`,
     apply: "Aplicar",
     applying: "Aplicando…",
   },
