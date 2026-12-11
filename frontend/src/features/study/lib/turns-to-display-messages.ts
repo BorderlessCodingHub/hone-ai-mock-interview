@@ -1,7 +1,10 @@
 import type { ReviewSessionItemReport } from "@/types/review-sessions";
 
 import { formatTopicAngleLabel } from "./format-topic-angle";
-import type { ReviewDisplayMessage } from "./review-display-messages";
+import {
+  getTurnAction,
+  type ReviewDisplayMessage,
+} from "./review-display-messages";
 
 type TurnsSourceItem = Pick<
   ReviewSessionItemReport,
@@ -37,11 +40,15 @@ export function turnsToDisplayMessages(
         createdAt: "",
       });
 
+      // As in the live chat: a repeat is a note, then the question again.
+      const action = getTurnAction(turn);
       messages.push({
         id: `${item.id}-t${i}-a`,
         kind: "human",
-        content: turn.answer,
+        // An action's answer is a marker for the model: never shown.
+        content: action ? "" : turn.answer,
         createdAt: "",
+        ...(action ? { action } : {}),
       });
     }
   }
