@@ -81,7 +81,7 @@ export function InterviewMessageList({
       ref={scrollRef}
       // Phones: a flat, edge-to-edge transcript like a native chat; the card
       // treatment returns from sm up.
-      className="flex-1 space-y-3 overflow-y-auto overscroll-contain bg-paper-white py-2 sm:space-y-4 sm:rounded-[20px] sm:p-4 sm:shadow-(--shadow-subtle-3)"
+      className="flex-1 space-y-3 overflow-y-auto overscroll-contain bg-paper-white doc-scroll:overflow-visible py-2 sm:space-y-4 sm:rounded-[20px] sm:p-4 sm:shadow-(--shadow-subtle-3)"
     >
       {hasMoreOlder && (
         <div className="flex justify-center pb-2">

@@ -78,7 +78,7 @@ function ReviewTopicTranscript({ items }: { items: ReviewDisplayItem[] }) {
   return (
     <div
       ref={scrollRef}
-      className="flex-1 space-y-3 overflow-y-auto overscroll-contain bg-paper-white py-2 sm:space-y-4 sm:rounded-[20px] sm:p-4 sm:shadow-(--shadow-subtle-3)"
+      className="flex-1 space-y-3 overflow-y-auto overscroll-contain bg-paper-white py-2 sm:space-y-4 sm:rounded-[20px] sm:p-4 sm:shadow-(--shadow-subtle-3) doc-scroll:overflow-visible"
     >
       {items.map((item) => {
         if (item.type === "topic") {
@@ -660,7 +660,7 @@ function ReviewSessionChatContent({ sessionId }: ReviewSessionChatProps) {
   }
 
   return (
-    <div className="flex h-full w-full min-h-0 flex-col">
+    <div className="flex h-full w-full min-h-0 flex-col doc-scroll:h-auto doc-scroll:flex-1">
       <div className="mb-2 flex shrink-0 items-center justify-between gap-3 sm:mb-4">
         <h1 className="instrument-serif text-xl leading-tight text-ink-black sm:text-2xl">
           {t.review.chat.title}

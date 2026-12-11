@@ -294,7 +294,7 @@ function PracticeContent() {
   }
 
   return (
-    <div className="flex h-full min-h-0 flex-col overflow-hidden lg:flex-row">
+    <div className="flex h-full min-h-0 flex-col overflow-hidden lg:flex-row doc-scroll:h-auto doc-scroll:overflow-visible">
       {/* Lateral Panel */}
       {/* Phones and portrait tablets stack this panel above the chat. Open,
           it takes the whole pane (the chat steps aside) instead of squeezing
@@ -305,7 +305,7 @@ function PracticeContent() {
         // (index.css), like the top bar.
         data-practice-summary={isMobilePanelOpen ? undefined : ""}
         className={cn(
-          "flex min-h-0 w-full shrink-0 flex-col overflow-y-auto overscroll-contain border-b border-border-hairline bg-fog-white lg:h-full lg:w-80 lg:border-r lg:border-b-0",
+          "flex min-h-0 w-full shrink-0 flex-col overflow-y-auto overscroll-contain border-b border-border-hairline bg-fog-white lg:h-full lg:w-80 lg:border-r lg:border-b-0 doc-scroll:overflow-visible",
           isMobilePanelOpen && "max-lg:flex-1 max-lg:border-b-0",
         )}
       >
@@ -715,7 +715,7 @@ function PracticeContent() {
       {/* Expanded Chat Pane */}
       <section
         className={cn(
-          "relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-paper-white",
+          "relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-paper-white doc-scroll:overflow-visible",
           isMobilePanelOpen && "max-lg:hidden",
         )}
       >
@@ -729,7 +729,7 @@ function PracticeContent() {
             </p>
           </div>
         ) : resolvedSessionId ? (
-          <div className="flex h-full flex-1 flex-col overflow-hidden px-3 pt-2 pb-2 sm:p-4">
+          <div className="flex h-full flex-1 flex-col overflow-hidden px-3 pt-2 pb-2 sm:p-4 doc-scroll:h-auto doc-scroll:overflow-visible doc-scroll:pb-0">
             <InterviewChat
               key={resolvedSessionId}
               sessionId={resolvedSessionId}
@@ -745,7 +745,7 @@ function PracticeContent() {
             </p>
           </div>
         ) : (
-          <div className="flex flex-1 items-center justify-center overflow-y-auto bg-paper-white p-6 sm:p-8">
+          <div className="flex flex-1 items-center justify-center overflow-y-auto bg-paper-white p-6 sm:p-8 doc-scroll:overflow-visible">
             <AppEmptyState
               icon={<MessageSquare className="h-6 w-6" />}
               title={copy.pane.emptyTitle}
@@ -781,7 +781,7 @@ export default function PracticePage() {
     <AppShell noPadding={true}>
       <Suspense
         fallback={
-          <div className="flex h-dvh items-center justify-center gap-2">
+          <div className="flex h-dvh items-center justify-center gap-2 doc-scroll:h-auto">
             <Loader2 className="h-6 w-6 animate-spin text-jade-deep" />
             <span className="text-sm text-text-base">
               {t.practice.panel.loading}

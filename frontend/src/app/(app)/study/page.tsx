@@ -14,7 +14,7 @@ export default function StudyPage() {
     <AppShell noPadding={true}>
       <Suspense
         fallback={
-          <div className="flex h-dvh items-center justify-center gap-2">
+          <div className="flex h-dvh items-center justify-center gap-2 doc-scroll:h-auto">
             <Loader2 className="h-6 w-6 animate-spin text-jade-deep" />
             <span className="text-sm text-text-base">{t.study.loadingPage}</span>
           </div>
