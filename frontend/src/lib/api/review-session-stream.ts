@@ -9,6 +9,8 @@ export type StreamReviewSessionCallbacks = {
   onToken: (chunk: string) => void;
   onMeta: (meta: ReviewSessionStreamMeta) => void;
   signal?: AbortSignal;
+  /** Any bytes from the server, heartbeats included (stall detection). */
+  onActivity?: () => void;
 };
 
 export async function streamReviewSessionTurn(
@@ -45,6 +47,7 @@ export async function streamReviewSessionTurn(
 
   await readSseStream(res, {
     onToken: callbacks.onToken,
+    onActivity: callbacks.onActivity,
     onMeta: (data) => callbacks.onMeta(data as ReviewSessionStreamMeta),
     // Per-item evaluation failures are non-fatal; pending_review meta still follows.
     isFatalError: (data) => !("reviewSessionItemId" in data),
