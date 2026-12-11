@@ -5,7 +5,6 @@ import { ArrowLeft, Loader2 } from "lucide-react";
 
 import { useAppLocale } from "@/features/app-locale/app-locale-provider";
 import { AppEmptyState } from "@/components/app/app-empty-state";
-import { InterviewMessageBubble } from "@/features/interview/interview-message-bubble";
 import {
   InterviewMessageList,
   type DisplayMessage,
@@ -13,9 +12,13 @@ import {
 import { useReviewSession } from "@/lib/query/hooks/use-review-session";
 
 import { deriveReviewResultsSummary } from "./lib/derive-review-results-summary";
-import type { ReviewDisplayMessage } from "./lib/review-display-messages";
+import {
+  toChatDisplayMessage,
+  type ReviewDisplayMessage,
+} from "./lib/review-display-messages";
 import { turnsToDisplayMessages } from "./lib/turns-to-display-messages";
 import { ReviewHistoryResultCard } from "./review-history-result-card";
+import { ReviewTranscriptMessage } from "./review-transcript-message";
 import { AppErrorState } from "@/components/app/app-error-state";
 
 type StudySessionTranscriptProps = {
@@ -31,17 +34,6 @@ function ReviewTopicDivider({ topic }: { topic: string }) {
       <div className="h-px flex-1 bg-border-hairline" />
     </div>
   );
-}
-
-function toDisplayMessage(
-  message: Extract<ReviewDisplayMessage, { kind: "human" | "ai" }>,
-): DisplayMessage {
-  return {
-    id: message.id,
-    role: message.kind,
-    content: message.content,
-    createdAt: message.createdAt,
-  };
 }
 
 export function StudySessionTranscript({
@@ -60,7 +52,9 @@ export function StudySessionTranscript({
   const qaMessages = useMemo(
     () =>
       displayMessages.filter(
-        (message): message is Extract<ReviewDisplayMessage, { kind: "human" | "ai" }> =>
+        (
+          message,
+        ): message is Extract<ReviewDisplayMessage, { kind: "human" | "ai" }> =>
           message.kind === "human" || message.kind === "ai",
       ),
     [displayMessages],
@@ -70,16 +64,14 @@ export function StudySessionTranscript({
     (message) => message.kind === "topic",
   );
 
-  const chatOnlyMessages = useMemo(
-    () => qaMessages.map(toDisplayMessage),
+  const chatOnlyMessages = useMemo<DisplayMessage[]>(
+    () => qaMessages.map(toChatDisplayMessage),
     [qaMessages],
   );
 
   const resultsSummary = useMemo(
     () =>
-      session
-        ? deriveReviewResultsSummary(session.items, "confirmed")
-        : null,
+      session ? deriveReviewResultsSummary(session.items, "confirmed") : null,
     [session],
   );
 
@@ -123,64 +115,70 @@ export function StudySessionTranscript({
         />
       )}
 
-      {!sessionQuery.isLoading && !sessionQuery.error && session && resultsSummary && (
-        <div className="flex min-h-0 flex-1 flex-col gap-4">
-          <p className="shrink-0 text-sm text-text-base">
-            {[
-              t.review.summary.topicsReviewed(resultsSummary.topicCount),
-              t.review.summary.markedLearned(resultsSummary.learnedCount),
-              t.review.summary.priorityChanges(
-                resultsSummary.priorityChangeCount,
-              ),
-            ].join(" · ")}
-          </p>
+      {!sessionQuery.isLoading &&
+        !sessionQuery.error &&
+        session &&
+        resultsSummary && (
+          <div className="flex min-h-0 flex-1 flex-col gap-4">
+            <p className="shrink-0 text-sm text-text-base">
+              {[
+                t.review.summary.topicsReviewed(resultsSummary.topicCount),
+                t.review.summary.markedLearned(resultsSummary.learnedCount),
+                t.review.summary.priorityChanges(
+                  resultsSummary.priorityChangeCount,
+                ),
+              ].join(" · ")}
+            </p>
 
-          <ul className="list-none space-y-4">
-            {session.items.map((item) => (
-              <ReviewHistoryResultCard
-                key={item.id}
-                item={item}
-                locale={session.interviewLocale ?? "en"}
+            <ul className="list-none space-y-4">
+              {session.items.map((item) => (
+                <ReviewHistoryResultCard
+                  key={item.id}
+                  item={item}
+                  locale={session.interviewLocale ?? "en"}
+                />
+              ))}
+            </ul>
+
+            <h2 className="instrument-serif shrink-0 text-xl leading-tight text-ink-black">
+              {t.study.transcript.heading}
+            </h2>
+
+            {qaMessages.length === 0 ? (
+              <AppEmptyState
+                title={t.study.transcript.emptyTitle}
+                description={t.study.transcript.emptyDescription}
               />
-            ))}
-          </ul>
+            ) : hasTopicDividers ? (
+              <div className="flex-1 space-y-4 overflow-y-auto rounded-[20px] bg-paper-white p-4 shadow-(--shadow-subtle-3) doc-scroll:overflow-visible">
+                {displayMessages.map((message) => {
+                  if (message.kind === "topic") {
+                    return (
+                      <ReviewTopicDivider
+                        key={message.id}
+                        topic={message.topic}
+                      />
+                    );
+                  }
 
-          <h2 className="instrument-serif shrink-0 text-xl leading-tight text-ink-black">
-            {t.study.transcript.heading}
-          </h2>
-
-          {qaMessages.length === 0 ? (
-            <AppEmptyState
-              title={t.study.transcript.emptyTitle}
-              description={t.study.transcript.emptyDescription}
-            />
-          ) : hasTopicDividers ? (
-            <div className="flex-1 space-y-4 overflow-y-auto rounded-[20px] bg-paper-white p-4 shadow-(--shadow-subtle-3) doc-scroll:overflow-visible">
-              {displayMessages.map((message) => {
-                if (message.kind === "topic") {
                   return (
-                    <ReviewTopicDivider key={message.id} topic={message.topic} />
+                    <ReviewTranscriptMessage
+                      key={message.id}
+                      message={toChatDisplayMessage(message)}
+                    />
                   );
-                }
-
-                return (
-                  <InterviewMessageBubble
-                    key={message.id}
-                    role={message.kind}
-                    content={message.content}
-                  />
-                );
-              })}
-            </div>
-          ) : (
-            <InterviewMessageList
-              messages={chatOnlyMessages}
-              showWelcome={false}
-              followPage={false}
-            />
-          )}
-        </div>
-      )}
+                })}
+              </div>
+            ) : (
+              <InterviewMessageList
+                messages={chatOnlyMessages}
+                actionCopy={t.review.actions}
+                showWelcome={false}
+                followPage={false}
+              />
+            )}
+          </div>
+        )}
     </div>
   );
 }

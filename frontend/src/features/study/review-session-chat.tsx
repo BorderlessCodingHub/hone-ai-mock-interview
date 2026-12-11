@@ -29,7 +29,6 @@ import {
   InterviewMessageList,
   type DisplayMessage,
 } from "@/features/interview/interview-message-list";
-import { InterviewMessageBubble } from "@/features/interview/interview-message-bubble";
 import { useStickToBottom } from "@/features/interview/use-stick-to-bottom";
 import { trackEvent } from "@/lib/analytics";
 import { ApiError } from "@/lib/api/client";
@@ -69,6 +68,7 @@ import {
   appendAiMessage,
   appendHumanMessage,
   appendTopicDivider,
+  toChatDisplayMessage,
   type ReviewDisplayMessage,
 } from "./lib/review-display-messages";
 import { dropTurnMessage, isDraftTurnSaved } from "./lib/review-draft";
@@ -81,6 +81,7 @@ import {
 } from "./lib/review-turn-recovery";
 import { areReviewActionsEnabled } from "./lib/review-actions";
 import { ReviewSessionProgress } from "./review-session-progress";
+import { ReviewTranscriptMessage } from "./review-transcript-message";
 
 function ReviewTopicDivider({ topic }: { topic: string }) {
   return (
@@ -122,14 +123,10 @@ function ReviewTopicTranscript({
           return <ReviewTopicDivider key={item.id} topic={item.topic} />;
         }
 
-        const message = item.message;
         return (
-          <InterviewMessageBubble
-            key={message.id}
-            role={message.role}
-            content={message.content}
-            isStreaming={"streaming" in message && Boolean(message.streaming)}
-            isTyping={"typing" in message && Boolean(message.typing)}
+          <ReviewTranscriptMessage
+            key={item.message.id}
+            message={item.message}
           />
         );
       })}
@@ -137,18 +134,6 @@ function ReviewTopicTranscript({
       <div ref={bottomRef} aria-hidden />
     </div>
   );
-}
-
-function reviewMessageToDisplay(
-  message: Extract<ReviewDisplayMessage, { kind: "human" | "ai" }>,
-): DisplayMessage {
-  return {
-    id: message.id,
-    role: message.kind,
-    content: message.content,
-    createdAt: message.createdAt,
-    ...(message.kind === "ai" && message.streaming ? { streaming: true } : {}),
-  };
 }
 
 function buildDisplayItems(
@@ -166,7 +151,7 @@ function buildDisplayItems(
 
     items.push({
       type: "message",
-      message: reviewMessageToDisplay(message),
+      message: toChatDisplayMessage(message),
     });
   }
 
@@ -618,7 +603,13 @@ function ReviewSessionChatContent({ sessionId }: ReviewSessionChatProps) {
       return "rejected";
     }
 
-    if (!isResend && answer) {
+    if (!isResend && turn.action !== "answer") {
+      // Repeat / Skip / End: a note in the chat, taken back if refused.
+      const action = turn.action;
+      setMessages((current) =>
+        appendHumanMessage(current, "", { turnId, action }),
+      );
+    } else if (!isResend && answer) {
       setMessages((current) => appendHumanMessage(current, answer, { turnId }));
     }
 
@@ -965,6 +956,7 @@ function ReviewSessionChatContent({ sessionId }: ReviewSessionChatProps) {
               messages={chatOnlyMessages}
               showWelcome={showWelcome}
               onStart={handleStart}
+              actionCopy={actionCopy}
               welcomeText={t.review.chat.welcome}
               startLabel={t.review.chat.start}
               footer={connectionLostNote}
