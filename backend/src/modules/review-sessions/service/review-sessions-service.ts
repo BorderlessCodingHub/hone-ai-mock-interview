@@ -1,3 +1,4 @@
+import type { CandidateAction } from "@/modules/interview/constants/candidate-actions";
 import type { ReviewRepository } from "@/modules/interview/repository/review-repository";
 import type { ReviewMergeService } from "@/modules/interview/service/review-merge-service";
 import type { ReviewSessionConfirmation as MergeConfirmation } from "@/modules/interview/service/review-merge-service";
@@ -14,6 +15,11 @@ import type {
   ApplyReviewSessionInput,
   CreateReviewSessionInput,
 } from "@/modules/review-sessions/validations/review-session-schemas";
+import {
+  answeredTurnCount,
+  isItemReviewable,
+  turnKind,
+} from "@/modules/review-sessions/utils/review-session-turns";
 import type { SessionQuotaService } from "@/modules/session-quota/service/session-quota-service";
 import {
   BadRequestError,
@@ -43,6 +49,7 @@ export type ReviewSessionSummary = {
 export type ReviewSessionListSummary = {
   id: string;
   status: ReviewSessionStatus;
+  endedEarly: boolean;
   topics: string[];
   createdAt: string;
   completedAt: string | null;
@@ -55,13 +62,22 @@ export type ListReviewSessionsResult = {
   hasMore: boolean;
 };
 
+/** A study turn as the API returns it: `kind` is always present. */
+export type ReviewSessionReportTurn = ReviewSessionTurn & {
+  kind: CandidateAction;
+};
+
 export type ReviewSessionReportItem = {
   id: string;
   reviewItemId: string | null;
   topic: string;
   angle: string;
   currentPriority: ReviewPriority;
-  turns: ReviewSessionTurn[];
+  turns: ReviewSessionReportTurn[];
+  /** The learner skipped the item: it is not evaluated nor applied. */
+  skipped: boolean;
+  /** The item has at least one real answer. */
+  answered: boolean;
   suggestedStatus: ReviewItemStatus | null;
   suggestedPriority: ReviewPriority | null;
   confirmedStatus: ReviewItemStatus | null;
@@ -74,6 +90,7 @@ export type ReviewSessionReport = {
   id: string;
   status: ReviewSessionStatus;
   interviewLocale: InterviewLocale;
+  endedEarly: boolean;
   items: ReviewSessionReportItem[];
 };
 
@@ -100,7 +117,9 @@ function toReportItem(item: ReviewSessionItemRecord): ReviewSessionReportItem {
     topic: item.topic,
     angle: item.angle,
     currentPriority: item.currentPriority,
-    turns: item.turns,
+    turns: item.turns.map((turn) => ({ ...turn, kind: turnKind(turn) })),
+    skipped: item.skipped,
+    answered: answeredTurnCount(item.turns) > 0,
     suggestedStatus: item.suggestedStatus,
     suggestedPriority: item.suggestedPriority,
     confirmedStatus: item.confirmedStatus,
@@ -122,6 +141,7 @@ function toListSummary(session: ReviewSessionRecord): ReviewSessionListSummary {
   return {
     id: session.id,
     status: session.status,
+    endedEarly: session.endedEarly,
     topics: session.items.map((item) =>
       formatTopicAngleLabel(item.topic, item.angle),
     ),
@@ -135,6 +155,7 @@ function toReport(session: ReviewSessionRecord): ReviewSessionReport {
     id: session.id,
     status: session.status,
     interviewLocale: session.interviewLocale,
+    endedEarly: session.endedEarly,
     items: session.items.map(toReportItem),
   };
 }
@@ -278,10 +299,9 @@ export class ReviewSessionsService {
       throw new BadRequestError("Review session is not pending review");
     }
 
-    if (items.length !== session.items.length) {
-      throw new BadRequestError("All session items must be included");
-    }
-
+    // Skipped items and items an early end left unanswered have nothing to
+    // apply: the payload holds exactly the other items.
+    const reviewableItems = session.items.filter(isItemReviewable);
     const sessionItemById = new Map(
       session.items.map((item) => [item.id, item]),
     );
@@ -296,6 +316,19 @@ export class ReviewSessionsService {
     }
     if (items.some((applyItem) => !sessionItemById.has(applyItem.reviewSessionItemId))) {
       throw new NotFoundError("Review session item not found");
+    }
+    if (
+      items.some(
+        (applyItem) =>
+          !isItemReviewable(sessionItemById.get(applyItem.reviewSessionItemId)!),
+      )
+    ) {
+      throw new BadRequestError(
+        "Skipped or unanswered session items cannot be applied",
+      );
+    }
+    if (items.length !== reviewableItems.length) {
+      throw new BadRequestError("All session items must be included");
     }
 
     for (const applyItem of items) {
