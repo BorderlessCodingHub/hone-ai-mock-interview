@@ -36,7 +36,7 @@ import {
 } from "./interview-action-confirm";
 import { InterviewActionsBar } from "./interview-actions-bar";
 import { InterviewChatInput } from "./interview-chat-input";
-import { useOnlineStatus } from "./use-online-status";
+import { useOnlineStatus } from "@/lib/use-online-status";
 import { usePersistedDraft } from "./use-persisted-draft";
 import { InterviewCompletionBanner } from "./interview-completion-banner";
 import { InterviewConnectionLost } from "./interview-connection-lost";

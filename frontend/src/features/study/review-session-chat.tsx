@@ -41,7 +41,7 @@ import type {
 import { getComposerStatusCopy } from "@/features/interview/composer-status-copy";
 import { classifyTurnError } from "@/features/interview/lib/turn-errors";
 import { createTurnGate, createTurnId } from "@/features/interview/lib/turn-gate";
-import { useOnlineStatus } from "@/features/interview/use-online-status";
+import { useOnlineStatus } from "@/lib/use-online-status";
 import { usePersistedDraft } from "@/features/interview/use-persisted-draft";
 
 import { isLastReviewAnswer } from "./lib/is-last-review-answer";
