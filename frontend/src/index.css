@@ -572,8 +572,14 @@ html:has(.app-shell) body {
     ) {
     top: 0;
     height: auto;
-    /* svh, not dvh: the minimum must not jump while the bars collapse. */
-    min-height: 100svh;
+    /* svh, not dvh: the minimum must not jump while the bars collapse. But
+       a page that short (a review session's first question) cannot scroll,
+       so once iOS collapses the bars (an open keyboard does) they stay
+       collapsed: the document then ended above the screen's bottom and
+       WebKit placed the fixed tab bar at its end, over a blank strip. The
+       visible height (use-visual-viewport-height) makes it fill the
+       screen again. */
+    min-height: max(100svh, var(--app-visible-height, 0px));
     overflow: visible;
     /* Clip stray horizontal overflow without creating a scroll container
        (which would break the sticky top bar). */
@@ -587,7 +593,7 @@ html:has(.app-shell) body {
     );
 
     & .app-shell-column {
-      min-height: 100svh;
+      min-height: max(100svh, var(--app-visible-height, 0px));
       overflow: visible;
     }
 

@@ -97,6 +97,19 @@ export function useVisualViewportHeight() {
 
         if (!keyboardOpen) {
           reset();
+          // The screen the page has to fill. On a phone in a browser tab
+          // the shell's floor is 100svh (toolbars shown), but iOS can
+          // collapse the toolbars (it does when the keyboard opens) and a
+          // page that short cannot scroll to bring them back: the document
+          // then ended above the screen's bottom and WebKit placed the
+          // fixed tab bar at its end, over a blank strip (index.css).
+          // Kept while a keyboard is open: the page must not shrink then.
+          if (viewport.scale <= 1.01) {
+            root.style.setProperty(
+              "--app-visible-height",
+              `${Math.round(viewport.height)}px`,
+            );
+          }
           return;
         }
 
@@ -135,6 +148,7 @@ export function useVisualViewportHeight() {
       viewport.removeEventListener("scroll", update);
       window.removeEventListener("scroll", update);
       reset();
+      root.style.removeProperty("--app-visible-height");
     };
   }, []);
 }
