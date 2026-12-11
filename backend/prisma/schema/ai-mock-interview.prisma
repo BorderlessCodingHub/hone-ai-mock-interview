@@ -170,6 +170,8 @@ model ReviewSession {
   userId          Int                 @map("user_id")
   status          ReviewSessionStatus @default(in_progress)
   interviewLocale InterviewLocale     @default(en) @map("interview_locale")
+  /// The learner ended the study session before every item was finished.
+  endedEarly      Boolean             @default(false) @map("ended_early")
   createdAt       DateTime            @default(now()) @map("created_at")
   evaluatedAt     DateTime?           @map("evaluated_at")
   completedAt     DateTime?           @map("completed_at")
@@ -192,6 +194,8 @@ model ReviewSessionItem {
   turns             Json              @default("[]")
   currentPriority   ReviewPriority    @map("current_priority")
   pendingQuestion   String?           @map("pending_question")
+  /// The learner skipped this item: no more questions, never evaluated or applied.
+  skipped           Boolean           @default(false)
   suggestedStatus   ReviewItemStatus? @map("suggested_status")
   suggestedPriority ReviewPriority?   @map("suggested_priority")
   wentWell          String[]          @default([]) @map("went_well")
