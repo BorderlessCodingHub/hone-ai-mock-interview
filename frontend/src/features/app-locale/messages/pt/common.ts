@@ -3,6 +3,8 @@ import type { CommonMessages } from "../en/common";
 /** Brazilian Portuguese copy shared across the logged-in app. */
 export const common: CommonMessages = {
   language: "Idioma",
+  offlineBanner: "Você está offline. Algumas ações estão pausadas.",
+  offlineHint: "Indisponível offline",
   loading: "Carregando…",
   save: "Salvar",
   saving: "Salvando…",

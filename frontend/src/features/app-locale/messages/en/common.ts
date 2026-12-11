@@ -5,6 +5,8 @@
  */
 export const common = {
   language: "Language",
+  offlineBanner: "You're offline. Some actions are paused.",
+  offlineHint: "Not available offline",
   loading: "Loading…",
   save: "Save",
   saving: "Saving…",
