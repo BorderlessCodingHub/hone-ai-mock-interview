@@ -19,6 +19,11 @@ const SW_URL = `${BASE_PATH}/sw.js`;
 // Service-Worker-Allowed header set in next.config.ts.
 const SW_SCOPE = BASE_PATH || "/";
 
+// Set only by this tab's Reload click. `controllerchange` also fires on the
+// first install (clients.claim()) and in every other open tab when one tab
+// reloads; neither may reload a page that may be mid-interview.
+let updateRequested = false;
+
 const UPDATE_TOAST_ID = "hone-update-available";
 // Re-check for a new worker when a tab comes back to the foreground, at most
 // this often (the browser itself only checks on navigations, every 24h).
@@ -85,7 +90,7 @@ export function ServiceWorkerRegistration() {
 
     // The new worker took over after "Reload": load its assets once.
     const onControllerChange = () => {
-      if (reloading) return;
+      if (!updateRequested || reloading) return;
       reloading = true;
       window.location.reload();
     };
@@ -126,22 +131,30 @@ function UpdateToast({ worker }: { worker: ServiceWorker }) {
   const { t } = useSiteLocale();
   const copy = t.updatePrompt;
   const dismissed = useRef(false);
+  // sonner calls onDismiss for toast.dismiss() too; only a user's own dismissal
+  // may silence the toast for good. Cleared when the toast is shown again.
+  const programmaticDismiss = useRef(false);
   const inSession = isSessionPath(pathname);
 
   useEffect(() => {
     if (inSession || dismissed.current) {
+      programmaticDismiss.current = true;
       toast.dismiss(UPDATE_TOAST_ID);
       return;
     }
+    programmaticDismiss.current = false;
     toast(copy.message, {
       id: UPDATE_TOAST_ID,
       duration: Infinity,
       onDismiss: () => {
-        dismissed.current = true;
+        if (!programmaticDismiss.current) dismissed.current = true;
       },
       action: {
         label: copy.reload,
-        onClick: () => worker.postMessage({ type: "SKIP_WAITING" }),
+        onClick: () => {
+          updateRequested = true;
+          worker.postMessage({ type: "SKIP_WAITING" });
+        },
       },
     });
   }, [inSession, copy, worker]);
