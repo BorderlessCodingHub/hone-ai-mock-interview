@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 
 import { useAppLocale } from "@/features/app-locale/app-locale-provider";
+import { useOfflineLock } from "@/lib/use-offline-lock";
 import { formatDate, formatNumber } from "@/features/app-locale/lib/format";
 import { AppShell } from "@/features/dashboard/app-shell";
 import { useConfirmDialog } from "@/components/providers/confirm-dialog-provider";
@@ -40,7 +41,10 @@ import {
 import { AppCard } from "@/components/app/app-card";
 import { AppEmptyState } from "@/components/app/app-empty-state";
 import { AppPageHeader } from "@/components/app/app-page-header";
-import { AppErrorState, getErrorMessage } from "@/components/app/app-error-state";
+import {
+  AppErrorState,
+  getErrorMessage,
+} from "@/components/app/app-error-state";
 
 type UploadState = "idle" | "uploading";
 
@@ -50,6 +54,7 @@ const READY_CONFIRMATION_MS = 2500;
 export default function ResumesPage() {
   const { getAccessToken } = useAuth();
   const { t, locale } = useAppLocale();
+  const { offline, hint: offlineHint } = useOfflineLock();
   const copy = t.resumes;
   const queryClient = useQueryClient();
   const confirmDialog = useConfirmDialog();
@@ -214,10 +219,7 @@ export default function ResumesPage() {
   return (
     <AppShell>
       <div className="mx-auto max-w-4xl space-y-5 sm:space-y-8">
-        <AppPageHeader
-          title={copy.title}
-          description={copy.description}
-        />
+        <AppPageHeader title={copy.title} description={copy.description} />
 
         {/* Upload Form */}
         <AppCard variant="mist" className="p-4 sm:p-6">
@@ -253,6 +255,8 @@ export default function ResumesPage() {
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
+                  disabled={offline}
+                  title={offlineHint}
                   className={cn(
                     "flex w-full cursor-pointer flex-col items-center gap-3 rounded-2xl border border-dashed border-smoke-gray bg-paper-white p-6 transition-colors sm:p-8 hover:border-jade focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jade focus-visible:ring-offset-2",
                     file && "border-jade bg-jade-pale",
@@ -297,7 +301,8 @@ export default function ResumesPage() {
 
                 <button
                   type="submit"
-                  disabled={!file || uploadState === "uploading"}
+                  disabled={!file || uploadState === "uploading" || offline}
+                  title={offlineHint}
                   className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-jade-deep px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-ink-black disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jade focus-visible:ring-offset-2"
                 >
                   {uploadState === "uploading" && (
@@ -449,11 +454,11 @@ export default function ResumesPage() {
 
                       <button
                         type="button"
-                        disabled={deletingId === resume.id}
+                        disabled={deletingId === resume.id || offline}
                         onClick={() => handleDelete(resume.id)}
                         className="flex size-11 cursor-pointer items-center justify-center rounded-full border border-border-hairline text-red-700 transition-colors hover:bg-red-50 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600 focus-visible:ring-offset-2"
                         aria-label={copy.deleteLabel(resume.name)}
-                        title={copy.deleteTitle}
+                        title={offlineHint ?? copy.deleteTitle}
                       >
                         {deletingId === resume.id ? (
                           <Loader2 className="h-4 w-4 animate-spin" />

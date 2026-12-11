@@ -17,6 +17,7 @@ import type { ReviewItem } from "@/types/review-items";
 import { AppCard } from "@/components/app/app-card";
 import { AppEmptyState } from "@/components/app/app-empty-state";
 import { useAppLocale } from "@/features/app-locale/app-locale-provider";
+import { useOfflineLock } from "@/lib/use-offline-lock";
 
 export function ReviewItemsGrid({
   items,
@@ -32,6 +33,7 @@ export function ReviewItemsGrid({
   showDate?: boolean;
 }) {
   const { t, locale } = useAppLocale();
+  const { offline, hint: offlineHint } = useOfflineLock();
   const copy = t.dashboard.reviewItems;
   const visible = limit ? items.slice(0, limit) : items;
   const startReviewSession = useStartReviewSession();
@@ -69,7 +71,8 @@ export function ReviewItemsGrid({
           const { title } = getTopicCardLabels(item.topic, item.angle);
           const isStarting = startReviewSession.isStartingItem(item.id);
           const isUpdating =
-            updateStatus.isPending && updateStatus.variables?.itemId === item.id;
+            updateStatus.isPending &&
+            updateStatus.variables?.itemId === item.id;
 
           return (
             <StudyTopicCard
@@ -98,7 +101,8 @@ export function ReviewItemsGrid({
                     <button
                       type="button"
                       onClick={() => void startReviewSession.start([item.id])}
-                      disabled={startReviewSession.isStarting}
+                      disabled={startReviewSession.isStarting || offline}
+                      title={offlineHint}
                       aria-busy={isStarting}
                       aria-label={t.study.item.practiceLabel(title)}
                       className={topicCardPrimaryActionClass}
@@ -119,9 +123,13 @@ export function ReviewItemsGrid({
                   <button
                     type="button"
                     onClick={() =>
-                      updateStatus.mutate({ itemId: item.id, status: "learned" })
+                      updateStatus.mutate({
+                        itemId: item.id,
+                        status: "learned",
+                      })
                     }
-                    disabled={isUpdating || isStarting}
+                    disabled={isUpdating || isStarting || offline}
+                    title={offlineHint}
                     aria-label={t.study.item.markLearnedLabel(title)}
                     className={topicCardSecondaryActionClass}
                   >
