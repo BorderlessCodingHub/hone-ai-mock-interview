@@ -148,6 +148,8 @@ describe("ReviewSessionStreamService", () => {
       saveSuggestions: vi.fn(),
       saveSuggestionsIfMissing: vi.fn().mockResolvedValue(true),
       markPendingReview: vi.fn(),
+      markEndedEarly: vi.fn(),
+      markCompletedWithoutReview: vi.fn(),
     } as unknown as ReviewSessionRepository;
 
     questionGenerator = {
@@ -1313,5 +1315,424 @@ describe("ReviewSessionStreamService", () => {
     await turn;
     expect(vi.getTimerCount()).toBe(0);
     vi.useRealTimers();
+  });
+
+  describe("candidate actions", () => {
+    function finalMeta(res: ReturnType<typeof createMockResponse>) {
+      const metas = res.chunks.flatMap((chunk, index) =>
+        chunk === "event: meta\n"
+          ? [JSON.parse(res.chunks[index + 1]!.slice("data: ".length))]
+          : [],
+      );
+      return metas[metas.length - 1];
+    }
+
+    it("repeat stores a repeat turn and resends the pending question without consuming a question", async () => {
+      const answered = createCompletedTurns(1, "session-item-1");
+      vi.mocked(reviewSessionRepository.findByIdAndUserId).mockResolvedValue(
+        createSession({
+          items: [
+            createSessionItem({
+              id: "session-item-1",
+              turns: answered,
+              pendingQuestion: "Q2 for session-item-1",
+            }),
+          ],
+        }),
+      );
+
+      const res = createMockResponse();
+      await service.streamTurn(
+        1,
+        "review-session-id",
+        { action: "repeat", answer: "ignored", interviewLocale: "en" },
+        res,
+      );
+
+      expect(reviewSessionRepository.appendTurn).toHaveBeenCalledWith(
+        "session-item-1",
+        { question: "Q2 for session-item-1", answer: "[repeat]", kind: "repeat" },
+        { keepPendingQuestion: true },
+      );
+      expect(reviewSessionRepository.setPendingQuestion).not.toHaveBeenCalled();
+      expect(questionGenerator.streamQuestion).not.toHaveBeenCalled();
+      expect(evaluator.evaluate).not.toHaveBeenCalled();
+
+      const output = res.chunks.join("");
+      expect(output).toContain('"content":"Q2 for session-item-1"');
+      expect(output).toContain('"turnsCompleted":1');
+    });
+
+    it("repeat turns never count toward the questions of an item", async () => {
+      const turns = [
+        ...createCompletedTurns(QUESTION_COUNT - 1, "session-item-1"),
+        { question: "Q3", answer: "[repeat]", kind: "repeat" as const },
+        { question: "Q3", answer: "[repeat]", kind: "repeat" as const },
+      ];
+      vi.mocked(reviewSessionRepository.findByIdAndUserId).mockResolvedValue(
+        createSession({
+          items: [
+            createSessionItem({
+              id: "session-item-1",
+              turns,
+              pendingQuestion: "Q3",
+            }),
+          ],
+        }),
+      );
+
+      const res = createMockResponse();
+      await service.streamTurn(1, "review-session-id", { interviewLocale: "en" }, res);
+
+      expect(evaluator.evaluate).not.toHaveBeenCalled();
+      expect(reviewSessionRepository.markPendingReview).not.toHaveBeenCalled();
+      expect(res.chunks.join("")).toContain(
+        `"turnsCompleted":${QUESTION_COUNT - 1}`,
+      );
+    });
+
+    it("leaves action turns out of question generation", async () => {
+      const turns = [
+        { question: "Q1", answer: "A1", kind: "answer" as const },
+        { question: "Q2", answer: "[repeat]", kind: "repeat" as const },
+        { question: "Q2", answer: "A2", kind: "answer" as const },
+      ];
+      vi.mocked(reviewSessionRepository.findByIdAndUserId).mockResolvedValue(
+        createSession({
+          items: [createSessionItem({ id: "session-item-1", turns })],
+        }),
+      );
+      vi.mocked(questionGenerator.streamQuestion).mockReturnValue(
+        createQuestionStream(["Q3"])(),
+      );
+
+      const res = createMockResponse();
+      await service.streamTurn(1, "review-session-id", { interviewLocale: "en" }, res);
+
+      expect(questionGenerator.streamQuestion).toHaveBeenCalledWith(
+        expect.objectContaining({
+          turns: [
+            { question: "Q1", answer: "A1" },
+            { question: "Q2", answer: "A2" },
+          ],
+        }),
+        expect.any(Object),
+      );
+    });
+
+    it.each(["repeat", "skip"] as const)(
+      "%s without a pending question fails before SSE and stores nothing",
+      async (action) => {
+        vi.mocked(reviewSessionRepository.findByIdAndUserId).mockResolvedValue(
+          createSession(),
+        );
+
+        const res = createMockResponse();
+        await expect(
+          service.streamTurn(
+            1,
+            "review-session-id",
+            { action, interviewLocale: "en" },
+            res,
+          ),
+        ).rejects.toBeInstanceOf(BadRequestError);
+
+        expect(reviewSessionRepository.appendTurn).not.toHaveBeenCalled();
+        expect(res.writeHead).not.toHaveBeenCalled();
+      },
+    );
+
+    it("skip marks the item skipped and moves to the next item without evaluating it", async () => {
+      vi.mocked(reviewSessionRepository.findByIdAndUserId).mockResolvedValue(
+        createSession({
+          items: [
+            createSessionItem({
+              id: "session-item-1",
+              order: 0,
+              turns: createCompletedTurns(1, "session-item-1"),
+              pendingQuestion: "Q2 for session-item-1",
+            }),
+            createSessionItem({
+              id: "session-item-2",
+              order: 1,
+              topic: "rest apis",
+            }),
+          ],
+        }),
+      );
+      vi.mocked(questionGenerator.streamQuestion).mockReturnValue(
+        createQuestionStream(["First question for item 2"])(),
+      );
+
+      const res = createMockResponse();
+      await service.streamTurn(
+        1,
+        "review-session-id",
+        { action: "skip", answer: "ignored", interviewLocale: "en" },
+        res,
+      );
+
+      expect(reviewSessionRepository.appendTurn).toHaveBeenCalledWith(
+        "session-item-1",
+        { question: "Q2 for session-item-1", answer: "[skip]", kind: "skip" },
+        { markSkipped: true },
+      );
+      expect(questionGenerator.streamQuestion).toHaveBeenCalledWith(
+        expect.objectContaining({ topic: "rest apis", turns: [] }),
+        expect.any(Object),
+      );
+      expect(reviewSessionRepository.setPendingQuestion).toHaveBeenCalledWith(
+        "session-item-2",
+        "First question for item 2",
+      );
+      await vi.waitFor(() => undefined);
+      expect(evaluator.evaluate).not.toHaveBeenCalled();
+      expect(reviewSessionRepository.saveSuggestionsIfMissing).not.toHaveBeenCalled();
+      expect(res.chunks.join("")).toContain('"reviewSessionItemId":"session-item-2"');
+    });
+
+    it("skip on the last item ends the session and evaluates only the answered items", async () => {
+      const itemOne = createSessionItem({
+        id: "session-item-1",
+        order: 0,
+        turns: createCompletedTurns(QUESTION_COUNT, "session-item-1"),
+      });
+      const itemTwo = createSessionItem({
+        id: "session-item-2",
+        order: 1,
+        turns: createCompletedTurns(1, "session-item-2"),
+        pendingQuestion: "Q2 for session-item-2",
+      });
+      const skippedTwo = {
+        ...itemTwo,
+        pendingQuestion: null,
+        skipped: true,
+        turns: [
+          ...itemTwo.turns,
+          { question: "Q2 for session-item-2", answer: "[skip]", kind: "skip" as const },
+        ],
+      };
+      vi.mocked(reviewSessionRepository.findByIdAndUserId)
+        .mockResolvedValueOnce(createSession({ items: [itemOne, itemTwo] }))
+        .mockResolvedValueOnce(createSession({ items: [itemOne, skippedTwo] }))
+        .mockResolvedValueOnce(
+          createSession({
+            status: "pending_review",
+            items: [
+              { ...itemOne, suggestedStatus: "learned" },
+              skippedTwo,
+            ],
+          }),
+        );
+
+      const res = createMockResponse();
+      await service.streamTurn(
+        1,
+        "review-session-id",
+        { action: "skip", interviewLocale: "en" },
+        res,
+      );
+
+      expect(evaluator.evaluate).toHaveBeenCalledTimes(1);
+      expect(evaluator.evaluate).toHaveBeenCalledWith(
+        expect.objectContaining({
+          turns: createCompletedTurns(QUESTION_COUNT, "session-item-1"),
+        }),
+        expect.any(Object),
+      );
+      expect(reviewSessionRepository.saveSuggestions).toHaveBeenCalledTimes(1);
+      expect(reviewSessionRepository.saveSuggestions).toHaveBeenCalledWith(
+        "session-item-1",
+        expect.any(Object),
+      );
+      expect(reviewSessionRepository.markPendingReview).toHaveBeenCalled();
+      expect(reviewSessionRepository.markEndedEarly).not.toHaveBeenCalled();
+
+      const meta = finalMeta(res);
+      expect(meta.status).toBe("pending_review");
+      expect(meta.endedEarly).toBe(false);
+      expect(meta.report[1]).toMatchObject({
+        reviewSessionItemId: "session-item-2",
+        skipped: true,
+        answered: true,
+        suggestedStatus: null,
+      });
+    });
+
+    it("completes the session with nothing to apply when every item was skipped", async () => {
+      const item = createSessionItem({
+        id: "session-item-1",
+        pendingQuestion: "Q1 for session-item-1",
+      });
+      const skipped = {
+        ...item,
+        pendingQuestion: null,
+        skipped: true,
+        turns: [{ question: "Q1 for session-item-1", answer: "[skip]", kind: "skip" as const }],
+      };
+      vi.mocked(reviewSessionRepository.findByIdAndUserId)
+        .mockResolvedValueOnce(createSession({ items: [item] }))
+        .mockResolvedValue(createSession({ items: [skipped] }));
+
+      const res = createMockResponse();
+      await service.streamTurn(
+        1,
+        "review-session-id",
+        { action: "skip", interviewLocale: "pt" },
+        res,
+      );
+
+      expect(evaluator.evaluate).not.toHaveBeenCalled();
+      expect(reviewSessionRepository.markPendingReview).not.toHaveBeenCalled();
+      expect(reviewSessionRepository.markCompletedWithoutReview).toHaveBeenCalledWith(
+        "review-session-id",
+        "pt",
+      );
+      expect(finalMeta(res)).toMatchObject({ status: "completed", endedEarly: false });
+    });
+
+    it("end flags the session and evaluates only items with an answer, keeping results saved in the background", async () => {
+      const itemOne = createSessionItem({
+        id: "session-item-1",
+        order: 0,
+        turns: createCompletedTurns(QUESTION_COUNT, "session-item-1"),
+        suggestedStatus: "active",
+        suggestedPriority: "medium",
+      });
+      const itemTwo = createSessionItem({
+        id: "session-item-2",
+        order: 1,
+        turns: createCompletedTurns(1, "session-item-2"),
+        pendingQuestion: "Q2 for session-item-2",
+      });
+      const itemThree = createSessionItem({ id: "session-item-3", order: 2 });
+      const endedTwo = {
+        ...itemTwo,
+        pendingQuestion: null,
+        turns: [
+          ...itemTwo.turns,
+          { question: "Q2 for session-item-2", answer: "[end]", kind: "end" as const },
+        ],
+      };
+      vi.mocked(reviewSessionRepository.findByIdAndUserId)
+        .mockResolvedValueOnce(createSession({ items: [itemOne, itemTwo, itemThree] }))
+        .mockResolvedValueOnce(
+          createSession({ endedEarly: true, items: [itemOne, endedTwo, itemThree] }),
+        )
+        .mockResolvedValueOnce(
+          createSession({
+            status: "pending_review",
+            endedEarly: true,
+            items: [itemOne, { ...endedTwo, suggestedStatus: "learned" }, itemThree],
+          }),
+        );
+
+      const res = createMockResponse();
+      await service.streamTurn(
+        1,
+        "review-session-id",
+        { action: "end", interviewLocale: "en" },
+        res,
+      );
+
+      expect(reviewSessionRepository.appendTurn).toHaveBeenCalledWith(
+        "session-item-2",
+        { question: "Q2 for session-item-2", answer: "[end]", kind: "end" },
+      );
+      expect(reviewSessionRepository.markEndedEarly).toHaveBeenCalledWith(
+        "review-session-id",
+      );
+      expect(questionGenerator.streamQuestion).not.toHaveBeenCalled();
+      expect(evaluator.evaluate).toHaveBeenCalledTimes(1);
+      expect(evaluator.evaluate).toHaveBeenCalledWith(
+        expect.objectContaining({
+          turns: createCompletedTurns(1, "session-item-2"),
+        }),
+        expect.any(Object),
+      );
+      expect(reviewSessionRepository.saveSuggestions).toHaveBeenCalledTimes(1);
+      expect(reviewSessionRepository.saveSuggestions).toHaveBeenCalledWith(
+        "session-item-2",
+        expect.any(Object),
+      );
+      expect(reviewSessionRepository.markPendingReview).toHaveBeenCalledWith(
+        "review-session-id",
+        "en",
+      );
+
+      const meta = finalMeta(res);
+      expect(meta).toMatchObject({ status: "pending_review", endedEarly: true });
+      expect(meta.report[2]).toMatchObject({
+        reviewSessionItemId: "session-item-3",
+        skipped: false,
+        answered: false,
+        suggestedStatus: null,
+      });
+    });
+
+    it("end before any answer completes the session with nothing to apply", async () => {
+      const item = createSessionItem({
+        id: "session-item-1",
+        pendingQuestion: "Q1 for session-item-1",
+      });
+      vi.mocked(reviewSessionRepository.findByIdAndUserId).mockResolvedValue(
+        createSession({ items: [item] }),
+      );
+
+      const res = createMockResponse();
+      await service.streamTurn(
+        1,
+        "review-session-id",
+        { action: "end", interviewLocale: "en" },
+        res,
+      );
+
+      expect(reviewSessionRepository.markEndedEarly).toHaveBeenCalled();
+      expect(evaluator.evaluate).not.toHaveBeenCalled();
+      expect(reviewSessionRepository.markCompletedWithoutReview).toHaveBeenCalled();
+      expect(finalMeta(res)).toMatchObject({ status: "completed", endedEarly: true });
+    });
+
+    it("resumes an early end that never finished by running the evaluation, not a new question", async () => {
+      vi.mocked(reviewSessionRepository.findByIdAndUserId).mockResolvedValue(
+        createSession({
+          endedEarly: true,
+          items: [
+            createSessionItem({
+              id: "session-item-1",
+              turns: createCompletedTurns(1, "session-item-1"),
+            }),
+          ],
+        }),
+      );
+
+      const res = createMockResponse();
+      await service.streamTurn(1, "review-session-id", { interviewLocale: "en" }, res);
+
+      expect(questionGenerator.streamQuestion).not.toHaveBeenCalled();
+      expect(reviewSessionRepository.markEndedEarly).not.toHaveBeenCalled();
+      expect(evaluator.evaluate).toHaveBeenCalledTimes(1);
+      expect(reviewSessionRepository.markPendingReview).toHaveBeenCalled();
+    });
+
+    it("rejects an answer after an early end that is still being evaluated", async () => {
+      vi.mocked(reviewSessionRepository.findByIdAndUserId).mockResolvedValue(
+        createSession({
+          endedEarly: true,
+          items: [createSessionItem({ id: "session-item-1" })],
+        }),
+      );
+
+      const res = createMockResponse();
+      await expect(
+        service.streamTurn(
+          1,
+          "review-session-id",
+          { answer: "late", interviewLocale: "en" },
+          res,
+        ),
+      ).rejects.toBeInstanceOf(BadRequestError);
+      expect(reviewSessionRepository.appendTurn).not.toHaveBeenCalled();
+    });
   });
 });

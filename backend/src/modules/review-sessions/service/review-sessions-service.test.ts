@@ -838,6 +838,121 @@ describe("ReviewSessionsService", () => {
         ]),
       ).rejects.toBeInstanceOf(NotFoundError);
     });
+
+    describe("with skipped and unanswered items", () => {
+      const answeredItem = () =>
+        mockPendingSessionItem({ id: "session-item-1" });
+      const skippedItem = () =>
+        createSessionItem({
+          id: "session-item-2",
+          order: 1,
+          skipped: true,
+          turns: [
+            ...ANSWERED_TURNS,
+            { question: "Why shard?", answer: "[skip]", kind: "skip" },
+          ],
+        });
+      const unansweredItem = () =>
+        createSessionItem({ id: "session-item-3", order: 2 });
+
+      function mockEndedEarlySession() {
+        vi.mocked(reviewSessionRepository.findByIdAndUserId).mockResolvedValue(
+          createReviewSessionRecord({
+            status: "pending_review",
+            endedEarly: true,
+            items: [answeredItem(), skippedItem(), unansweredItem()],
+          }),
+        );
+      }
+
+      it("applies only the answered items", async () => {
+        mockEndedEarlySession();
+        vi.mocked(
+          reviewMergeService.applyReviewSessionConfirmation,
+        ).mockResolvedValue(createReviewItem());
+
+        await service.apply(1, "review-session-id", [
+          { reviewSessionItemId: "session-item-1", status: "learned" },
+        ]);
+
+        expect(
+          reviewMergeService.applyReviewSessionConfirmation,
+        ).toHaveBeenCalledTimes(1);
+        expect(reviewSessionRepository.confirmItem).toHaveBeenCalledTimes(1);
+        expect(reviewSessionRepository.confirmItem).toHaveBeenCalledWith(
+          "session-item-1",
+          { status: "learned", priority: null },
+        );
+        expect(
+          reviewSessionRepository.markCompletedIfAllConfirmed,
+        ).toHaveBeenCalledWith("review-session-id");
+      });
+
+      it.each([
+        ["skipped", "session-item-2"],
+        ["unanswered", "session-item-3"],
+      ])(
+        "rejects a %s item without applying anything",
+        async (_label, itemId) => {
+          mockEndedEarlySession();
+
+          await expect(
+            service.apply(1, "review-session-id", [
+              { reviewSessionItemId: "session-item-1", status: "learned" },
+              { reviewSessionItemId: itemId, status: "learned" },
+            ]),
+          ).rejects.toBeInstanceOf(BadRequestError);
+
+          expect(
+            reviewMergeService.applyReviewSessionConfirmation,
+          ).not.toHaveBeenCalled();
+          expect(reviewSessionRepository.confirmItem).not.toHaveBeenCalled();
+        },
+      );
+
+      it("still requires every answered item", async () => {
+        vi.mocked(reviewSessionRepository.findByIdAndUserId).mockResolvedValue(
+          createReviewSessionRecord({
+            status: "pending_review",
+            items: [
+              answeredItem(),
+              mockPendingSessionItem({ id: "session-item-4", order: 3 }),
+              skippedItem(),
+            ],
+          }),
+        );
+
+        await expect(
+          service.apply(1, "review-session-id", [
+            { reviewSessionItemId: "session-item-1", status: "learned" },
+          ]),
+        ).rejects.toBeInstanceOf(BadRequestError);
+        expect(reviewSessionRepository.confirmItem).not.toHaveBeenCalled();
+      });
+
+      it("reports endedEarly, turn kinds and per-item skipped and answered flags", async () => {
+        mockEndedEarlySession();
+
+        const result = await service.getById(1, "review-session-id");
+
+        expect(result.endedEarly).toBe(true);
+        expect(
+          result.items.map(({ id, skipped, answered }) => ({
+            id,
+            skipped,
+            answered,
+          })),
+        ).toEqual([
+          { id: "session-item-1", skipped: false, answered: true },
+          { id: "session-item-2", skipped: true, answered: true },
+          { id: "session-item-3", skipped: false, answered: false },
+        ]);
+        expect(result.items[1]!.turns.map((turn) => turn.kind)).toEqual([
+          "answer",
+          "skip",
+        ]);
+      });
+    });
   });
 
   describe("delete", () => {
