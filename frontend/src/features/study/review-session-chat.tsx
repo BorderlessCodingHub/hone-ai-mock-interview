@@ -43,11 +43,18 @@ import { queryKeys } from "@/lib/query/keys";
 import { cn } from "@/lib/utils";
 import type {
   ReviewSession,
+  ReviewSessionAction,
   ReviewSessionStreamMetaComplete,
   ReviewSessionStreamMetaProgress,
 } from "@/types/review-sessions";
 
 import { getComposerStatusCopy } from "@/features/interview/composer-status-copy";
+import {
+  InterviewActionConfirm,
+  type ConfirmableAction,
+} from "@/features/interview/interview-action-confirm";
+import { InterviewActionsBar } from "@/features/interview/interview-actions-bar";
+import { needsConfirmation } from "@/features/interview/lib/interview-actions";
 import { classifyTurnError } from "@/features/interview/lib/turn-errors";
 import {
   createTurnGate,
@@ -72,6 +79,7 @@ import {
   isTurnSupersededError,
   shouldRetryResume,
 } from "./lib/review-turn-recovery";
+import { areReviewActionsEnabled } from "./lib/review-actions";
 import { ReviewSessionProgress } from "./review-session-progress";
 
 function ReviewTopicDivider({ topic }: { topic: string }) {
@@ -260,6 +268,13 @@ function ReviewSessionChatContent({ sessionId }: ReviewSessionChatProps) {
   // A reply that could not be recovered automatically: the chat shows
   // "Connection lost" with Resume instead of an endless "typing…".
   const [lostTurn, setLostTurn] = useState<LostReviewTurn | null>(null);
+  // The action on its way (its chip spins) and the one waiting for confirm.
+  const [workingAction, setWorkingAction] =
+    useState<ReviewSessionAction | null>(null);
+  const [confirmAction, setConfirmAction] = useState<ConfirmableAction | null>(
+    null,
+  );
+  const actionCopy = t.review.actions;
 
   const abortRef = useRef<AbortController | null>(null);
   const unmountedRef = useRef(false);
@@ -638,6 +653,7 @@ function ReviewSessionChatContent({ sessionId }: ReviewSessionChatProps) {
         turnId,
         onActivity: watchdog.touch,
         onToken: (chunk) => {
+          setWorkingAction(null);
           streamingContentRef.current += chunk;
           setStreamingContent((prev) => prev + chunk);
         },
@@ -765,6 +781,39 @@ function ReviewSessionChatContent({ sessionId }: ReviewSessionChatProps) {
     void sendTurn(turn, turnId).then((outcome) =>
       applyTurnOutcome(turn, turnId, outcome),
     );
+  }
+
+  /** Repeat / Skip topic / End session: asks first when it cannot be undone. */
+  function handleAction(action: ReviewSessionAction) {
+    if (needsConfirmation(action, draft)) {
+      setConfirmAction(action === "repeat" ? null : action);
+      return;
+    }
+    runAction(action);
+  }
+
+  function runAction(action: ReviewSessionAction) {
+    setConfirmAction(null);
+    if (turnGateRef.current.isBusy || !isOnline) return;
+    // A repeat keeps the draft (same question). Skip and End drop it: it
+    // answers the question being left. It comes back if the server refuses.
+    const savedDraft = draft;
+    if (action !== "repeat") {
+      // Discarded on purpose (the confirm said so): drop the saved copy.
+      persistedDraft.clear();
+      setDraft("");
+    }
+    setIsEditorExpanded(false);
+    setWorkingAction(action);
+    const turnId = createTurnId();
+    const turn: ReviewTurnInput = { action };
+    void sendTurn(turn, turnId).then((outcome) => {
+      setWorkingAction(null);
+      applyTurnOutcome(turn, turnId, outcome);
+      if (outcome === "rejected" && action !== "repeat") {
+        setDraft((prev) => (prev.trim() ? prev : savedDraft));
+      }
+    });
   }
 
   // Once the session is loaded, put a saved draft back (unless the
@@ -966,6 +1015,29 @@ function ReviewSessionChatContent({ sessionId }: ReviewSessionChatProps) {
                 }
               : null
           }
+          renderToolbar={({ isVoicePending }) => (
+            <InterviewActionsBar
+              copy={actionCopy}
+              isEnabled={areReviewActionsEnabled({
+                isStreaming,
+                isEvaluating,
+                isRedirecting,
+                isConnectionLost: lostTurn !== null,
+                isVoicePending,
+                hasQuestion: currentQuestion !== null,
+                isOnline,
+              })}
+              workingAction={workingAction}
+              onAction={handleAction}
+            />
+          )}
+        />
+        <InterviewActionConfirm
+          action={confirmAction}
+          hasDraft={draft.trim() !== ""}
+          copy={actionCopy}
+          onConfirm={runAction}
+          onCancel={() => setConfirmAction(null)}
         />
       </div>
     </div>
