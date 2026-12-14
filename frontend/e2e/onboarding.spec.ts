@@ -72,7 +72,11 @@ test("a new user goes through the stories, the questions and the plan, then the 
   await next.click();
   await quiz.getByRole("radio", { name: /Portuguese/ }).click();
   await quiz.getByRole("radio", { name: /Getting there/ }).click();
+  // The language step scrolls on a phone; the plan must still open at its top.
+  const scroller = quiz.locator(".overflow-y-auto");
+  await scroller.evaluate((node) => node.scrollTo(0, node.scrollHeight));
   await next.click();
+  await expect.poll(() => scroller.evaluate((node) => node.scrollTop)).toBe(0);
 
   await expect(
     quiz.getByRole("heading", { name: "You're set, Maya" }),
