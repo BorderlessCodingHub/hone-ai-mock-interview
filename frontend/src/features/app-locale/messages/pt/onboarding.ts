@@ -28,14 +28,6 @@ export const onboarding: OnboardingMessages = {
       content:
         "Todas as suas entrevistas anteriores ficam aqui, para você reabrir o feedback quando quiser.",
     },
-    navPractice:
-      "Escolha um nível — Júnior, Pleno ou Sênior — e comece uma nova entrevista simulada a qualquer momento.",
-    navFeedback:
-      "Leia o feedback final de cada entrevista simulada que você concluiu.",
-    navStudy:
-      "Trabalhe seus itens de revisão um tópico por vez até fechar cada lacuna de conhecimento.",
-    navResumes:
-      "Envie e gerencie os currículos que o Hone usa para personalizar as perguntas da sua entrevista.",
     mobileNav: {
       title: "Navegação",
       content:
@@ -212,12 +204,18 @@ export const onboarding: OnboardingMessages = {
     redo: "Refazer minhas respostas",
     replay: "Rever como funciona",
   },
-  buttons: {
-    back: "Voltar",
-    close: "Fechar",
-    last: "Concluir",
-    next: "Próximo",
-    nextWithProgress: "Próximo ({current}/{total})",
-    skip: "Pular tour",
+  tour: {
+    label: "Tour do Hone",
+    done: "Ir para o meu painel",
+    videoLabels: {
+      welcome:
+        "O painel do Hone no celular, do cartão de boas-vindas aos cartões de progresso",
+      startPractice:
+        "Tocando em Começar a praticar no painel e recebendo a primeira pergunta",
+      stats: "Os cartões de progresso no painel",
+      reviewItems: "A lista de estudos no painel",
+      sessions: "As sessões recentes no painel e uma delas aberta",
+      mobileNav: "A barra de abas embaixo: Praticar, Estudar, Feedback e Mais",
+    },
   },
 };

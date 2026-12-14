@@ -142,6 +142,8 @@ export function FirstRunGate({ dashboardReady }: { dashboardReady: boolean }) {
       )}
       {dashboardReady && !open && (
         <OnboardingTour
+          // A new URL (How to use clicked again) may replay it.
+          key={search}
           shouldRun={tutorial.shouldRun}
           complete={tutorial.complete}
         />

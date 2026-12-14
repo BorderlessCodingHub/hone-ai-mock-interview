@@ -1,6 +1,6 @@
 /**
- * English copy for the `onboarding` namespace (dashboard tour). Step titles
- * for the sidebar links reuse `t.shell.nav`. See ../../README.md.
+ * English copy for the `onboarding` namespace (first-run flow and dashboard
+ * tour). See ../../README.md.
  */
 export const onboarding = {
   steps: {
@@ -29,14 +29,6 @@ export const onboarding = {
       content:
         "Every past interview is listed here so you can reopen its feedback anytime.",
     },
-    navPractice:
-      "Pick a level — Entry, Mid, or Senior — and start a new mock interview from here anytime.",
-    navFeedback:
-      "Read the closing feedback from every mock interview you've finished.",
-    navStudy:
-      "Work through your review items one topic at a time until you've closed each knowledge gap.",
-    navResumes:
-      "Upload and manage the resumes Hone uses to tailor your interview questions.",
     mobileNav: {
       title: "Navigation",
       content:
@@ -217,14 +209,21 @@ export const onboarding = {
     redo: "Redo my answers",
     replay: "Replay how it works",
   },
-  /** Tour buttons. `{current}` / `{total}` are filled in by react-joyride. */
-  buttons: {
-    back: "Back",
-    close: "Close",
-    last: "Done",
-    next: "Next",
-    nextWithProgress: "Next ({current}/{total})",
-    skip: "Skip tour",
+  /** The dashboard tour, played as stories (titles and text in `steps`). */
+  tour: {
+    label: "Hone tour",
+    done: "Go to my dashboard",
+    videoLabels: {
+      welcome:
+        "The Hone dashboard on a phone, from the welcome card to the progress cards",
+      startPractice:
+        "Tapping Start practice on the dashboard and getting the first question",
+      stats: "The progress cards on the dashboard",
+      reviewItems: "The review backlog on the dashboard",
+      sessions: "Recent sessions on the dashboard, then one of them opened",
+      mobileNav:
+        "The tab bar at the bottom: Practice, Study, Feedback and More",
+    },
   },
 };
 
