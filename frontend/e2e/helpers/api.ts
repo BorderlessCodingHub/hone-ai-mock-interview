@@ -3,7 +3,8 @@ import type { Page, Request } from "@playwright/test";
 // The e2e build points at this server, which is never running: every API
 // call must be answered by a route stub.
 export const API = "http://localhost:3999";
-export const ORIGIN = "http://localhost:3100";
+// E2E_PORT: run the suite on another port when 3100 is taken.
+export const ORIGIN = `http://localhost:${process.env.E2E_PORT ?? 3100}`;
 
 /** CORS headers for a stubbed API response to the app's origin. */
 export const apiHeaders = {
