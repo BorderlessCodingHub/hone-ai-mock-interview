@@ -454,6 +454,30 @@ export const pt: SiteMessages = {
     androidAddToHomeScreen: "Adicionar à tela inicial",
     dismiss: "Dispensar aviso de instalação",
   },
+  signIn: {
+    backToHome: "Voltar ao início",
+    heading: "Entrar",
+    headline: "Chegue pronto na sua próxima entrevista.",
+    valueLine:
+      "Entrevistas simuladas com IA, feedback honesto e um plano de estudo depois de cada sessão.",
+    highlights: {
+      voice: "Voz ou chat",
+      feedback: "Feedback em minutos",
+      languages: "Português e inglês",
+    },
+    accountTag: "Conta Borderless",
+    description:
+      "Use o e-mail e a senha da sua conta Borderless para acessar o Hone.",
+    emailLabel: "E-mail",
+    emailPlaceholder: "nome@exemplo.com",
+    passwordLabel: "Senha",
+    passwordPlaceholder: "Digite sua senha",
+    submit: "Entrar com Borderless",
+    submitting: "Entrando…",
+    submittingStatus: "Entrando, aguarde.",
+    noAccount: "Ainda não tem conta Borderless?",
+    createAccount: "Criar conta",
+  },
   comingSoonDialog: {
     title: "O app do Hone está chegando",
     body: "Ainda estamos desenvolvendo o app instalável. Enquanto isso, o Hone funciona muito bem direto no navegador — mesma conta, mesmo progresso.",
