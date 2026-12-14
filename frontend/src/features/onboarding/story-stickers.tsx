@@ -1,32 +1,11 @@
 "use client";
 
 import { motion, useReducedMotion } from "motion/react";
-import {
-  BookOpen,
-  Briefcase,
-  CheckCircle2,
-  FileText,
-  MessageCircle,
-  Sparkles,
-  Target,
-  TrendingUp,
-  type LucideIcon,
-} from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
 import { theme } from "./first-run-theme";
-import type { STORIES } from "./lib/stories";
-
-/** Stories shown in the phone (the hero story has no stickers). */
-type PhoneStoryId = Extract<(typeof STORIES)[number], { kind: "phone" }>["id"];
-
-const STICKERS: Record<PhoneStoryId, [LucideIcon, LucideIcon, LucideIcon]> = {
-  tailored: [FileText, Briefcase, Sparkles],
-  feedback: [CheckCircle2, TrendingUp, MessageCircle],
-  study: [BookOpen, Target, Sparkles],
-};
-
 const SPOTS = [
   "left-[7%] top-[14%] -rotate-12",
   "right-[7%] top-[34%] rotate-12",
@@ -37,11 +16,18 @@ const SPOTS = [
  * Icon stickers that pop in and bob around the phone of a story
  * ("Illustrated" look). Decorative; still with reduced motion.
  */
-export function StoryStickers({ storyId }: { storyId: PhoneStoryId }) {
+export function StoryStickers({
+  storyId,
+  icons,
+}: {
+  storyId: string;
+  /** Up to three icons, one per spot. */
+  icons: readonly LucideIcon[];
+}) {
   const reducedMotion = useReducedMotion() ?? false;
   return (
     <div aria-hidden="true" className="pointer-events-none absolute inset-0">
-      {STICKERS[storyId].map((Icon, i) => (
+      {icons.slice(0, SPOTS.length).map((Icon, i) => (
         <motion.span
           key={`${storyId}-${i}`}
           className={cn(
