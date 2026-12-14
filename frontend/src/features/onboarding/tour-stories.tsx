@@ -24,7 +24,12 @@ import {
 
 import { useAppLocale } from "@/features/app-locale/app-locale-provider";
 
-import { TOUR_STORIES, type TourStoryId } from "./lib/tour-stories";
+import { clipForLocale } from "./lib/clips";
+import {
+  highlightForLocale,
+  TOUR_STORIES,
+  type TourStoryId,
+} from "./lib/tour-stories";
 import { StoriesPlayer, type PlayerStory } from "./stories-player";
 
 const STICKERS: Record<TourStoryId, readonly LucideIcon[]> = {
@@ -40,7 +45,7 @@ const STICKERS: Record<TourStoryId, readonly LucideIcon[]> = {
 /**
  * The dashboard tour as stories: each step shows that area of the app in
  * the phone, with a ring on what it talks about, and ends on "You're all
- * set".
+ * set". Clips and boxes follow the app language.
  */
 export function TourStories({
   onDone,
@@ -51,11 +56,13 @@ export function TourStories({
   /** The X, Escape or a swipe down. */
   onClose: () => void;
 }) {
-  const { t } = useAppLocale();
+  const { locale, t } = useAppLocale();
   const steps = t.onboarding.steps;
   const copy = t.onboarding.tour;
   const stories: PlayerStory[] = TOUR_STORIES.map((story) => ({
     ...story,
+    video: "video" in story ? clipForLocale(story.video, locale) : undefined,
+    highlight: highlightForLocale(story, locale),
     title: steps[story.id].title,
     body: steps[story.id].content,
     videoLabel: story.id === "done" ? "" : copy.videoLabels[story.id],

@@ -14,6 +14,7 @@ import {
 
 import { useAppLocale } from "@/features/app-locale/app-locale-provider";
 
+import { clipForLocale } from "./lib/clips";
 import { STORIES, type StoryId } from "./lib/stories";
 import { StoriesPlayer, type PlayerStory } from "./stories-player";
 
@@ -35,10 +36,11 @@ type HowItWorksStoriesProps = {
 
 /** "How it works": what Hone does, before the questionnaire. */
 export function HowItWorksStories(props: HowItWorksStoriesProps) {
-  const { t } = useAppLocale();
+  const { locale, t } = useAppLocale();
   const copy = t.onboarding.stories;
   const stories: PlayerStory[] = STORIES.map((story) => ({
     ...story,
+    video: clipForLocale(story.video, locale),
     ...copy[story.id],
     stickers: STICKERS[story.id],
   }));
