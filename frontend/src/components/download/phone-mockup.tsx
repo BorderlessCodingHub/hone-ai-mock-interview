@@ -3,12 +3,32 @@
 import { ArrowUp, ChevronLeft } from "lucide-react";
 
 import { useSiteLocale } from "@/features/site-locale/site-locale-provider";
+import { cn } from "@/lib/utils";
 
-/** Generic phone frame — pure HTML/CSS, no real-device branding. */
-function PhoneFrame({ children }: { children: React.ReactNode }) {
+/**
+ * Generic phone frame — pure HTML/CSS, no real-device branding. Sized by
+ * width by default; the class props let a caller size it by height instead
+ * (the onboarding stories fit it to the space left on screen).
+ */
+export function PhoneFrame({
+  children,
+  className,
+  bezelClassName,
+  screenClassName,
+}: {
+  children: React.ReactNode;
+  className?: string;
+  bezelClassName?: string;
+  screenClassName?: string;
+}) {
   return (
-    <div className="relative mx-auto w-[min(310px,80vw)]">
-      <div className="rounded-[46px] bg-ink-black p-[10px] shadow-[0_40px_80px_-20px_rgba(10,92,74,0.35),0_18px_36px_-18px_rgba(0,0,0,0.45)]">
+    <div className={cn("relative mx-auto w-[min(310px,80vw)]", className)}>
+      <div
+        className={cn(
+          "rounded-[46px] bg-ink-black p-[10px] shadow-[0_40px_80px_-20px_rgba(10,92,74,0.35),0_18px_36px_-18px_rgba(0,0,0,0.45)]",
+          bezelClassName,
+        )}
+      >
         {/* Side buttons */}
         <span
           className="absolute -left-[3px] top-[110px] h-12 w-[3px] rounded-l bg-ink-black"
@@ -18,7 +38,12 @@ function PhoneFrame({ children }: { children: React.ReactNode }) {
           className="absolute -right-[3px] top-[140px] h-16 w-[3px] rounded-r bg-ink-black"
           aria-hidden
         />
-        <div className="relative aspect-[9/19.2] overflow-hidden rounded-[36px] bg-paper-white">
+        <div
+          className={cn(
+            "relative aspect-[9/19.2] overflow-hidden rounded-[36px] bg-paper-white",
+            screenClassName,
+          )}
+        >
           {children}
         </div>
       </div>
