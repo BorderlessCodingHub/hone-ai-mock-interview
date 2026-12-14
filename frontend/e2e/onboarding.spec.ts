@@ -4,8 +4,9 @@ import { stubApi, type StubHandler } from "./helpers/api";
 import { E2E_USER, signIn } from "./helpers/session";
 
 // The first-run flow on a phone: "How it works" stories, the questionnaire
-// and the plan, then the dashboard tour (also stories). Stubbed API,
-// fictional data only.
+// and the plan, then the dashboard tour (also stories). How to use opens
+// only the tour; Profile replays only the stories. Stubbed API, fictional
+// data only.
 
 const { defaultBrowserType: _browser, ...iPhone } = devices["iPhone 13"];
 test.use({ ...iPhone, serviceWorkers: "block" });
@@ -52,8 +53,13 @@ async function openDashboard(
 }
 
 /** The dashboard tour, played as stories once the first-run flow is closed. */
-function tourStories(page: Page) {
-  return page.getByRole("dialog", { name: "Hone tour" });
+function tourStories(page: Page, label = "Hone tour") {
+  return page.getByRole("dialog", { name: label });
+}
+
+/** The clip a story is playing, from public/onboarding. */
+function storyClip(page: Page, name: RegExp, label?: string) {
+  return tourStories(page, label).getByLabel(name);
 }
 
 test("a new user goes through the stories, the questions and the plan, then the tour", async ({
@@ -98,6 +104,11 @@ test("a new user goes through the stories, the questions and the plan, then the 
   ).toBeVisible();
   await expect(quiz.getByText("Senior Backend interviews")).toBeVisible();
   await expect(quiz.getByText("Three sessions a week")).toBeVisible();
+  // No resume yet: the plan's first step and button are the upload.
+  await expect(quiz.getByText("First step")).toBeVisible();
+  await expect(
+    quiz.getByRole("button", { name: "Upload my resume to start" }),
+  ).toBeVisible();
 
   const saved = await page.evaluate(
     (key) => JSON.parse(localStorage.getItem(key) ?? "null"),
@@ -125,7 +136,7 @@ test("a new user goes through the stories, the questions and the plan, then the 
   await expect(
     tour.getByRole("heading", { name: "Welcome to Hone" }),
   ).toBeVisible();
-  await expect(tour.getByText("Story 1 of 7")).toBeVisible();
+  await expect(tour.getByText("Story 1 of 8")).toBeVisible();
 });
 
 test("the flow does not open for someone who finished the tour", async ({
@@ -138,10 +149,25 @@ test("the flow does not open for someone who finished the tour", async ({
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
-test("How to use replays the stories, then the tour", async ({ page }) => {
+test("How to use opens the tour at its first step, without the stories", async ({
+  page,
+}) => {
   await openDashboard(page, { newUser: false, url: "/dashboard?tour=1" });
+  const tour = tourStories(page);
+  await expect(
+    tour.getByRole("heading", { name: "Welcome to Hone" }),
+  ).toBeVisible();
+  await expect(tour.getByText("Story 1 of 8")).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "How Hone works" }),
+  ).toHaveCount(0);
+});
+
+test("Profile replays only the How it works stories", async ({ page }) => {
+  await openDashboard(page, { newUser: false, url: "/dashboard?stories=1" });
   const dialog = page.getByRole("dialog", { name: "How Hone works" });
   await expect(dialog).toBeVisible();
+  await expect(dialog.getByText("Story 1 of 4")).toBeVisible();
   for (let i = 0; i < 3; i++) {
     await dialog.getByRole("button", { name: "Next" }).click();
   }
@@ -150,9 +176,37 @@ test("How to use replays the stories, then the tour", async ({ page }) => {
   ).toBeVisible();
   await dialog.getByRole("button", { name: "Got it" }).click();
   await expect(dialog).toBeHidden();
+  await expect(tourStories(page)).toHaveCount(0);
+});
+
+test("the tour plays the clips recorded in the app language", async ({
+  page,
+  baseURL,
+}) => {
+  await page
+    .context()
+    .addCookies([{ name: "hone-site-locale", value: "pt", url: baseURL }]);
+  await openDashboard(page, { newUser: false, url: "/dashboard?tour=1" });
+  const tour = tourStories(page, "Tour do Hone");
+  await expect(tour.getByText("Passo 1 de 8")).toBeVisible();
   await expect(
-    tourStories(page).getByRole("heading", { name: "Welcome to Hone" }),
+    storyClip(page, /^O painel do Hone/, "Tour do Hone"),
+  ).toHaveAttribute("src", /\/onboarding\/tour-dashboard\.pt\.mp4$/);
+  await tour.getByRole("button", { name: "Próximo" }).click();
+  await expect(
+    tour.getByRole("heading", { name: "Primeiro, envie seu currículo" }),
   ).toBeVisible();
+  await expect(
+    storyClip(page, /^Escolhendo um PDF/, "Tour do Hone"),
+  ).toHaveAttribute("src", /\/onboarding\/tour-resume\.pt\.mp4$/);
+});
+
+test("the tour keeps the English clips in English", async ({ page }) => {
+  await openDashboard(page, { newUser: false, url: "/dashboard?tour=1" });
+  await expect(storyClip(page, /^The Hone dashboard/)).toHaveAttribute(
+    "src",
+    /\/onboarding\/tour-dashboard\.mp4$/,
+  );
 });
 
 test("a story shows the Hone loader until its clip is there, then a poster if it fails", async ({
@@ -219,7 +273,8 @@ test("the tour stories walk the app and end on the dashboard", async ({
   const tour = tourStories(page);
   const steps = [
     "Welcome to Hone",
-    "Start a mock interview",
+    "First, upload your resume",
+    "Then, start a mock interview",
     "Track your progress",
     "Your study backlog",
     "Session history",
@@ -227,7 +282,7 @@ test("the tour stories walk the app and end on the dashboard", async ({
   ];
   for (const [i, title] of steps.entries()) {
     await expect(tour.getByRole("heading", { name: title })).toBeVisible();
-    await expect(tour.getByText(`Story ${i + 1} of 7`)).toBeVisible();
+    await expect(tour.getByText(`Story ${i + 1} of 8`)).toBeVisible();
     await tour.getByRole("button", { name: "Next" }).click();
   }
   await expect(
