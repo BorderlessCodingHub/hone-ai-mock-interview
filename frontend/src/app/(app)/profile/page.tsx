@@ -14,6 +14,7 @@ import {
 
 import { useAppLocale } from "@/features/app-locale/app-locale-provider";
 import { AppShell } from "@/features/dashboard/app-shell";
+import { PracticePreferencesCard } from "@/features/onboarding/practice-preferences-card";
 import { useResumes } from "@/lib/query/hooks/use-resumes";
 import { useResume } from "@/lib/query/hooks/use-resume";
 import { getStoredResumeId } from "@/features/auth/session-storage";
@@ -136,6 +137,8 @@ export default function ProfilePage() {
             ) : undefined
           }
         />
+
+        <PracticePreferencesCard />
 
         {isLoadingList && (
           <div
