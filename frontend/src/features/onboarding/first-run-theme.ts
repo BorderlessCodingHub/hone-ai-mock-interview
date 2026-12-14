@@ -75,9 +75,8 @@ export const theme = {
     segmentFill: "bg-primary",
     iconButton:
       "bg-muted text-text-strong hover:bg-secondary focus-visible:ring-primary focus-visible:ring-offset-surface-elevated",
-    phone: "rotate-[-3deg]",
-    phoneBezel:
-      "shadow-[0_10px_0_0_var(--secondary),0_40px_70px_-30px_rgba(7,99,81,0.5)]",
+    phone: "",
+    phoneBezel: "shadow-[0_32px_64px_-30px_rgba(7,99,81,0.55)]",
     screenBackdrop: "bg-surface-inverse",
     title:
       "manrope text-[1.625rem] leading-[1.15] font-extrabold tracking-[-0.025em]",
