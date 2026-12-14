@@ -33,6 +33,7 @@ import { cn } from "@/lib/utils";
 
 import { StaggerItem } from "./first-run-motion";
 import { theme } from "./first-run-theme";
+import { StepIllustration } from "./step-illustration";
 import {
   CONFIDENCE_OPTIONS,
   GOAL_OPTIONS,
@@ -293,8 +294,20 @@ export function QuestionnaireStep({
   const copy = t.onboarding.quiz;
   const confidenceId = useId();
 
+  // The picked answer's icon takes over the scene's tile.
+  const picked: string | undefined =
+    step === "stack"
+      ? answers.stack?.at(-1)
+      : step === "language"
+        ? answers.confidence
+        : answers[step];
   const heading = (title: string, subtitle: string) => (
     <StaggerItem className="mb-6">
+      <StepIllustration
+        kind={step}
+        activeIcon={picked ? OPTION_ICONS[picked] : undefined}
+        activeKey={picked}
+      />
       <h1
         id={headingId}
         tabIndex={-1}

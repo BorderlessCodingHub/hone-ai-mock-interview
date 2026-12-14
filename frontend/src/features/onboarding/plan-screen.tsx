@@ -16,6 +16,7 @@ import { cn } from "@/lib/utils";
 import { StaggerItem } from "./first-run-motion";
 import { theme } from "./first-run-theme";
 import { OPTION_ICONS } from "./questionnaire-step";
+import { StepIllustration } from "./step-illustration";
 import type { Plan } from "./lib/questionnaire";
 
 function PlanRow({
@@ -86,6 +87,7 @@ export function PlanScreen({
   return (
     <>
       <StaggerItem className="mb-6">
+        <StepIllustration kind="plan" />
         <p
           className={cn(
             "manrope text-sm font-semibold tracking-wide uppercase",
