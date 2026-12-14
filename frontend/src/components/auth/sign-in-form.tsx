@@ -1,18 +1,22 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
-import { BorderlessMark } from "@/components/auth/borderless-mark";
+import borderlessIcon from "@/assets/borderless-icon.png";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { env } from "@/config/env";
 import { extractErrorMessage, useAuth } from "@/features/auth/session-provider";
+import { useKeepInView } from "@/features/auth/use-keep-in-view";
 import { useSiteLocale } from "@/features/site-locale/site-locale-provider";
 
-const authInputClassName =
-  "manrope h-12 rounded-[var(--radius-inputs)] border-[var(--color-border-hairline)] bg-[var(--color-paper-white)] text-base text-[var(--color-ink-black)] shadow-none sm:text-sm placeholder:text-[var(--text-base)] focus-visible:border-[var(--color-jade-deep)] focus-visible:ring-[var(--color-jade-deep)] disabled:bg-[var(--color-mist-gray)] disabled:text-[var(--color-ink-black)] disabled:opacity-100";
+const inputClassName =
+  "manrope h-12 rounded-2xl border-[#e6ddd3] bg-surface-elevated px-4 text-base text-text-strong shadow-[0_1px_0_rgba(23,19,17,0.03)] placeholder:text-[#8a827a] focus-visible:border-primary focus-visible:ring-4 focus-visible:ring-primary/20 disabled:bg-muted disabled:text-text-strong disabled:opacity-100 md:text-base";
+
+const labelClassName = "manrope text-[13px] font-semibold text-text-strong";
 
 export default function SignInForm() {
   const { login } = useAuth();
@@ -22,9 +26,11 @@ export default function SignInForm() {
   const [password, setPassword] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const fieldsRef = useRef<HTMLDivElement>(null);
+  useKeepInView(fieldsRef);
 
   useEffect(() => {
-    headingRef.current?.focus();
+    headingRef.current?.focus({ preventScroll: true });
   }, []);
 
   async function handleSubmit(e: React.FormEvent) {
@@ -40,38 +46,42 @@ export default function SignInForm() {
   }
 
   return (
-    <section
-      className="landing-artifact overflow-hidden !rounded-[var(--radius-elevatedcards)] !p-0"
-      aria-labelledby="signin-title"
-    >
+    <section aria-labelledby="signin-title" className="manrope w-full">
       <form onSubmit={handleSubmit} aria-busy={isSubmitting}>
-        <div className="grid gap-3 px-6 pb-6 pt-7 sm:px-8 sm:pt-8">
-          <div className="flex flex-col items-start gap-3">
-            <BorderlessMark className="h-auto w-full max-w-[280px] rounded-lg object-contain" />
-            <p className="manrope text-xs font-medium uppercase tracking-[0.08em] text-[var(--text-base)]">
-              {copy.accountTag}
-            </p>
-          </div>
+        <h1
+          id="signin-title"
+          ref={headingRef}
+          tabIndex={-1}
+          className="text-[13px] font-bold uppercase tracking-[0.14em] text-primary-strong outline-none"
+        >
+          {copy.heading}
+        </h1>
+        <p className="mt-2 text-balance text-[1.875rem] font-extrabold leading-[1.05] tracking-[-0.035em] text-text-strong min-[380px]:text-[2.125rem] lg:text-[2.75rem]">
+          {copy.headline}
+        </p>
+        <p className="mt-2.5 text-pretty text-[14px] leading-[1.45] text-text-muted min-[380px]:text-[15px]">
+          {copy.valueLine}
+        </p>
 
-          <h1
-            id="signin-title"
-            ref={headingRef}
-            tabIndex={-1}
-            className="instrument-serif text-[2.5rem] font-normal leading-[1.05] tracking-[-0.03em] text-[var(--color-ink-black)] outline-none"
-          >
-            {copy.heading}
-          </h1>
-          <p className="manrope max-w-md text-[15px] leading-6 text-[var(--text-base)]">
+        <div className="mt-4 flex items-center gap-3 rounded-2xl border border-secondary bg-surface-soft px-3 py-2">
+          <Image
+            src={borderlessIcon}
+            alt=""
+            width={36}
+            height={36}
+            className="size-8 shrink-0 rounded-[9px]"
+          />
+          <p className="text-[13px] leading-[1.15rem] text-text-muted">
+            <span className="block font-semibold text-text-strong">
+              {copy.accountTag}
+            </span>
             {copy.description}
           </p>
         </div>
 
-        <div className="space-y-5 px-6 pb-7 sm:px-8">
-          <div className="space-y-2">
-            <Label
-              htmlFor="signin-email"
-              className="manrope text-sm font-medium text-[var(--color-ink-black)]"
-            >
+        <div ref={fieldsRef} className="mt-3.5 space-y-2.5">
+          <div className="space-y-1.5">
+            <Label htmlFor="signin-email" className={labelClassName}>
               {copy.emailLabel}
             </Label>
             <Input
@@ -88,15 +98,12 @@ export default function SignInForm() {
               spellCheck={false}
               enterKeyHint="next"
               disabled={isSubmitting}
-              className={authInputClassName}
+              className={inputClassName}
             />
           </div>
 
-          <div className="space-y-2">
-            <Label
-              htmlFor="signin-password"
-              className="manrope text-sm font-medium text-[var(--color-ink-black)]"
-            >
+          <div className="space-y-1.5">
+            <Label htmlFor="signin-password" className={labelClassName}>
               {copy.passwordLabel}
             </Label>
             <Input
@@ -109,37 +116,35 @@ export default function SignInForm() {
               autoComplete="current-password"
               enterKeyHint="go"
               disabled={isSubmitting}
-              className={authInputClassName}
+              className={inputClassName}
             />
           </div>
-        </div>
 
-        <p className="sr-only" role="status" aria-live="polite">
-          {isSubmitting ? copy.submittingStatus : ""}
-        </p>
+          <p className="sr-only" role="status" aria-live="polite">
+            {isSubmitting ? copy.submittingStatus : ""}
+          </p>
 
-        <div className="manrope flex flex-col items-stretch gap-4 border-t border-[var(--color-border-hairline)] px-6 py-6 sm:px-8">
           <Button
             type="submit"
             shape="pill"
-            className="h-12 w-full border-[var(--color-jade-deep)] bg-[var(--color-jade-deep)] text-base font-normal text-[var(--color-paper-white)] shadow-none hover:border-[var(--color-ink-black)] hover:bg-[var(--color-ink-black)] focus-visible:ring-[var(--color-jade-deep)] disabled:border-[var(--color-jade-deep)] disabled:bg-[var(--color-jade-deep)] disabled:text-[var(--color-paper-white)] disabled:opacity-100"
+            className="!mt-4 h-[3.25rem] w-full border-primary bg-primary text-base font-semibold text-primary-foreground shadow-[0_14px_30px_-12px_rgba(11,139,115,0.55)] hover:border-primary-strong hover:bg-primary-strong focus-visible:ring-4 focus-visible:ring-primary/30 focus-visible:ring-offset-2 focus-visible:ring-offset-[#fdfbf8] disabled:opacity-100"
             disabled={isSubmitting}
           >
             {isSubmitting ? copy.submitting : copy.submit}
           </Button>
-
-          <p className="text-center text-sm text-[var(--text-base)]">
-            {copy.noAccount}{" "}
-            <a
-              href={env.NEXT_PUBLIC_BORDERLESS_SIGNUP_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="font-medium text-[var(--color-jade-deep)] underline-offset-4 outline-none hover:underline focus-visible:rounded-sm focus-visible:ring-2 focus-visible:ring-[var(--color-jade-deep)]"
-            >
-              {copy.createAccount}
-            </a>
-          </p>
         </div>
+
+        <p className="mt-3 text-center text-sm text-text-muted">
+          {copy.noAccount}{" "}
+          <a
+            href={env.NEXT_PUBLIC_BORDERLESS_SIGNUP_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-semibold text-primary-strong underline-offset-4 outline-none hover:underline focus-visible:rounded-sm focus-visible:ring-2 focus-visible:ring-primary"
+          >
+            {copy.createAccount}
+          </a>
+        </p>
       </form>
     </section>
   );
