@@ -32,7 +32,7 @@ export default function LoginPage() {
             <LoginHero
               kind="photo"
               sizes="(min-width: 1024px) 52vw, 100vw"
-              className="absolute inset-0"
+              className="login-hero-settle absolute inset-0"
               mediaClassName="object-[58%_18%] lg:object-[58%_30%]"
             />
             <div
