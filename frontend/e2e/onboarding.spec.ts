@@ -4,14 +4,21 @@ import { stubApi, type StubHandler } from "./helpers/api";
 import { E2E_USER, signIn } from "./helpers/session";
 
 // The first-run flow on a phone: "How it works" stories, the questionnaire
-// and the plan, then the dashboard tour. Stubbed API, fictional data only.
+// and the plan, then the dashboard tour (also stories). Stubbed API,
+// fictional data only.
 
 const { defaultBrowserType: _browser, ...iPhone } = devices["iPhone 13"];
 test.use({ ...iPhone, serviceWorkers: "block" });
 
 const RECORD_KEY = `hone-onboarding-v1:${E2E_USER.id}`;
 
-function dashboardApi(hasCompletedTutorial: boolean): StubHandler {
+/** What the tour sent to the API (marking the tutorial as done). */
+type TourCalls = { tutorialCompleted: number };
+
+function dashboardApi(
+  hasCompletedTutorial: boolean,
+  calls: TourCalls,
+): StubHandler {
   let interviewLocale = "en";
   return ({ method, path, request }) => {
     switch (`${method} ${path}`) {
@@ -21,6 +28,7 @@ function dashboardApi(hasCompletedTutorial: boolean): StubHandler {
         interviewLocale = request.postDataJSON().interviewLocale;
         return { json: { interviewLocale } };
       case "PATCH /api/users/me/tutorial":
+        calls.tutorialCompleted += 1;
         return { json: { hasCompletedTutorial: true } };
       case "GET /api/interview/sessions":
         return { json: { sessions: [], page: 1, limit: 50, hasMore: false } };
@@ -35,10 +43,17 @@ function dashboardApi(hasCompletedTutorial: boolean): StubHandler {
 async function openDashboard(
   page: Page,
   { newUser, url = "/dashboard" }: { newUser: boolean; url?: string },
-) {
-  await stubApi(page, dashboardApi(!newUser));
+): Promise<TourCalls> {
+  const calls: TourCalls = { tutorialCompleted: 0 };
+  await stubApi(page, dashboardApi(!newUser, calls));
   await signIn(page, { ...E2E_USER, hasCompletedTutorial: !newUser });
   await page.goto(url);
+  return calls;
+}
+
+/** The dashboard tour, played as stories once the first-run flow is closed. */
+function tourStories(page: Page) {
+  return page.getByRole("dialog", { name: "Hone tour" });
 }
 
 test("a new user goes through the stories, the questions and the plan, then the tour", async ({
@@ -105,8 +120,12 @@ test("a new user goes through the stories, the questions and the plan, then the 
 
   await quiz.getByRole("button", { name: "Explore the dashboard" }).click();
   await expect(quiz).toBeHidden();
-  // The existing guided tour starts once the flow is closed.
-  await expect(page.getByText("Welcome to Hone")).toBeVisible();
+  // The tour stories start once the flow is closed.
+  const tour = tourStories(page);
+  await expect(
+    tour.getByRole("heading", { name: "Welcome to Hone" }),
+  ).toBeVisible();
+  await expect(tour.getByText("Story 1 of 7")).toBeVisible();
 });
 
 test("the flow does not open for someone who finished the tour", async ({
@@ -131,7 +150,9 @@ test("How to use replays the stories, then the tour", async ({ page }) => {
   ).toBeVisible();
   await dialog.getByRole("button", { name: "Got it" }).click();
   await expect(dialog).toBeHidden();
-  await expect(page.getByText("Welcome to Hone")).toBeVisible();
+  await expect(
+    tourStories(page).getByRole("heading", { name: "Welcome to Hone" }),
+  ).toBeVisible();
 });
 
 test("a story shows the Hone loader until its clip is there, then a poster if it fails", async ({
@@ -158,7 +179,7 @@ test("a story shows the Hone loader until its clip is there, then a poster if it
 test("closing the questions saves them as skipped and shows the tour", async ({
   page,
 }) => {
-  await openDashboard(page, { newUser: true, url: "/dashboard" });
+  const calls = await openDashboard(page, { newUser: true, url: "/dashboard" });
   await page
     .getByRole("region", { name: "How Hone works" })
     .getByRole("button", { name: "Close" })
@@ -166,10 +187,57 @@ test("closing the questions saves them as skipped and shows the tour", async ({
   await page
     .getByRole("button", { name: "Close and go to the dashboard" })
     .click();
-  await expect(page.getByText("Welcome to Hone")).toBeVisible();
+  const tour = tourStories(page);
+  await expect(
+    tour.getByRole("heading", { name: "Welcome to Hone" }),
+  ).toBeVisible();
+  // Closing the tour still records it as done.
+  await tour.getByRole("button", { name: "Close" }).click();
+  await expect(tour).toBeHidden();
+  await expect.poll(() => calls.tutorialCompleted).toBe(1);
   const saved = await page.evaluate(
     (key) => JSON.parse(localStorage.getItem(key) ?? "null"),
     RECORD_KEY,
   );
   expect(saved).toMatchObject({ status: "skipped", answers: {} });
+});
+
+test("the tour stories walk the app and end on the dashboard", async ({
+  page,
+}) => {
+  await page.addInitScript((key) => {
+    localStorage.setItem(
+      key,
+      JSON.stringify({
+        status: "skipped",
+        answers: {},
+        updatedAt: "2026-12-14T12:00:00.000Z",
+      }),
+    );
+  }, RECORD_KEY);
+  const calls = await openDashboard(page, { newUser: true });
+  const tour = tourStories(page);
+  const steps = [
+    "Welcome to Hone",
+    "Start a mock interview",
+    "Track your progress",
+    "Your study backlog",
+    "Session history",
+    "Navigation",
+  ];
+  for (const [i, title] of steps.entries()) {
+    await expect(tour.getByRole("heading", { name: title })).toBeVisible();
+    await expect(tour.getByText(`Story ${i + 1} of 7`)).toBeVisible();
+    await tour.getByRole("button", { name: "Next" }).click();
+  }
+  await expect(
+    tour.getByRole("heading", { name: "You're all set" }),
+  ).toBeVisible();
+  expect(calls.tutorialCompleted).toBe(0);
+  await tour.getByRole("button", { name: "Go to my dashboard" }).click();
+  await expect(tour).toBeHidden();
+  await expect.poll(() => calls.tutorialCompleted).toBe(1);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(
+    "Maya Okafor",
+  );
 });
