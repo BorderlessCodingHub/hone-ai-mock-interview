@@ -17,6 +17,7 @@ import { cn } from "@/lib/utils";
 
 import { screenVariants } from "./first-run-motion";
 import { theme } from "./first-run-theme";
+import { StoryStickers } from "./story-stickers";
 import {
   classifyGesture,
   HOLD_MS,
@@ -405,6 +406,7 @@ export function HowItWorksStories({
                   }
                 />
               </PhoneFrame>
+              <StoryStickers storyId={story.id} />
             </div>
 
             {/* Room for a two-line title and a three-line body, so the
