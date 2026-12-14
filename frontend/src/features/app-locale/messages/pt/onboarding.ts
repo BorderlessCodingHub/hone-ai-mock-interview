@@ -64,7 +64,7 @@ export const onboarding: OnboardingMessages = {
     },
     tailored: {
       title: "Perguntas feitas para o seu currículo",
-      body: "O Hone lê seu currículo e a vaga que você quer, e pergunta o que um entrevistador de verdade perguntaria.",
+      body: "Envie seu currículo e o Hone lê ele junto com a vaga que você quer, e pergunta o que um entrevistador de verdade perguntaria.",
       videoLabel:
         "O app Hone no celular: Maya responde a uma pergunta e o entrevistador faz outra em seguida",
     },
@@ -200,6 +200,10 @@ export const onboarding: OnboardingMessages = {
     stackLabel: "Stack",
     goalLabel: "Objetivo",
     start: "Começar minha primeira prática",
+    startWithUpload: "Enviar meu currículo para começar",
+    firstStepLabel: "Primeiro passo",
+    firstStep:
+      "Envie seu currículo (PDF) em Currículos: as perguntas são baseadas nele.",
     explore: "Explorar o painel",
   },
   profileCard: {

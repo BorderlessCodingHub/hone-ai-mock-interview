@@ -111,7 +111,7 @@ export function FirstRunGate({ dashboardReady }: { dashboardReady: boolean }) {
     setClosed(true);
     setEntry(null);
     if (exit === "practice") {
-      router.push(getStoredResumeId() ? "/practice/new" : "/practice");
+      router.push(getStoredResumeId() ? "/practice/new" : "/resumes");
     } else if (exit === "redo") {
       router.replace(REDO_ANSWERS_HREF, { scroll: false });
     } else if (entry === "redo") {

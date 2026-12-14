@@ -5,6 +5,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { ArrowLeft, X } from "lucide-react";
 
 import { useAppLocale } from "@/features/app-locale/app-locale-provider";
+import { getStoredResumeId } from "@/features/auth/session-storage";
 import { cn } from "@/lib/utils";
 
 import { EASE_OUT, screenVariants } from "./first-run-motion";
@@ -26,7 +27,7 @@ import { FOCUS_RING, QuestionnaireStep } from "./questionnaire-step";
 export type FlowExit =
   /** Closed or done: back to the dashboard (and its tour). */
   | "dashboard"
-  /** "Start my first practice". */
+  /** "Start my first practice", or Resumes when there is none yet. */
   | "practice"
   /** "Redo my answers" from the stories (How to use). */
   | "redo";
@@ -65,6 +66,8 @@ export function FirstRunFlow({
   const reducedMotion = useReducedMotion() ?? false;
   const screens = useMemo(() => flowScreens(entry), [entry]);
   const [index, setIndex] = useState(0);
+  // The plan's button opens Resumes until there is one to practice with.
+  const [needsResume] = useState(() => getStoredResumeId() === null);
   const [direction, setDirection] = useState(1);
   const [answers, setAnswers] = useState<QuestionnaireAnswers>(
     initialAnswers ?? {},
@@ -259,6 +262,7 @@ export function FirstRunFlow({
                   plan={buildPlan(answers)}
                   name={userName}
                   headingId={headingId}
+                  needsResume={needsResume}
                 />
               )}
             </motion.div>
@@ -305,7 +309,9 @@ export function FirstRunFlow({
                 onClick={() => onExit("practice")}
                 className={cn(PILL, "w-full", FOCUS_RING, theme.primaryButton)}
               >
-                {t.onboarding.plan.start}
+                {needsResume
+                  ? t.onboarding.plan.startWithUpload
+                  : t.onboarding.plan.start}
               </button>
               <button
                 type="button"

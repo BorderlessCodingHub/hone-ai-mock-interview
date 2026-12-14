@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import {
   CalendarDays,
   Code2,
+  FileUp,
   Languages,
   Target,
   TrendingUp,
@@ -66,10 +67,13 @@ export function PlanScreen({
   plan,
   name,
   headingId,
+  needsResume = false,
 }: {
   plan: Plan;
   name?: string;
   headingId: string;
+  /** No resume uploaded yet: the first step is to upload one. */
+  needsResume?: boolean;
 }) {
   const { t } = useAppLocale();
   const quiz = t.onboarding.quiz;
@@ -121,6 +125,11 @@ export function PlanScreen({
             theme.plan.divider,
           )}
         >
+          {needsResume && (
+            <PlanRow icon={FileUp} label={copy.firstStepLabel}>
+              {copy.firstStep}
+            </PlanRow>
+          )}
           <PlanRow icon={Target} label={copy.focusLabel}>
             {focus}
           </PlanRow>

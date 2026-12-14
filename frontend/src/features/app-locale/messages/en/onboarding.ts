@@ -66,7 +66,7 @@ export const onboarding = {
     },
     tailored: {
       title: "Questions made for your résumé",
-      body: "Hone reads your CV and the job you want, then asks what a real interviewer would.",
+      body: "Upload your CV and Hone reads it with the job you want, then asks what a real interviewer would.",
       videoLabel:
         "The Hone app on a phone: Maya answers a question and the interviewer follows up",
     },
@@ -205,6 +205,11 @@ export const onboarding = {
     stackLabel: "Stack",
     goalLabel: "Goal",
     start: "Start my first practice",
+    /** The button when no resume is uploaded yet: it opens Resumes. */
+    startWithUpload: "Upload my resume to start",
+    firstStepLabel: "First step",
+    firstStep:
+      "Upload your resume (PDF) in Resumes: your questions are based on it.",
     explore: "Explore the dashboard",
   },
   /** Profile card to reopen the questionnaire and the stories. */
