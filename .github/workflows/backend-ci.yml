@@ -13,6 +13,7 @@ defaults:
 
 jobs:
   quality:
+    name: backend-quality
     runs-on: ubuntu-latest
     env:
       NODE_ENV: test

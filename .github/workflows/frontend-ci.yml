@@ -16,7 +16,7 @@ defaults:
 
 jobs:
   changes:
-    name: changes
+    name: frontend-changes
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -47,6 +47,7 @@ jobs:
           fi
 
   quality:
+    name: frontend-quality
     needs: changes
     if: needs.changes.outputs.run == 'true'
     runs-on: ubuntu-latest
