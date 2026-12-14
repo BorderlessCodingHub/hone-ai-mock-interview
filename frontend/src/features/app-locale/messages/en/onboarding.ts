@@ -61,6 +61,7 @@ export const onboarding = {
     gotIt: "Got it",
     redoProfile: "Redo my answers",
     hint: "Tap to continue · hold to pause",
+    loading: "Loading video",
     practice: {
       title: "Practice out loud, anywhere",
       body: "Answer by voice or text on your phone. The AI interviewer follows up like a real one.",
@@ -70,13 +71,19 @@ export const onboarding = {
       title: "Questions made for your résumé",
       body: "Hone reads your CV and the job you want, then asks what a real interviewer would.",
       videoLabel:
-        "A mock interview chat with questions about the candidate's projects",
+        "The Hone app on a phone: Maya answers a question and the interviewer follows up",
     },
     feedback: {
-      title: "Feedback that becomes a study plan",
-      body: "After each session: what went well, what to work on, and topics to review.",
+      title: "Feedback on every interview",
+      body: "After each session: what went well, what to work on, and why.",
       videoLabel:
-        "Interview feedback with strengths, gaps and topics to review",
+        "The feedback screen scrolling through strengths, things to work on and topics",
+    },
+    study: {
+      title: "Weak spots become a study list",
+      body: "Topics to review from each interview, ready to study and practice again.",
+      videoLabel:
+        "The study screen with topics to review and buttons to practice them",
     },
   },
   /** First-run questionnaire, one question per screen. */

@@ -4,27 +4,21 @@
  */
 
 /**
- * `video` is a stem in public/landing/videos (`.mp4` + `.webp` poster).
- * The clips are landscape: `fill` crops one to the whole phone screen;
- * `window` shows a crop of it (`aspect`, `focus`) over its blurred poster,
- * like a story re-posting a landscape video.
+ * `video` is a path stem in public/ (`.mp4` + `.webp` poster).
+ * `hero`: a landscape clip of a person, shown as a rounded card with the
+ * copy over it (never inside the phone). `phone`: a portrait recording of
+ * the app, shown full screen in the phone frame.
  */
 export const STORIES = [
-  { id: "practice", video: "mobile-practice", fit: "fill", focus: "46% 40%" },
   {
-    id: "tailored",
-    video: "interview-chat",
-    fit: "window",
-    aspect: "0.78",
-    focus: "100% 45%",
+    id: "practice",
+    kind: "hero",
+    video: "/landing/videos/mobile-practice",
+    focus: "46% 40%",
   },
-  {
-    id: "feedback",
-    video: "interview-review",
-    fit: "window",
-    aspect: "0.82",
-    focus: "40% 0%",
-  },
+  { id: "tailored", kind: "phone", video: "/onboarding/app-practice" },
+  { id: "feedback", kind: "phone", video: "/onboarding/app-feedback" },
+  { id: "study", kind: "phone", video: "/onboarding/app-study" },
 ] as const;
 
 /**

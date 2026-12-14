@@ -58,6 +58,7 @@ export const onboarding: OnboardingMessages = {
     gotIt: "Entendi",
     redoProfile: "Refazer minhas respostas",
     hint: "Toque para avançar · segure para pausar",
+    loading: "Carregando vídeo",
     practice: {
       title: "Pratique em voz alta, onde estiver",
       body: "Responda por voz ou texto no celular. O entrevistador de IA faz perguntas de acompanhamento como um de verdade.",
@@ -68,13 +69,19 @@ export const onboarding: OnboardingMessages = {
       title: "Perguntas feitas para o seu currículo",
       body: "O Hone lê seu currículo e a vaga que você quer, e pergunta o que um entrevistador de verdade perguntaria.",
       videoLabel:
-        "Um chat de entrevista simulada com perguntas sobre os projetos do candidato",
+        "O app Hone no celular: Maya responde a uma pergunta e o entrevistador faz outra em seguida",
     },
     feedback: {
-      title: "Feedback que vira plano de estudos",
-      body: "Depois de cada sessão: o que foi bem, o que melhorar e os temas para revisar.",
+      title: "Feedback em cada entrevista",
+      body: "Depois de cada sessão: o que foi bem, o que melhorar e por quê.",
       videoLabel:
-        "Feedback da entrevista com pontos fortes, lacunas e temas para revisar",
+        "A tela de feedback rolando pelos pontos fortes, pelo que melhorar e pelos temas",
+    },
+    study: {
+      title: "Pontos fracos viram lista de estudo",
+      body: "Temas para revisar de cada entrevista, prontos para estudar e treinar de novo.",
+      videoLabel:
+        "A tela de estudo com temas para revisar e botões para praticá-los",
     },
   },
   quiz: {

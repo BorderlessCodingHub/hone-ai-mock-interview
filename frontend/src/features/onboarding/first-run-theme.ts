@@ -77,7 +77,9 @@ export const theme = {
       "bg-muted text-text-strong hover:bg-secondary focus-visible:ring-primary focus-visible:ring-offset-surface-elevated",
     phone: "",
     phoneBezel: "shadow-[0_32px_64px_-30px_rgba(7,99,81,0.55)]",
-    screenBackdrop: "bg-surface-inverse",
+    screenBackdrop: "bg-paper-white",
+    heroCard:
+      "bg-accent shadow-[0_32px_64px_-30px_rgba(7,99,81,0.55)] ring-1 ring-black/5",
     title:
       "manrope text-[1.625rem] leading-[1.15] font-extrabold tracking-[-0.025em]",
     body: "text-text-muted",

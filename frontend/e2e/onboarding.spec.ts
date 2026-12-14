@@ -49,9 +49,9 @@ test("a new user goes through the stories, the questions and the plan, then the 
   // The stories open the flow, inside the questionnaire dialog.
   const dialog = page.getByRole("region", { name: "How Hone works" });
   await expect(dialog).toBeVisible();
-  await expect(dialog.getByText("Story 1 of 3")).toBeVisible();
+  await expect(dialog.getByText("Story 1 of 4")).toBeVisible();
   await dialog.getByRole("button", { name: "Next" }).click();
-  await expect(dialog.getByText("Story 2 of 3")).toBeVisible();
+  await expect(dialog.getByText("Story 2 of 4")).toBeVisible();
   await dialog.getByRole("button", { name: "Close" }).click();
 
   const quiz = page.getByRole("dialog", { name: "Set up your practice" });
@@ -123,7 +123,7 @@ test("How to use replays the stories, then the tour", async ({ page }) => {
   await openDashboard(page, { newUser: false, url: "/dashboard?tour=1" });
   const dialog = page.getByRole("dialog", { name: "How Hone works" });
   await expect(dialog).toBeVisible();
-  for (let i = 0; i < 2; i++) {
+  for (let i = 0; i < 3; i++) {
     await dialog.getByRole("button", { name: "Next" }).click();
   }
   await expect(

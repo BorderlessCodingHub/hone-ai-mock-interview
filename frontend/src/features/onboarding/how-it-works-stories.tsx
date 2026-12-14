@@ -17,6 +17,7 @@ import { cn } from "@/lib/utils";
 
 import { screenVariants } from "./first-run-motion";
 import { theme } from "./first-run-theme";
+import { HoneLoader } from "./hone-loader";
 import { StoryStickers } from "./story-stickers";
 import {
   classifyGesture,
@@ -66,22 +67,32 @@ function StoriesBackground({ reducedMotion }: { reducedMotion: boolean }) {
   );
 }
 
-function StoryMedia({
+/**
+ * A story's clip, covering its box. The Hone loader shows until the first
+ * frame (or, with reduced motion or a clip that fails, the poster) is
+ * there, then it fades in over the loader.
+ */
+function StoryClip({
   story,
   label,
+  loadingLabel,
   reducedMotion,
   paused,
   onDuration,
 }: {
   story: Story;
   label: string;
+  loadingLabel: string;
   reducedMotion: boolean;
   paused: boolean;
   onDuration: (seconds: number) => void;
 }) {
   const videoRef = useRef<HTMLVideoElement>(null);
-  const src = `${basePath}/landing/videos/${story.video}.mp4`;
-  const poster = `${basePath}/landing/videos/${story.video}.webp`;
+  const [ready, setReady] = useState(false);
+  // A clip that cannot load or play here falls back to its poster.
+  const [failed, setFailed] = useState(false);
+  const src = `${basePath}${story.video}.mp4`;
+  const poster = `${basePath}${story.video}.webp`;
 
   useEffect(() => {
     const video = videoRef.current;
@@ -90,52 +101,53 @@ function StoryMedia({
     else void video.play().catch(() => {});
   }, [paused]);
 
-  const objectPosition = { objectPosition: story.focus };
-  const media = reducedMotion ? (
-    // eslint-disable-next-line @next/next/no-img-element -- static poster from /public
-    <img
-      src={poster}
-      alt={label}
-      className="h-full w-full object-cover"
-      style={objectPosition}
-    />
-  ) : (
-    <video
-      ref={videoRef}
-      src={src}
-      poster={poster}
-      muted
-      loop
-      autoPlay
-      playsInline
-      preload="auto"
-      aria-label={label}
-      onLoadedMetadata={(event) => onDuration(event.currentTarget.duration)}
-      className="h-full w-full object-cover"
-      style={objectPosition}
-    />
+  const mediaClassName = cn(
+    "absolute inset-0 h-full w-full object-cover transition-opacity duration-300",
+    ready ? "opacity-100" : "opacity-0",
   );
-
-  if (story.fit === "fill") {
-    return <div className="absolute inset-0">{media}</div>;
-  }
+  const style = "focus" in story ? { objectPosition: story.focus } : undefined;
 
   return (
-    <div className="absolute inset-0 flex items-center justify-center">
-      {/* eslint-disable-next-line @next/next/no-img-element -- blurred poster backdrop */}
-      <img
-        src={poster}
-        alt=""
-        aria-hidden="true"
-        className="absolute inset-0 h-full w-full scale-150 object-cover blur-2xl saturate-150"
-      />
-      <div
-        className="relative w-[94%] overflow-hidden rounded-xl bg-paper-white shadow-[0_18px_40px_-14px_rgba(0,0,0,0.45)] ring-1 ring-black/5"
-        style={{ aspectRatio: story.aspect }}
-      >
-        {media}
-      </div>
-    </div>
+    <>
+      <AnimatePresence initial={false}>
+        {!ready && (
+          <motion.div
+            key="loader"
+            className="absolute inset-0 flex items-center justify-center"
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+          >
+            <HoneLoader label={loadingLabel} />
+          </motion.div>
+        )}
+      </AnimatePresence>
+      {reducedMotion || failed ? (
+        // eslint-disable-next-line @next/next/no-img-element -- static poster from /public
+        <img
+          src={poster}
+          alt={label}
+          onLoad={() => setReady(true)}
+          className={mediaClassName}
+          style={style}
+        />
+      ) : (
+        <video
+          ref={videoRef}
+          src={src}
+          muted
+          loop
+          autoPlay
+          playsInline
+          preload="auto"
+          aria-label={label}
+          onLoadedMetadata={(event) => onDuration(event.currentTarget.duration)}
+          onLoadedData={() => setReady(true)}
+          onError={() => setFailed(true)}
+          className={mediaClassName}
+          style={style}
+        />
+      )}
+    </>
   );
 }
 
@@ -189,6 +201,12 @@ export function HowItWorksStories({
       elapsedRef.current = 0;
       setIndex(next);
     },
+    [index],
+  );
+
+  const onDuration = useCallback(
+    (seconds: number) =>
+      setDurations((current) => ({ ...current, [index]: seconds })),
     [index],
   );
 
@@ -374,54 +392,89 @@ export function HowItWorksStories({
             exit="exit"
             className="flex min-h-0 flex-1 flex-col"
           >
-            <div className="relative min-h-0 flex-1">
-              <PhoneFrame
+            {story.kind === "hero" ? (
+              // The person clip stays out of the phone: a rounded card with
+              // the copy over a soft fade.
+              <div
                 className={cn(
-                  "absolute inset-x-0 inset-y-3 m-auto aspect-[9.4/19.6] h-[calc(100%-1.5rem)] max-h-[34rem] w-auto",
-                  theme.stories.phone,
-                )}
-                bezelClassName={cn(
-                  "h-full rounded-[34px] p-[7px]",
-                  theme.stories.phoneBezel,
-                )}
-                screenClassName={cn(
-                  "aspect-auto h-full rounded-[27px]",
-                  theme.stories.screenBackdrop,
+                  "relative mx-auto mt-3 min-h-0 w-[calc(100%-2rem)] max-w-md flex-1 overflow-hidden rounded-[28px]",
+                  theme.stories.heroCard,
                 )}
               >
-                <span
-                  aria-hidden="true"
-                  className="absolute top-2 left-1/2 z-10 h-3.5 w-12 -translate-x-1/2 rounded-full bg-ink-black"
-                />
-                <StoryMedia
+                <StoryClip
                   story={story}
                   label={storyCopy.videoLabel}
+                  loadingLabel={copy.loading}
                   reducedMotion={reducedMotion}
                   paused={paused}
-                  onDuration={(seconds) =>
-                    setDurations((current) => ({
-                      ...current,
-                      [index]: seconds,
-                    }))
-                  }
+                  onDuration={onDuration}
                 />
-              </PhoneFrame>
-              <StoryStickers storyId={story.id} />
-            </div>
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-0 bottom-0 h-3/5 bg-gradient-to-t from-ink-black/85 via-ink-black/40 to-transparent"
+                />
+                <div className="absolute inset-x-0 bottom-0 px-6 pb-7 text-center">
+                  <h2 className={cn(theme.stories.title, "text-paper-white")}>
+                    {storyCopy.title}
+                  </h2>
+                  <p className="manrope mt-2 text-[15px] leading-relaxed text-paper-white/85">
+                    {storyCopy.body}
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <>
+                <div className="relative min-h-0 flex-1">
+                  {/* Straight, front-facing phone showing the app. */}
+                  <PhoneFrame
+                    className={cn(
+                      "absolute inset-x-0 inset-y-3 m-auto aspect-[9.4/19.6] h-[calc(100%-1.5rem)] max-h-[34rem] w-auto",
+                      theme.stories.phone,
+                    )}
+                    bezelClassName={cn(
+                      "h-full rounded-[34px] p-[7px]",
+                      theme.stories.phoneBezel,
+                    )}
+                    screenClassName={cn(
+                      "aspect-auto h-full rounded-[27px]",
+                      theme.stories.screenBackdrop,
+                    )}
+                  >
+                    {/* The app below a status bar strip, so the rounded
+                        corners and the island never cover its header. */}
+                    <div className="absolute inset-x-0 top-[5.5%] bottom-0">
+                      <StoryClip
+                        story={story}
+                        label={storyCopy.videoLabel}
+                        loadingLabel={copy.loading}
+                        reducedMotion={reducedMotion}
+                        paused={paused}
+                        onDuration={onDuration}
+                      />
+                    </div>
+                    <span
+                      aria-hidden="true"
+                      className="absolute top-[1.4%] left-1/2 z-10 h-[2.6%] w-[34%] -translate-x-1/2 rounded-full bg-ink-black"
+                    />
+                  </PhoneFrame>
+                  <StoryStickers storyId={story.id} />
+                </div>
 
-            {/* Room for a two-line title and a three-line body, so the
-                phone keeps its size from story to story. */}
-            <div className="mx-auto min-h-[9.5rem] w-full max-w-md shrink-0 px-6 pt-2 text-center">
-              <h2 className={theme.stories.title}>{storyCopy.title}</h2>
-              <p
-                className={cn(
-                  "manrope mt-2 text-[15px] leading-relaxed",
-                  theme.stories.body,
-                )}
-              >
-                {storyCopy.body}
-              </p>
-            </div>
+                {/* Room for a two-line title and a three-line body, so the
+                    phone keeps its size from story to story. */}
+                <div className="mx-auto min-h-[9.5rem] w-full max-w-md shrink-0 px-6 pt-2 text-center">
+                  <h2 className={theme.stories.title}>{storyCopy.title}</h2>
+                  <p
+                    className={cn(
+                      "manrope mt-2 text-[15px] leading-relaxed",
+                      theme.stories.body,
+                    )}
+                  >
+                    {storyCopy.body}
+                  </p>
+                </div>
+              </>
+            )}
           </motion.div>
         </AnimatePresence>
       </div>
