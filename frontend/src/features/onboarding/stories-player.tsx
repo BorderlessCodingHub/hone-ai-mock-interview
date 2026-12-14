@@ -53,8 +53,8 @@ export type PlayerStory = {
   videoLabel: string;
   /** Three icons floating around the phone. */
   stickers?: readonly LucideIcon[];
-  /** Tour: the element of the clip the story talks about. */
-  highlight?: Highlight;
+  /** Tour: the elements of the clip the story talks about, in clip order. */
+  highlights?: readonly Highlight[];
 };
 
 /** Closing story: the Hone mark in a soft mint glow. */
@@ -528,9 +528,9 @@ export function StoriesPlayer({
                               setClipTime({ id: story.id, seconds })
                             }
                           />
-                          {story.highlight && (
+                          {story.highlights && story.highlights.length > 0 && (
                             <TourHighlight
-                              highlight={story.highlight}
+                              highlights={story.highlights}
                               time={
                                 clipTime.id === story.id ? clipTime.seconds : 0
                               }

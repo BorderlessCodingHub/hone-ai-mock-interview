@@ -11,6 +11,7 @@ export const LOCALIZED_CLIPS: Partial<Record<AppLocale, readonly string[]>> = {
     "/onboarding/app-feedback",
     "/onboarding/app-study",
     "/onboarding/tour-dashboard",
+    "/onboarding/tour-resume",
     "/onboarding/tour-start",
     "/onboarding/tour-stats",
     "/onboarding/tour-review",

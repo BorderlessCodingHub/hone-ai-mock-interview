@@ -8,10 +8,15 @@ export const onboarding: OnboardingMessages = {
       content:
         "Um tour de 30 segundos para você ver como fazer entrevistas simuladas e transformar o feedback em um plano de estudos.",
     },
-    startPractice: {
-      title: "Comece uma entrevista simulada",
+    uploadResume: {
+      title: "Primeiro, envie seu currículo",
       content:
-        "Envie seu currículo uma vez e comece suas sessões de prática por aqui. As perguntas se adaptam ao seu currículo e ao nível que você escolher — Júnior, Pleno ou Sênior.",
+        "Vá em Currículos (em Mais, ou na barra lateral) e envie um PDF. O Hone lê o arquivo e o marca como Pronto: as perguntas da entrevista são baseadas nele.",
+    },
+    startPractice: {
+      title: "Depois, comece uma entrevista simulada",
+      content:
+        "Abra Praticar, escolha o currículo que você enviou, o idioma e o nível (Júnior, Pleno ou Sênior) e toque em Nova prática.",
     },
     stats: {
       title: "Acompanhe seu progresso",
@@ -210,8 +215,10 @@ export const onboarding: OnboardingMessages = {
     videoLabels: {
       welcome:
         "O painel do Hone no celular, do cartão de boas-vindas aos cartões de progresso",
+      uploadResume:
+        "Escolhendo um PDF na página Currículos e enviando, até ele aparecer como Pronto e Ativo",
       startPractice:
-        "Tocando em Começar a praticar no painel e recebendo a primeira pergunta",
+        "Abrindo Praticar, escolhendo o currículo e o nível, tocando em Nova prática e recebendo a primeira pergunta",
       stats: "Os cartões de progresso no painel",
       reviewItems: "A lista de estudos no painel",
       sessions: "As sessões recentes no painel e uma delas aberta",

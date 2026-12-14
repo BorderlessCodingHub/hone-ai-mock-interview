@@ -6,6 +6,7 @@ import {
   Clock,
   Compass,
   FileText,
+  FileUp,
   History,
   LayoutDashboard,
   ListChecks,
@@ -26,7 +27,7 @@ import { useAppLocale } from "@/features/app-locale/app-locale-provider";
 
 import { clipForLocale } from "./lib/clips";
 import {
-  highlightForLocale,
+  highlightsForLocale,
   TOUR_STORIES,
   type TourStoryId,
 } from "./lib/tour-stories";
@@ -34,6 +35,7 @@ import { StoriesPlayer, type PlayerStory } from "./stories-player";
 
 const STICKERS: Record<TourStoryId, readonly LucideIcon[]> = {
   welcome: [Sparkles, LayoutDashboard, Rocket],
+  uploadResume: [FileUp, FileText, CheckCircle2],
   startPractice: [Play, FileText, Mic],
   stats: [TrendingUp, Trophy, CheckCircle2],
   reviewItems: [ListChecks, BookOpen, Target],
@@ -62,7 +64,7 @@ export function TourStories({
   const stories: PlayerStory[] = TOUR_STORIES.map((story) => ({
     ...story,
     video: "video" in story ? clipForLocale(story.video, locale) : undefined,
-    highlight: highlightForLocale(story, locale),
+    highlights: highlightsForLocale(story, locale),
     title: steps[story.id].title,
     body: steps[story.id].content,
     videoLabel: story.id === "done" ? "" : copy.videoLabels[story.id],

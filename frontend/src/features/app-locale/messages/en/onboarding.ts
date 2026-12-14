@@ -9,10 +9,15 @@ export const onboarding = {
       content:
         "Here's a 30-second look at how to run mock interviews and turn feedback into a study plan.",
     },
-    startPractice: {
-      title: "Start a mock interview",
+    uploadResume: {
+      title: "First, upload your resume",
       content:
-        "Upload your resume once, then start practice sessions here. Questions are tailored to your resume and the level you pick — Entry, Mid, or Senior.",
+        "Go to Resumes (under More, or in the sidebar) and upload a PDF. Hone reads it and marks it Ready: your interview questions are based on it.",
+    },
+    startPractice: {
+      title: "Then, start a mock interview",
+      content:
+        "Open Practice, pick the resume you uploaded, the language and level you want (Entry, Mid or Senior), then tap Start New Practice.",
     },
     stats: {
       title: "Track your progress",
@@ -216,8 +221,10 @@ export const onboarding = {
     videoLabels: {
       welcome:
         "The Hone dashboard on a phone, from the welcome card to the progress cards",
+      uploadResume:
+        "Choosing a PDF on the Resumes page and uploading it, until it shows Ready and Active",
       startPractice:
-        "Tapping Start practice on the dashboard and getting the first question",
+        "Opening Practice, picking the resume and the level, then tapping Start New Practice and getting the first question",
       stats: "The progress cards on the dashboard",
       reviewItems: "The review backlog on the dashboard",
       sessions: "Recent sessions on the dashboard, then one of them opened",
