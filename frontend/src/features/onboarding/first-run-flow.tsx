@@ -71,6 +71,7 @@ export function FirstRunFlow({
   );
   const baseId = useId();
   const savedRef = useRef(false);
+  const scrollRef = useRef<HTMLDivElement>(null);
 
   const screen = screens[index];
   const headingId = `${baseId}-heading-${index}`;
@@ -94,6 +95,8 @@ export function FirstRunFlow({
     if (next < 0 || next >= screens.length) return;
     setDirection(next > index ? 1 : -1);
     setIndex(next);
+    // Each screen starts at its top, not where the last one was scrolled.
+    scrollRef.current?.scrollTo({ top: 0 });
   }
 
   function save(status: "completed" | "skipped", value = answers) {
@@ -220,7 +223,10 @@ export function FirstRunFlow({
         </button>
       </header>
 
-      <div className="relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain">
+      <div
+        ref={scrollRef}
+        className="relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain"
+      >
         <div className="relative mx-auto w-full max-w-xl px-5 pt-4 pb-6">
           {screen.kind === "question" && (
             <p
