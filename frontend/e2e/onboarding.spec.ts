@@ -134,6 +134,27 @@ test("How to use replays the stories, then the tour", async ({ page }) => {
   await expect(page.getByText("Welcome to Hone")).toBeVisible();
 });
 
+test("a story shows the Hone loader until its clip is there, then a poster if it fails", async ({
+  page,
+}) => {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route("**/landing/videos/mobile-practice.mp4", async (route) => {
+    await held;
+    await route.abort();
+  });
+  await openDashboard(page, { newUser: true });
+  const stories = page.getByRole("region", { name: "How Hone works" });
+  const loader = stories.getByRole("status", { name: "Loading video" });
+  await expect(loader).toBeVisible();
+
+  release();
+  await expect(loader).toBeHidden();
+  await expect(
+    stories.getByRole("img", { name: /practicing interview answers/ }),
+  ).toBeVisible();
+});
+
 test("closing the questions saves them as skipped and shows the tour", async ({
   page,
 }) => {
