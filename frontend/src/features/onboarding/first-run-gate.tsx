@@ -23,9 +23,10 @@ import {
 import { OnboardingTour } from "./onboarding-tour";
 import { useOnboardingTutorial } from "./use-onboarding-tutorial";
 
-/** Dashboard links that open the flow (sidebar "How to use", Profile). */
+/** Dashboard links that open the flow or the tour (sidebar, Profile). */
 export const HOW_TO_USE_HREF = "/dashboard?tour=1";
 export const REDO_ANSWERS_HREF = "/dashboard?onboarding=1";
+export const REPLAY_STORIES_HREF = "/dashboard?stories=1";
 
 function readStoredRecord(userId: string | undefined) {
   if (!userId || typeof window === "undefined") return null;
@@ -36,8 +37,9 @@ function readStoredRecord(userId: string | undefined) {
  * Runs the dashboard's first-run experience in order: the first-run flow
  * (stories, questions, plan) and then the tour stories, which
  * waits for the flow to close. The flow opens on its own for a new account
- * (tour not done yet, no saved answers), from `?tour=1` (How to use: the
- * stories, then the tour) and from `?onboarding=1` (redo the answers).
+ * (tour not done yet, no saved answers), from `?onboarding=1` (redo the
+ * answers) and from `?stories=1` (replay the stories). How to use
+ * (`?tour=1`) opens only the tour, at its first step.
  */
 export function FirstRunGate({ dashboardReady }: { dashboardReady: boolean }) {
   const { user } = useAuth();
@@ -73,8 +75,8 @@ export function FirstRunGate({ dashboardReady }: { dashboardReady: boolean }) {
   const manualEntry: FlowEntry | null =
     searchParams.get("onboarding") === "1"
       ? "redo"
-      : searchParams.get("tour") === "1"
-        ? "howTo"
+      : searchParams.get("stories") === "1"
+        ? "stories"
         : null;
   const requested: FlowEntry | null =
     manualEntry ??
@@ -114,10 +116,9 @@ export function FirstRunGate({ dashboardReady }: { dashboardReady: boolean }) {
       router.push(getStoredResumeId() ? "/practice/new" : "/resumes");
     } else if (exit === "redo") {
       router.replace(REDO_ANSWERS_HREF, { scroll: false });
-    } else if (entry === "redo") {
+    } else if (entry === "redo" || entry === "stories") {
       router.replace("/dashboard", { scroll: false });
     }
-    // "howTo" keeps ?tour=1, so the tour starts right after the stories.
   }
 
   return (
@@ -125,7 +126,7 @@ export function FirstRunGate({ dashboardReady }: { dashboardReady: boolean }) {
       {open && entry && (
         <FirstRunDialog
           label={
-            entry === "howTo"
+            entry === "stories"
               ? t.onboarding.stories.label
               : t.onboarding.quiz.label
           }

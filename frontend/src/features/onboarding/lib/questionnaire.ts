@@ -283,8 +283,8 @@ export type FlowEntry =
   | "firstRun"
   /** "Redo my answers" (Profile): questions and plan. */
   | "redo"
-  /** "How to use": the stories, then the dashboard tour. */
-  | "howTo";
+  /** "Replay how it works" (Profile): only the stories. */
+  | "stories";
 
 export type FlowScreen =
   | { kind: "stories" }
@@ -301,7 +301,7 @@ export function flowScreens(entry: FlowEntry): FlowScreen[] {
       return [{ kind: "stories" }, ...questions, { kind: "plan" }];
     case "redo":
       return [...questions, { kind: "plan" }];
-    case "howTo":
+    case "stories":
       return [{ kind: "stories" }];
   }
 }

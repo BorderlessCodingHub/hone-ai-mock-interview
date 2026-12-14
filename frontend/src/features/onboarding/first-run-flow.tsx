@@ -133,7 +133,7 @@ export function FirstRunFlow({
         onDone={() => (hasQuestions ? go(index + 1) : onExit("dashboard"))}
         onClose={() => (hasQuestions ? go(index + 1) : onExit("dashboard"))}
         secondaryAction={
-          entry === "howTo"
+          entry === "stories"
             ? {
                 label: t.onboarding.stories.redoProfile,
                 onClick: () => onExit("redo"),

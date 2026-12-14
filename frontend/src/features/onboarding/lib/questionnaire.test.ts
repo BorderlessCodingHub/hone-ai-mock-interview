@@ -176,8 +176,8 @@ describe("flow", () => {
     expect(flowScreens("redo")[0]).toEqual({ kind: "question", step: "role" });
   });
 
-  it("only replays the stories from How to use", () => {
-    expect(flowScreens("howTo")).toEqual([{ kind: "stories" }]);
+  it("only replays the stories from Profile", () => {
+    expect(flowScreens("stories")).toEqual([{ kind: "stories" }]);
   });
 
   it("opens on its own only for a pending tour without saved answers", () => {

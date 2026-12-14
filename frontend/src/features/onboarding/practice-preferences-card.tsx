@@ -7,7 +7,7 @@ import { AppCard } from "@/components/app/app-card";
 import { useAppLocale } from "@/features/app-locale/app-locale-provider";
 import { useAuth } from "@/features/auth/session-provider";
 
-import { HOW_TO_USE_HREF, REDO_ANSWERS_HREF } from "./first-run-gate";
+import { REDO_ANSWERS_HREF, REPLAY_STORIES_HREF } from "./first-run-gate";
 import { readRecord } from "./lib/questionnaire";
 
 const LINK =
@@ -55,7 +55,7 @@ export function PracticePreferencesCard() {
           {copy.redo}
         </Link>
         <Link
-          href={HOW_TO_USE_HREF}
+          href={REPLAY_STORIES_HREF}
           className={`${LINK} border-jade-deep text-jade-deep hover:bg-jade-pale`}
         >
           <PlayCircle className="size-4" aria-hidden="true" />
