@@ -19,6 +19,8 @@ import { screenVariants } from "./first-run-motion";
 import { theme } from "./first-run-theme";
 import { HoneLoader } from "./hone-loader";
 import { StoryStickers } from "./story-stickers";
+import type { Highlight } from "./lib/tour-stories";
+import { TourHighlight } from "./tour-highlight";
 import {
   classifyGesture,
   HOLD_MS,
@@ -39,10 +41,11 @@ export type PlayerStory = {
   /**
    * `hero`: a landscape clip of a person as a rounded card with the copy
    * over it. `phone`: a portrait recording of the app in the phone frame.
+   * `finale`: the Hone mark, no clip (a closing story).
    */
-  kind: "hero" | "phone";
-  /** Path stem in public/ (`.mp4` + `.webp` poster). */
-  video: string;
+  kind: "hero" | "phone" | "finale";
+  /** Path stem in public/ (`.mp4` + `.webp` poster); not for `finale`. */
+  video?: string;
   /** object-position for the hero crop. */
   focus?: string;
   title: string;
@@ -50,7 +53,36 @@ export type PlayerStory = {
   videoLabel: string;
   /** Three icons floating around the phone. */
   stickers?: readonly LucideIcon[];
+  /** Tour: the element of the clip the story talks about. */
+  highlight?: Highlight;
 };
+
+/** Closing story: the Hone mark in a soft mint glow. */
+function FinaleMark({ reducedMotion }: { reducedMotion: boolean }) {
+  return (
+    <div className="absolute inset-0 flex items-center justify-center">
+      <span
+        aria-hidden="true"
+        className="absolute size-56 rounded-full bg-accent blur-2xl"
+      />
+      <motion.span
+        className="relative inline-flex size-32 overflow-hidden rounded-full shadow-[0_24px_48px_-20px_rgba(7,99,81,0.6)]"
+        initial={reducedMotion ? false : { scale: 0.6, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }}
+        transition={{ type: "spring", stiffness: 320, damping: 20 }}
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element -- app icon from /public */}
+        <img
+          src={`${basePath}/icons/icon-512.png`}
+          alt=""
+          width={128}
+          height={128}
+          className="size-full"
+        />
+      </motion.span>
+    </div>
+  );
+}
 
 /** Save-Data (Chrome, Android): skip the decorative background clip. */
 function prefersSaveData(): boolean {
@@ -95,6 +127,7 @@ function StoryClip({
   reducedMotion,
   paused,
   onDuration,
+  onTime,
 }: {
   story: PlayerStory;
   label: string;
@@ -102,6 +135,8 @@ function StoryClip({
   reducedMotion: boolean;
   paused: boolean;
   onDuration: (seconds: number) => void;
+  /** Playback position, for a highlight shown part of the clip. */
+  onTime?: (seconds: number) => void;
 }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [ready, setReady] = useState(false);
@@ -158,6 +193,11 @@ function StoryClip({
           aria-label={label}
           onLoadedMetadata={(event) => onDuration(event.currentTarget.duration)}
           onLoadedData={() => setReady(true)}
+          onTimeUpdate={
+            onTime
+              ? (event) => onTime(event.currentTarget.currentTime)
+              : undefined
+          }
           onError={() => setFailed(true)}
           className={mediaClassName}
           style={style}
@@ -203,6 +243,9 @@ export function StoriesPlayer({
   const [direction, setDirection] = useState(1);
   const [paused, setPaused] = useState(false);
   const [durations, setDurations] = useState<Record<number, number>>({});
+  // Clip time of the story on screen (an old story may still report while
+  // it slides out, so it is tagged with its id).
+  const [clipTime, setClipTime] = useState({ id: "", seconds: 0 });
   const fillRef = useRef<HTMLSpanElement>(null);
   const elapsedRef = useRef(0);
   const pressRef = useRef<{
@@ -448,38 +491,64 @@ export function StoriesPlayer({
             ) : (
               <>
                 <div className="relative min-h-0 flex-1">
-                  {/* Straight, front-facing phone showing the app. */}
-                  <PhoneFrame
-                    className={cn(
-                      "absolute inset-x-0 inset-y-3 m-auto aspect-[9.4/19.6] h-[calc(100%-1.5rem)] max-h-[34rem] w-auto",
-                      theme.stories.phone,
-                    )}
-                    bezelClassName={cn(
-                      "h-full rounded-[34px] p-[7px]",
-                      theme.stories.phoneBezel,
-                    )}
-                    screenClassName={cn(
-                      "aspect-auto h-full rounded-[27px]",
-                      theme.stories.screenBackdrop,
-                    )}
-                  >
-                    {/* The app below a status bar strip, so the rounded
-                        corners and the island never cover its header. */}
-                    <div className="absolute inset-x-0 top-[5.5%] bottom-0">
-                      <StoryClip
-                        story={story}
-                        label={story.videoLabel}
-                        loadingLabel={copy.loading}
-                        reducedMotion={reducedMotion}
-                        paused={paused}
-                        onDuration={onDuration}
+                  {story.kind === "finale" ? (
+                    <FinaleMark reducedMotion={reducedMotion} />
+                  ) : (
+                    /* Straight, front-facing phone showing the app. */
+                    <PhoneFrame
+                      className={cn(
+                        "absolute inset-x-0 inset-y-3 m-auto aspect-[9.4/19.6] h-[calc(100%-1.5rem)] max-h-[34rem] w-auto",
+                        theme.stories.phone,
+                      )}
+                      bezelClassName={cn(
+                        "h-full rounded-[34px] p-[7px]",
+                        theme.stories.phoneBezel,
+                      )}
+                      screenClassName={cn(
+                        "aspect-auto h-full rounded-[27px]",
+                        theme.stories.screenBackdrop,
+                      )}
+                    >
+                      {/* The app between a status bar strip and a home
+                        indicator strip, so the rounded corners and the
+                        island never cover its header or tab bar. */}
+                      <div className="absolute inset-x-0 top-[5.5%] bottom-[4%] overflow-hidden">
+                        {/* The whole recording at its own aspect (fit by height,
+                          centered), so nothing is cut and a highlight lands on
+                          the same pixels. */}
+                        <div className="absolute inset-y-0 left-1/2 aspect-[390/844] h-full -translate-x-1/2">
+                          <StoryClip
+                            story={story}
+                            label={story.videoLabel}
+                            loadingLabel={copy.loading}
+                            reducedMotion={reducedMotion}
+                            paused={paused}
+                            onDuration={onDuration}
+                            onTime={(seconds) =>
+                              setClipTime({ id: story.id, seconds })
+                            }
+                          />
+                          {story.highlight && (
+                            <TourHighlight
+                              highlight={story.highlight}
+                              time={
+                                clipTime.id === story.id ? clipTime.seconds : 0
+                              }
+                              reducedMotion={reducedMotion}
+                            />
+                          )}
+                        </div>
+                      </div>
+                      <span
+                        aria-hidden="true"
+                        className="absolute top-[1.4%] left-1/2 z-10 h-[2.6%] w-[34%] -translate-x-1/2 rounded-full bg-ink-black"
                       />
-                    </div>
-                    <span
-                      aria-hidden="true"
-                      className="absolute top-[1.4%] left-1/2 z-10 h-[2.6%] w-[34%] -translate-x-1/2 rounded-full bg-ink-black"
-                    />
-                  </PhoneFrame>
+                      <span
+                        aria-hidden="true"
+                        className="absolute bottom-[1.3%] left-1/2 z-10 h-[0.6%] w-[36%] -translate-x-1/2 rounded-full bg-ink-black/80"
+                      />
+                    </PhoneFrame>
+                  )}
                   {story.stickers && (
                     <StoryStickers storyId={story.id} icons={story.stickers} />
                   )}
