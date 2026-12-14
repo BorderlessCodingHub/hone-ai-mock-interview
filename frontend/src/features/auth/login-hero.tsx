@@ -9,42 +9,23 @@ import { useEffect, useRef, useState } from "react";
 const basePath = process.env.__NEXT_ROUTER_BASEPATH ?? "";
 
 /**
- * Where the sign-in hero media lives. Each list is tried in order: drop the
- * final files at `public/login/hero.webp` (photo, also the video poster) and
- * `public/login/hero.mp4` and they replace the landing placeholders with no
- * code change.
+ * The sign-in hero media, in `public/login/`. To change it, overwrite the
+ * files (same names and formats); no code change is needed.
+ *
+ * - hero.webp / hero-sm.webp: the photo, 1012px and 720px wide.
+ * - hero.mp4: the looping clip (H.264, no audio, faststart).
+ * - hero-poster.webp: the clip's first frame, shown until it plays.
  */
-export const LOGIN_HERO_SOURCES = {
-  photo: [
-    `${basePath}/login/hero.webp`,
-    `${basePath}/landing/images/dashboard-lifestyle.webp`,
-  ],
-  poster: [
-    `${basePath}/login/hero.webp`,
-    `${basePath}/landing/videos/candidate-story.webp`,
-  ],
-  video: [
-    `${basePath}/login/hero.mp4`,
-    `${basePath}/landing/videos/candidate-story.mp4`,
-  ],
+export const LOGIN_HERO = {
+  photo: {
+    src: `${basePath}/login/hero.webp`,
+    srcSet: `${basePath}/login/hero-sm.webp 720w, ${basePath}/login/hero.webp 1012w`,
+  },
+  poster: { src: `${basePath}/login/hero-poster.webp`, srcSet: undefined },
+  video: `${basePath}/login/hero.mp4`,
 } as const;
 
 type NetworkInformation = { saveData?: boolean };
-
-/** Tries each candidate URL in turn until one loads. */
-function useFallbackImage(candidates: readonly string[]) {
-  const [index, setIndex] = useState(0);
-
-  const onError = () =>
-    setIndex((current) => Math.min(current + 1, candidates.length - 1));
-
-  // An error that fired before hydration had no handler to catch it.
-  const checkLoaded = (image: HTMLImageElement | null) => {
-    if (image?.complete && image.naturalWidth === 0) onError();
-  };
-
-  return { checkLoaded, src: candidates[index], onError };
-}
 
 /** Whether the visitor asked for less motion or less data. */
 function usePosterOnly() {
@@ -68,6 +49,8 @@ function usePosterOnly() {
 type LoginHeroProps = {
   /** `photo` shows a still; `video` loops a muted clip over its poster. */
   kind: "photo" | "video";
+  /** The rendered width, for the photo's srcset. */
+  sizes?: string;
   /** Classes for the media elements (object-fit / object-position). */
   mediaClassName?: string;
   className?: string;
@@ -80,14 +63,13 @@ type LoginHeroProps = {
  * The video is muted, inline and looping. Visitors who prefer reduced motion
  * or turned on Save-Data get the poster only, and the clip is never fetched.
  */
-export function LoginHero({ kind, mediaClassName, className }: LoginHeroProps) {
-  const {
-    checkLoaded,
-    src: stillSrc,
-    onError: onStillError,
-  } = useFallbackImage(
-    kind === "photo" ? LOGIN_HERO_SOURCES.photo : LOGIN_HERO_SOURCES.poster,
-  );
+export function LoginHero({
+  kind,
+  sizes = "100vw",
+  mediaClassName,
+  className,
+}: LoginHeroProps) {
+  const still = kind === "photo" ? LOGIN_HERO.photo : LOGIN_HERO.poster;
   const posterOnly = usePosterOnly();
   const videoRef = useRef<HTMLVideoElement>(null);
   const [playing, setPlaying] = useState(false);
@@ -122,11 +104,11 @@ export function LoginHero({ kind, mediaClassName, className }: LoginHeroProps) {
       className={`pointer-events-none overflow-hidden ${className ?? ""}`}
       aria-hidden="true"
     >
-      {/* eslint-disable-next-line @next/next/no-img-element -- static file from /public with a runtime fallback */}
+      {/* eslint-disable-next-line @next/next/no-img-element -- static file from /public, sized by CSS */}
       <img
-        ref={checkLoaded}
-        src={stillSrc}
-        onError={onStillError}
+        src={still.src}
+        srcSet={still.srcSet}
+        sizes={sizes}
         alt=""
         decoding="async"
         fetchPriority="high"
@@ -135,7 +117,7 @@ export function LoginHero({ kind, mediaClassName, className }: LoginHeroProps) {
       {showVideo ? (
         <video
           ref={videoRef}
-          poster={stillSrc}
+          poster={LOGIN_HERO.poster.src}
           muted
           loop
           playsInline
@@ -145,10 +127,7 @@ export function LoginHero({ kind, mediaClassName, className }: LoginHeroProps) {
           tabIndex={-1}
           className={`${media} transition-opacity duration-700 ${playing ? "opacity-100" : "opacity-0"}`}
         >
-          {/* The browser falls through to the next source on a 404. */}
-          {LOGIN_HERO_SOURCES.video.map((src) => (
-            <source key={src} src={src} type="video/mp4" />
-          ))}
+          <source src={LOGIN_HERO.video} type="video/mp4" />
         </video>
       ) : null}
     </div>
