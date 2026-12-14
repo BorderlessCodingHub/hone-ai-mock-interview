@@ -56,6 +56,8 @@ export const theme = {
   },
 
   stories: {
+    /** Play STORIES_BACKGROUND_VIDEO behind the stories (surface = fallback). */
+    backgroundVideo: true,
     surface:
       "bg-[linear-gradient(180deg,var(--accent)_0%,var(--surface-soft)_55%,var(--secondary)_100%)] text-text-strong",
     segmentTrack: "bg-text-strong/15",

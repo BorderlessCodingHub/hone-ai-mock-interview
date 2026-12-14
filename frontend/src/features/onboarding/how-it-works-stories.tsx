@@ -23,6 +23,7 @@ import {
   segmentFill,
   storyDuration,
   STORIES,
+  STORIES_BACKGROUND_VIDEO,
 } from "./lib/stories";
 
 /** Public assets are not rewritten by Next's basePath (see LandingVideo). */
@@ -32,6 +33,37 @@ const FOCUS_RING =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2";
 
 type Story = (typeof STORIES)[number];
+
+/** Save-Data (Chrome, Android): skip the decorative background clip. */
+function prefersSaveData(): boolean {
+  if (typeof navigator === "undefined") return false;
+  const connection = (
+    navigator as Navigator & { connection?: { saveData?: boolean } }
+  ).connection;
+  return connection?.saveData === true;
+}
+
+/**
+ * Full-bleed looping clip behind the stories, when the look uses one. With
+ * reduced motion or Save-Data the surface's CSS gradient shows instead.
+ */
+function StoriesBackground({ reducedMotion }: { reducedMotion: boolean }) {
+  const [saveData] = useState(prefersSaveData);
+  if (!theme.stories.backgroundVideo || reducedMotion || saveData) return null;
+  return (
+    <video
+      src={`${basePath}${STORIES_BACKGROUND_VIDEO}`}
+      muted
+      loop
+      autoPlay
+      playsInline
+      preload="auto"
+      aria-hidden="true"
+      tabIndex={-1}
+      className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+    />
+  );
+}
 
 function StoryMedia({
   story,
@@ -252,8 +284,9 @@ export function HowItWorksStories({
         theme.stories.surface,
       )}
     >
+      <StoriesBackground reducedMotion={reducedMotion} />
       {/* Segmented progress, one bar per story. */}
-      <div className="flex shrink-0 items-center gap-1.5 px-4 pt-3">
+      <div className="relative flex shrink-0 items-center gap-1.5 px-4 pt-3">
         {STORIES.map((item, i) => {
           const fill = reducedMotion
             ? i <= index
@@ -282,7 +315,7 @@ export function HowItWorksStories({
         })}
       </div>
 
-      <div className="flex shrink-0 items-center justify-between gap-2 px-2 pt-1">
+      <div className="relative flex shrink-0 items-center justify-between gap-2 px-2 pt-1">
         <p className="manrope px-2 text-xs font-medium" aria-live="polite">
           <span className={theme.stories.hint}>
             {copy.position(index + 1, STORIES.length)}
@@ -391,7 +424,7 @@ export function HowItWorksStories({
         </AnimatePresence>
       </div>
 
-      <div className="mx-auto w-full max-w-md shrink-0 px-6 pt-5 pb-[calc(1rem+var(--app-safe-bottom,env(safe-area-inset-bottom,0px)))]">
+      <div className="relative mx-auto w-full max-w-md shrink-0 px-6 pt-5 pb-[calc(1rem+var(--app-safe-bottom,env(safe-area-inset-bottom,0px)))]">
         <button
           type="button"
           onClick={goNext}

@@ -27,6 +27,12 @@ export const STORIES = [
   },
 ] as const;
 
+/**
+ * Full-bleed clip behind the stories in the light looks (served from
+ * public/, so prefix the basePath). Swap the file here.
+ */
+export const STORIES_BACKGROUND_VIDEO = "/onboarding/stories-bg.mp4";
+
 export type StoryId = (typeof STORIES)[number]["id"];
 
 /** Seconds a story stays up when its clip length is unknown. */
