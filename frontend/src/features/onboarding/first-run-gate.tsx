@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { createPortal } from "react-dom";
+import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 
 import { useAppLocale } from "@/features/app-locale/app-locale-provider";
@@ -9,10 +8,9 @@ import { useAuth } from "@/features/auth/session-provider";
 import { getStoredResumeId } from "@/features/auth/session-storage";
 import { setStoredInterviewLevel } from "@/features/interview/lib/interview-setup-storage";
 import { useInterviewLocale } from "@/features/interview-locale/use-interview-locale";
-import { cn } from "@/lib/utils";
 
+import { FirstRunDialog } from "./first-run-dialog";
 import { FirstRunFlow, type FlowExit } from "./first-run-flow";
-import { theme } from "./first-run-theme";
 import {
   levelForSeniority,
   readRecord,
@@ -36,7 +34,7 @@ function readStoredRecord(userId: string | undefined) {
 
 /**
  * Runs the dashboard's first-run experience in order: the first-run flow
- * (stories, questions, plan) and then the existing guided tour, which
+ * (stories, questions, plan) and then the tour stories, which
  * waits for the flow to close. The flow opens on its own for a new account
  * (tour not done yet, no saved answers), from `?tour=1` (How to use: the
  * stories, then the tour) and from `?onboarding=1` (redo the answers).
@@ -85,21 +83,6 @@ export function FirstRunGate({ dashboardReady }: { dashboardReady: boolean }) {
   // Closing hides the flow until the URL asks for it again.
   const open = Boolean(user) && entry !== null && !closed;
 
-  useEffect(() => {
-    if (!open) return;
-    const shell = document.querySelector<HTMLElement>(".app-shell");
-    const root = document.documentElement;
-    const previousOverflow = root.style.overflow;
-    shell?.setAttribute("inert", "");
-    shell?.setAttribute("aria-hidden", "true");
-    root.style.overflow = "hidden";
-    return () => {
-      shell?.removeAttribute("inert");
-      shell?.removeAttribute("aria-hidden");
-      root.style.overflow = previousOverflow;
-    };
-  }, [open]);
-
   function handleSave(
     answers: QuestionnaireAnswers,
     status: "completed" | "skipped",
@@ -139,33 +122,24 @@ export function FirstRunGate({ dashboardReady }: { dashboardReady: boolean }) {
 
   return (
     <>
-      {open &&
-        entry &&
-        createPortal(
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label={
-              entry === "howTo"
-                ? t.onboarding.stories.label
-                : t.onboarding.quiz.label
-            }
-            className={cn(
-              "manrope fixed inset-x-0 top-0 z-[70] flex h-[var(--app-height,100dvh)] flex-col overflow-hidden pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]",
-              theme.surface,
-            )}
-          >
-            <FirstRunFlow
-              key={`${entry}:${search}`}
-              entry={entry}
-              userName={user?.name}
-              initialAnswers={record?.answers}
-              onSave={handleSave}
-              onExit={handleExit}
-            />
-          </div>,
-          document.body,
-        )}
+      {open && entry && (
+        <FirstRunDialog
+          label={
+            entry === "howTo"
+              ? t.onboarding.stories.label
+              : t.onboarding.quiz.label
+          }
+        >
+          <FirstRunFlow
+            key={`${entry}:${search}`}
+            entry={entry}
+            userName={user?.name}
+            initialAnswers={record?.answers}
+            onSave={handleSave}
+            onExit={handleExit}
+          />
+        </FirstRunDialog>
+      )}
       {dashboardReady && !open && (
         <OnboardingTour
           shouldRun={tutorial.shouldRun}
