@@ -3,10 +3,28 @@
  * Instagram/WhatsApp stories. Pure helpers for timing and gestures.
  */
 
+/**
+ * `video` is a stem in public/landing/videos (`.mp4` + `.webp` poster).
+ * The clips are landscape: `fill` crops one to the whole phone screen;
+ * `window` shows a crop of it (`aspect`, `focus`) over its blurred poster,
+ * like a story re-posting a landscape video.
+ */
 export const STORIES = [
-  { id: "practice", video: "mobile-practice", focus: "50% 40%" },
-  { id: "tailored", video: "interview-chat", focus: "72% 55%" },
-  { id: "feedback", video: "interview-review", focus: "30% 70%" },
+  { id: "practice", video: "mobile-practice", fit: "fill", focus: "46% 40%" },
+  {
+    id: "tailored",
+    video: "interview-chat",
+    fit: "window",
+    aspect: "0.78",
+    focus: "100% 45%",
+  },
+  {
+    id: "feedback",
+    video: "interview-review",
+    fit: "window",
+    aspect: "0.82",
+    focus: "40% 0%",
+  },
 ] as const;
 
 export type StoryId = (typeof STORIES)[number]["id"];
