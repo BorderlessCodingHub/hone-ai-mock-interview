@@ -18,12 +18,18 @@ import { AppCard } from "@/components/app/app-card";
 import { AppEmptyState } from "@/components/app/app-empty-state";
 import { useAppLocale } from "@/features/app-locale/app-locale-provider";
 import { useOfflineLock } from "@/lib/use-offline-lock";
+import {
+  ContentTranslationAnnouncer,
+  ContentTranslationNotice,
+} from "@/features/study/content-translation-ui";
+import type { ContentTranslation } from "@/lib/query/hooks/use-content-translation";
 
 export function ReviewItemsGrid({
   items,
   limit,
   headingLevel = 3,
   showDate = true,
+  translation,
 }: {
   items: ReviewItem[];
   limit?: number;
@@ -31,6 +37,8 @@ export function ReviewItemsGrid({
   headingLevel?: 2 | 3 | 4;
   /** Show when each topic was added (off where the list is one interview's). */
   showDate?: boolean;
+  /** Translation state of the list after a language switch. */
+  translation?: ContentTranslation;
 }) {
   const { t, locale } = useAppLocale();
   const { offline, hint: offlineHint } = useOfflineLock();
@@ -41,6 +49,7 @@ export function ReviewItemsGrid({
   const quotaQuery = useSessionQuota();
   const quotaExhausted =
     quotaQuery.isSuccess && quotaQuery.data?.study.remaining === 0;
+  const translating = translation?.translating ?? false;
 
   if (visible.length === 0) {
     return (
@@ -65,9 +74,15 @@ export function ReviewItemsGrid({
   // Columns follow the space the grid gets (the feedback page puts it beside
   // a report list), not the viewport: 1 → 2 → 3 as the container widens.
   return (
-    <div className="@container">
+    <div className="@container space-y-4">
+      {translation && (
+        <>
+          <ContentTranslationAnnouncer translation={translation} />
+          <ContentTranslationNotice translation={translation} />
+        </>
+      )}
       <ul className="grid list-none gap-4 @xl:grid-cols-2 @4xl:grid-cols-3">
-        {visible.map((item) => {
+        {visible.map((item, index) => {
           const { title } = getTopicCardLabels(item.topic, item.angle);
           const isStarting = startReviewSession.isStartingItem(item.id);
           const isUpdating =
@@ -78,6 +93,8 @@ export function ReviewItemsGrid({
             <StudyTopicCard
               key={item.id}
               item={item}
+              index={index}
+              translating={translating}
               headingLevel={headingLevel}
               meta={
                 showDate
@@ -101,7 +118,9 @@ export function ReviewItemsGrid({
                     <button
                       type="button"
                       onClick={() => void startReviewSession.start([item.id])}
-                      disabled={startReviewSession.isStarting || offline}
+                      disabled={
+                        startReviewSession.isStarting || offline || translating
+                      }
                       title={offlineHint}
                       aria-busy={isStarting}
                       aria-label={t.study.item.practiceLabel(title)}
@@ -128,7 +147,9 @@ export function ReviewItemsGrid({
                         status: "learned",
                       })
                     }
-                    disabled={isUpdating || isStarting || offline}
+                    disabled={
+                      isUpdating || isStarting || offline || translating
+                    }
                     title={offlineHint}
                     aria-label={t.study.item.markLearnedLabel(title)}
                     className={topicCardSecondaryActionClass}

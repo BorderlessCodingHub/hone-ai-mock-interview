@@ -26,6 +26,10 @@ type StudyItemCardProps = {
   onMarkLearned?: () => void;
   onReactivate?: () => void;
   onDelete?: () => void;
+  /** The text is being translated: placeholder lines over it. */
+  translating?: boolean;
+  /** Position in the list, to stagger the translation shimmer. */
+  index?: number;
 };
 
 export function StudyItemCard({
@@ -39,6 +43,8 @@ export function StudyItemCard({
   onMarkLearned,
   onReactivate,
   onDelete,
+  translating = false,
+  index = 0,
 }: StudyItemCardProps) {
   const { t, locale } = useAppLocale();
   const confirmDialog = useConfirmDialog();
@@ -63,6 +69,8 @@ export function StudyItemCard({
       item={item}
       headingLevel={2}
       selected={selectable && selected}
+      translating={translating}
+      index={index}
       meta={meta}
       metaAction={
         <button

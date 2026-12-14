@@ -13,6 +13,7 @@ import { useSessions } from "@/lib/query/hooks/use-sessions";
 import { useDeleteSession } from "@/lib/query/hooks/use-delete-session";
 import { useSessionMessages } from "@/lib/query/hooks/use-session-messages";
 import { useReviewItems } from "@/lib/query/hooks/use-review-items";
+import { useContentTranslation } from "@/lib/query/hooks/use-content-translation";
 import { ReviewItemsGrid } from "@/features/dashboard/review-items-grid";
 import {
   EndedEarlyBadge,
@@ -50,6 +51,9 @@ function SessionFeedbackDetail({
   const { t, locale } = useAppLocale();
   const messagesQuery = useSessionMessages(sessionId);
   const reviewQuery = useReviewItems();
+  const reviewTranslation = useContentTranslation(reviewQuery);
+  // A failed translation keeps the original list on screen with a note.
+  const reviewError = reviewTranslation.failed ? null : reviewQuery.error;
 
   const messages = messagesQuery.data
     ? [...messagesQuery.data.pages].reverse().flatMap((page) => page.messages)
@@ -144,7 +148,7 @@ function SessionFeedbackDetail({
             {t.feedback.detail.loadingTopics}
           </p>
         )}
-        {!reviewQuery.isLoading && reviewQuery.error && (
+        {!reviewQuery.isLoading && reviewError && (
           <AppErrorState
             variant="inline"
             title={t.feedback.detail.topicsErrorTitle}
@@ -155,7 +159,7 @@ function SessionFeedbackDetail({
           />
         )}
         {!reviewQuery.isLoading &&
-          !reviewQuery.error &&
+          !reviewError &&
           sessionItems.length === 0 && (
             <AppEmptyState
               compact
@@ -163,15 +167,14 @@ function SessionFeedbackDetail({
               title={t.feedback.detail.noStudyTopics}
             />
           )}
-        {!reviewQuery.isLoading &&
-          !reviewQuery.error &&
-          sessionItems.length > 0 && (
-            <ReviewItemsGrid
-              items={sessionItems}
-              headingLevel={4}
-              showDate={false}
-            />
-          )}
+        {!reviewQuery.isLoading && !reviewError && sessionItems.length > 0 && (
+          <ReviewItemsGrid
+            items={sessionItems}
+            headingLevel={4}
+            showDate={false}
+            translation={reviewTranslation}
+          />
+        )}
       </div>
     </div>
   );

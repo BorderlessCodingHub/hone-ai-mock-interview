@@ -5,6 +5,8 @@ import { queryKeys } from "./keys";
 import {
   createLocaleChangeTracker,
   isLocalizedQueryKey,
+  isNoticedTranslationFailure,
+  TRANSLATION_NOTICE_META,
   refreshLocalizedQueries,
 } from "./localized-queries";
 
@@ -92,3 +94,37 @@ async function waitUntil(condition: () => boolean) {
   }
   expect(condition()).toBe(true);
 }
+
+describe("isNoticedTranslationFailure", () => {
+  it("flags a failed translation of data fetched before the switch", async () => {
+    const before = Date.now() - 1_000;
+    await refreshLocalizedQueries(new QueryClient());
+
+    expect(
+      isNoticedTranslationFailure({
+        meta: TRANSLATION_NOTICE_META,
+        state: { dataUpdatedAt: before },
+      }),
+    ).toBe(true);
+  });
+
+  it("leaves failures of data fetched after the switch to the toast", async () => {
+    await refreshLocalizedQueries(new QueryClient());
+
+    expect(
+      isNoticedTranslationFailure({
+        meta: TRANSLATION_NOTICE_META,
+        state: { dataUpdatedAt: Date.now() + 1_000 },
+      }),
+    ).toBe(false);
+  });
+
+  it("only applies to queries whose screens show the note", async () => {
+    const before = Date.now() - 1_000;
+    await refreshLocalizedQueries(new QueryClient());
+
+    expect(
+      isNoticedTranslationFailure({ state: { dataUpdatedAt: before } }),
+    ).toBe(false);
+  });
+});

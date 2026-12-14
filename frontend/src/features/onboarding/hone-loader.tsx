@@ -18,13 +18,16 @@ const RING_MASK =
  * The Hone mark while something loads: a mint-to-jade ring turning around
  * it, a soft pulse and a light sheen across the mark, on one 1.2 s beat.
  * With reduced motion it is the still mark and ring.
+ *
+ * Without `label` it is decorative (hidden from screen readers), for spots
+ * that announce the loading state themselves.
  */
 export function HoneLoader({
   label,
   className,
 }: {
   /** Read to screen readers, e.g. "Loading video". */
-  label: string;
+  label?: string;
   className?: string;
 }) {
   const reducedMotion = useReducedMotion() ?? false;
@@ -35,8 +38,9 @@ export function HoneLoader({
 
   return (
     <span
-      role="status"
+      role={label ? "status" : undefined}
       aria-label={label}
+      aria-hidden={label ? undefined : true}
       className={cn("relative inline-flex size-16 shrink-0", className)}
     >
       {/* Soft halo breathing out of the mark. */}

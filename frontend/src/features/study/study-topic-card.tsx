@@ -5,6 +5,10 @@ import { ChevronDown } from "lucide-react";
 
 import { AppCard } from "@/components/app/app-card";
 import { useAppLocale } from "@/features/app-locale/app-locale-provider";
+import {
+  TranslatingBadge,
+  TranslatingText,
+} from "@/features/study/content-translation-ui";
 import { getTopicCardLabels } from "@/features/study/lib/format-topic-angle";
 import { ReviewPriorityIndicator } from "@/features/study/review-priority-indicator";
 import { cn } from "@/lib/utils";
@@ -33,6 +37,14 @@ type StudyTopicCardProps = {
   /** Buttons pinned to the bottom of the card. */
   actions?: ReactNode;
   selected?: boolean;
+  /**
+   * The text is being re-fetched in the new UI language: show placeholder
+   * lines over it (the card keeps its size). Actions are disabled by the
+   * caller.
+   */
+  translating?: boolean;
+  /** Position in the list, to stagger the translation shimmer. */
+  index?: number;
   className?: string;
 };
 
@@ -50,6 +62,8 @@ export function StudyTopicCard({
   metaAction,
   actions,
   selected = false,
+  translating = false,
+  index = 0,
   className,
 }: StudyTopicCardProps) {
   const { t } = useAppLocale();
@@ -75,6 +89,7 @@ export function StudyTopicCard({
   return (
     <AppCard
       as="li"
+      aria-busy={translating || undefined}
       className={cn(
         "flex h-full min-w-0 flex-col p-5",
         selected && "ring-2 ring-jade ring-offset-2",
@@ -83,7 +98,9 @@ export function StudyTopicCard({
     >
       <div className="flex min-h-5 min-w-0 items-center gap-3">
         {leading}
-        {eyebrow ? (
+        {translating ? (
+          <TranslatingBadge className="flex-1" />
+        ) : eyebrow ? (
           <p className="min-w-0 flex-1 truncate text-xs font-medium text-text-base">
             {eyebrow}
           </p>
@@ -92,42 +109,44 @@ export function StudyTopicCard({
         )}
         <ReviewPriorityIndicator priority={item.priority} />
       </div>
-      <Heading className="mt-1.5 text-base leading-snug font-semibold wrap-break-word text-ink-black">
-        {title}
-      </Heading>
+      <TranslatingText translating={translating} index={index}>
+        <Heading className="mt-1.5 text-base leading-snug font-semibold wrap-break-word text-ink-black">
+          {title}
+        </Heading>
 
-      {item.description && (
-        <div className="mt-2">
-          <p
-            id={descriptionId}
-            ref={descriptionRef}
-            className={cn(
-              "text-sm leading-relaxed whitespace-pre-line text-text-base",
-              !expanded && "line-clamp-3",
-            )}
-          >
-            {item.description}
-          </p>
-          {(clamped || expanded) && (
-            <button
-              type="button"
-              aria-expanded={expanded}
-              aria-controls={descriptionId}
-              onClick={() => setExpanded((value) => !value)}
-              className="-ml-1 mt-1 inline-flex min-h-9 cursor-pointer items-center gap-1 rounded-full px-1 text-xs font-semibold text-jade-deep transition-colors hover:text-ink-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jade"
+        {item.description && (
+          <div className="mt-2">
+            <p
+              id={descriptionId}
+              ref={descriptionRef}
+              className={cn(
+                "text-sm leading-relaxed whitespace-pre-line text-text-base",
+                !expanded && "line-clamp-3",
+              )}
             >
-              {expanded ? t.study.item.showLess : t.study.item.showMore}
-              <ChevronDown
-                aria-hidden="true"
-                className={cn(
-                  "h-3.5 w-3.5 transition-transform",
-                  expanded && "rotate-180",
-                )}
-              />
-            </button>
-          )}
-        </div>
-      )}
+              {item.description}
+            </p>
+            {(clamped || expanded) && (
+              <button
+                type="button"
+                aria-expanded={expanded}
+                aria-controls={descriptionId}
+                onClick={() => setExpanded((value) => !value)}
+                className="-ml-1 mt-1 inline-flex min-h-9 cursor-pointer items-center gap-1 rounded-full px-1 text-xs font-semibold text-jade-deep transition-colors hover:text-ink-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jade"
+              >
+                {expanded ? t.study.item.showLess : t.study.item.showMore}
+                <ChevronDown
+                  aria-hidden="true"
+                  className={cn(
+                    "h-3.5 w-3.5 transition-transform",
+                    expanded && "rotate-180",
+                  )}
+                />
+              </button>
+            )}
+          </div>
+        )}
+      </TranslatingText>
 
       {(meta || metaAction || actions) && (
         <div className="mt-auto pt-4">

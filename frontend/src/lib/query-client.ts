@@ -3,6 +3,7 @@ import { toast } from "sonner";
 
 import { APP_MESSAGES } from "@/features/app-locale/messages";
 import { currentLocale, getErrorMessage } from "@/lib/api/error-copy";
+import { isNoticedTranslationFailure } from "@/lib/query/localized-queries";
 import {
   OFFLINE_HISTORY_MAX_AGE,
   OFFLINE_HISTORY_ROOTS,
@@ -19,6 +20,10 @@ export const queryClient = new QueryClient({
 
       // Offline, every refetch fails; the offline banner already says why.
       if (isOffline()) return;
+
+      // A failed translation after a language switch: the screen keeps the
+      // original text and says so itself.
+      if (isNoticedTranslationFailure(query)) return;
 
       // Outside React: read the UI language from the shared locale cookie.
       const locale = currentLocale();

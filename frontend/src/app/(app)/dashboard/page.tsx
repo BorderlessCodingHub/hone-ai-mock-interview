@@ -21,6 +21,7 @@ import {
 } from "@/features/dashboard/review-items-grid";
 import { SessionsTable } from "@/features/dashboard/sessions-table";
 import { useReviewItems } from "@/lib/query/hooks/use-review-items";
+import { useContentTranslation } from "@/lib/query/hooks/use-content-translation";
 import { useSessions } from "@/lib/query/hooks/use-sessions";
 
 const TABS = ["overview", "feedback"] as const;
@@ -31,13 +32,17 @@ export default function DashboardPage() {
   const [activeTab, setActiveTab] = useState<(typeof TABS)[number]>("overview");
   const sessionsQuery = useSessions();
   const reviewQuery = useReviewItems();
+  const reviewTranslation = useContentTranslation(reviewQuery);
 
   const sessions = sessionsQuery.data?.sessions ?? [];
   const reviewItems = reviewQuery.data?.reviewItems ?? [];
   const stats = deriveDashboardStats(sessions);
 
   const isLoading = sessionsQuery.isLoading || reviewQuery.isLoading;
-  const error = sessionsQuery.error ?? reviewQuery.error;
+  // A failed translation keeps the original list on screen with a note.
+  const error =
+    sessionsQuery.error ??
+    (reviewTranslation.failed ? null : reviewQuery.error);
   const isRetrying = sessionsQuery.isFetching || reviewQuery.isFetching;
 
   function retryFailedQueries() {
@@ -179,7 +184,11 @@ export default function DashboardPage() {
 
             <div data-tour="tour-review-items" className="space-y-4">
               <ReviewItemsSectionHeader />
-              <ReviewItemsGrid items={reviewItems} limit={3} />
+              <ReviewItemsGrid
+                items={reviewItems}
+                limit={3}
+                translation={reviewTranslation}
+              />
             </div>
 
             <div data-tour="tour-sessions" className="space-y-4">
@@ -225,7 +234,10 @@ export default function DashboardPage() {
         {!isLoading && !error && (
           <>
             <ReviewItemsSectionHeader />
-            <ReviewItemsGrid items={reviewItems} />
+            <ReviewItemsGrid
+              items={reviewItems}
+              translation={reviewTranslation}
+            />
           </>
         )}
       </div>

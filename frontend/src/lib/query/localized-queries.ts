@@ -40,6 +40,30 @@ export function isLocalizedQueryKey(queryKey: QueryKey): boolean {
   );
 }
 
+/** When the UI language last changed (0: not in this page load). */
+let lastLocaleRefreshAt = 0;
+
+/**
+ * Meta flag for localized queries whose screens show their own note when the
+ * translated refetch fails (the original text stays on screen), so the
+ * global "couldn't refresh" toast is not shown on top of it.
+ */
+export const TRANSLATION_NOTICE_META = { showsTranslationNotice: true };
+
+/**
+ * True when a failed fetch was the translation after a language switch of a
+ * query whose screen reports it itself: its data predates the switch.
+ */
+export function isNoticedTranslationFailure(query: {
+  meta?: Record<string, unknown>;
+  state: { dataUpdatedAt: number };
+}): boolean {
+  return (
+    query.meta?.showsTranslationNotice === true &&
+    query.state.dataUpdatedAt < lastLocaleRefreshAt
+  );
+}
+
 const localizedPredicate = (query: { queryKey: QueryKey }) =>
   isLocalizedQueryKey(query.queryKey);
 
@@ -54,6 +78,7 @@ const localizedPredicate = (query: { queryKey: QueryKey }) =>
 export async function refreshLocalizedQueries(
   queryClient: QueryClient,
 ): Promise<void> {
+  lastLocaleRefreshAt = Date.now();
   queryClient.removeQueries({
     predicate: localizedPredicate,
     type: "inactive",

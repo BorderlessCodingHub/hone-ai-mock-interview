@@ -34,6 +34,13 @@ export const common: CommonMessages = {
   required: "Obrigatório",
   none: "Nenhum",
   comingSoon: "Em breve",
+  translation: {
+    translating: "Traduzindo…",
+    announce: "Traduzindo itens de estudo",
+    done: "Itens de estudo traduzidos",
+    failedTitle: "Mostrando o texto original",
+    failedMessage: "Não foi possível traduzir estes itens agora.",
+  },
   somethingWentWrong: "Algo deu errado.",
   countOf: (current: number, total: number) => `${current} de ${total}`,
 };

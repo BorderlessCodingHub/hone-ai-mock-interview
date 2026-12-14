@@ -7,6 +7,7 @@ import { reviewItemsApi } from "@/lib/api/review-items";
 import type { ReviewItemsStatusFilter } from "@/types/review-items";
 
 import { queryKeys } from "../keys";
+import { TRANSLATION_NOTICE_META } from "../localized-queries";
 
 export function useReviewItems(status: ReviewItemsStatusFilter = "active") {
   const { fetchWithAuth, isAuthenticated } = useAuth();
@@ -15,5 +16,7 @@ export function useReviewItems(status: ReviewItemsStatusFilter = "active") {
     queryKey: queryKeys.reviewItems(status),
     queryFn: () => fetchWithAuth((token) => reviewItemsApi.list(token, status)),
     enabled: isAuthenticated,
+    // Its screens keep the old text with a note if translation fails.
+    meta: TRANSLATION_NOTICE_META,
   });
 }

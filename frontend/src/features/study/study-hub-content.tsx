@@ -30,6 +30,11 @@ import { useWeakAnswers } from "@/lib/query/hooks/use-weak-answers";
 import { AppEmptyState } from "@/components/app/app-empty-state";
 import { AppPageHeader } from "@/components/app/app-page-header";
 import { AppErrorState } from "@/components/app/app-error-state";
+import {
+  ContentTranslationAnnouncer,
+  ContentTranslationNotice,
+} from "@/features/study/content-translation-ui";
+import { useContentTranslation } from "@/lib/query/hooks/use-content-translation";
 
 const ALL_TABS: StudyTab[] = ["active", "learned", "insufficient"];
 
@@ -68,7 +73,15 @@ export function StudyHubContent() {
     [reviewQuery.data?.reviewItems],
   );
 
+  const reviewTranslation = useContentTranslation(reviewQuery);
+  // A failed translation keeps the original list on screen with a note.
+  const reviewError = reviewTranslation.failed ? null : reviewQuery.error;
+
   const weakAnswersQuery = useWeakAnswers();
+  const weakAnswersTranslation = useContentTranslation(weakAnswersQuery);
+  const weakAnswersError = weakAnswersTranslation.failed
+    ? null
+    : weakAnswersQuery.error;
   const weakAnswers = useMemo(
     () => weakAnswersQuery.data?.weakAnswers ?? [],
     [weakAnswersQuery.data?.weakAnswers],
@@ -139,11 +152,15 @@ export function StudyHubContent() {
 
   const showSelection = activeTab === "active" && items.length > 0;
   const inactiveTabs = ALL_TABS.filter((tab) => tab !== activeTab);
+  // While the list is being translated its text is a placeholder: hold the
+  // actions until the translated version is on screen.
   const isItemPending = (itemId: string) =>
+    reviewTranslation.translating ||
     (updateStatus.isPending && updateStatus.variables?.itemId === itemId) ||
     (deleteReviewItem.isPending && deleteReviewItem.variables === itemId);
   const isWeakAnswerPending = (id: string) =>
-    deleteWeakAnswer.isPending && deleteWeakAnswer.variables === id;
+    weakAnswersTranslation.translating ||
+    (deleteWeakAnswer.isPending && deleteWeakAnswer.variables === id);
 
   return (
     <div className="space-y-6 pb-20">
@@ -168,6 +185,20 @@ export function StudyHubContent() {
         tabIndex={0}
         className="space-y-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jade focus-visible:ring-offset-2"
       >
+        <ContentTranslationAnnouncer
+          translation={
+            activeTab === "insufficient"
+              ? weakAnswersTranslation
+              : reviewTranslation
+          }
+        />
+        {activeTab !== "insufficient" && (
+          <ContentTranslationNotice translation={reviewTranslation} />
+        )}
+        {activeTab === "insufficient" && (
+          <ContentTranslationNotice translation={weakAnswersTranslation} />
+        )}
+
         {activeTab !== "insufficient" && reviewQuery.isLoading && (
           <div
             className="flex items-center gap-2 py-12 text-sm text-text-base"
@@ -178,7 +209,7 @@ export function StudyHubContent() {
           </div>
         )}
 
-        {activeTab !== "insufficient" && reviewQuery.error && (
+        {activeTab !== "insufficient" && reviewError && (
           <AppErrorState
             variant="inline"
             title={t.study.hub.topicsErrorTitle}
@@ -191,7 +222,7 @@ export function StudyHubContent() {
 
         {activeTab !== "insufficient" &&
           !reviewQuery.isLoading &&
-          !reviewQuery.error &&
+          !reviewError &&
           items.length === 0 &&
           activeTab === "active" && (
             <AppEmptyState
@@ -211,7 +242,7 @@ export function StudyHubContent() {
 
         {activeTab !== "insufficient" &&
           !reviewQuery.isLoading &&
-          !reviewQuery.error &&
+          !reviewError &&
           items.length === 0 &&
           activeTab === "learned" && (
             <AppEmptyState title={t.study.hub.emptyLearnedTitle} />
@@ -219,16 +250,18 @@ export function StudyHubContent() {
 
         {activeTab !== "insufficient" &&
           !reviewQuery.isLoading &&
-          !reviewQuery.error &&
+          !reviewError &&
           items.length > 0 && (
             // Columns follow the hub's width (it shares the row with the
             // history sidebar), not the viewport.
             <div className="@container">
               <ul className="grid list-none gap-4 @xl:grid-cols-2 @5xl:grid-cols-3">
-                {items.map((item) => (
+                {items.map((item, index) => (
                   <StudyItemCard
                     key={item.id}
                     item={item}
+                    index={index}
+                    translating={reviewTranslation.translating}
                     selectable={showSelection}
                     selected={effectiveSelectedIds.has(item.id)}
                     onSelectToggle={
@@ -309,7 +342,7 @@ export function StudyHubContent() {
           </div>
         )}
 
-        {activeTab === "insufficient" && weakAnswersQuery.error && (
+        {activeTab === "insufficient" && weakAnswersError && (
           <AppErrorState
             variant="inline"
             title={t.study.hub.answersErrorTitle}
@@ -322,7 +355,7 @@ export function StudyHubContent() {
 
         {activeTab === "insufficient" &&
           !weakAnswersQuery.isLoading &&
-          !weakAnswersQuery.error &&
+          !weakAnswersError &&
           weakAnswers.length === 0 && (
             <AppEmptyState
               icon={<AlertTriangle className="h-6 w-6" />}
@@ -333,13 +366,15 @@ export function StudyHubContent() {
 
         {activeTab === "insufficient" &&
           !weakAnswersQuery.isLoading &&
-          !weakAnswersQuery.error &&
+          !weakAnswersError &&
           weakAnswers.length > 0 && (
             <ul className="list-none space-y-4">
-              {weakAnswers.map((item) => (
+              {weakAnswers.map((item, index) => (
                 <WeakAnswerCard
                   key={item.id}
                   item={item}
+                  index={index}
+                  translating={weakAnswersTranslation.translating}
                   onDelete={
                     !offline && !isWeakAnswerPending(item.id)
                       ? () => handleDeleteWeakAnswer(item.id)

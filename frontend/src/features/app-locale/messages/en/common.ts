@@ -36,6 +36,14 @@ export const common = {
   required: "Required",
   none: "None",
   comingSoon: "Coming soon",
+  /** AI-generated text being re-fetched in the new UI language. */
+  translation: {
+    translating: "Translating…",
+    announce: "Translating study items",
+    done: "Study items translated",
+    failedTitle: "Showing the original text",
+    failedMessage: "We couldn't translate these items right now.",
+  },
   somethingWentWrong: "Something went wrong.",
   /** "3 of 5", e.g. progress through a list. */
   countOf: (current: number, total: number) => `${current} of ${total}`,
