@@ -2,13 +2,19 @@
 
 import { useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { EVENTS, Joyride, STATUS, type EventData, type Step } from "react-joyride";
+import {
+  EVENTS,
+  Joyride,
+  STATUS,
+  type EventData,
+  type Step,
+} from "react-joyride";
 
 import { useAppLocale } from "@/features/app-locale/app-locale-provider";
 import type { AppMessages } from "@/features/app-locale/messages";
 import { trackEvent } from "@/lib/analytics";
 
-import { useOnboardingTutorial } from "./use-onboarding-tutorial";
+import type { useOnboardingTutorial } from "./use-onboarding-tutorial";
 
 function isMobileViewport(): boolean {
   if (typeof window === "undefined") return false;
@@ -97,11 +103,17 @@ function buildSteps(t: AppMessages, isMobile: boolean): Step[] {
   ];
 }
 
-export function OnboardingTour({ ready }: { ready: boolean }) {
+/**
+ * The guided dashboard tour. FirstRunGate mounts it once the first-run flow
+ * is closed and the dashboard has loaded, and owns the tutorial state.
+ */
+export function OnboardingTour({
+  shouldRun,
+  complete,
+}: Pick<ReturnType<typeof useOnboardingTutorial>, "shouldRun" | "complete">) {
   const { t } = useAppLocale();
   const [isMobile] = useState(isMobileViewport);
   const steps = useMemo(() => buildSteps(t, isMobile), [t, isMobile]);
-  const { shouldRun, complete } = useOnboardingTutorial();
   const router = useRouter();
   const searchParams = useSearchParams();
   const manualTrigger = searchParams.get("tour") === "1";
@@ -126,7 +138,7 @@ export function OnboardingTour({ ready }: { ready: boolean }) {
 
   return (
     <Joyride
-      run={(shouldRun || manualTrigger) && ready}
+      run={shouldRun || manualTrigger}
       steps={steps}
       continuous
       scrollToFirstStep

@@ -14,7 +14,7 @@ import {
   DashboardOverviewSkeleton,
 } from "@/features/dashboard/dashboard-skeleton";
 import { deriveDashboardStats } from "@/features/dashboard/lib/stats";
-import { OnboardingTour } from "@/features/onboarding/onboarding-tour";
+import { FirstRunGate } from "@/features/onboarding/first-run-gate";
 import {
   ReviewItemsGrid,
   ReviewItemsSectionHeader,
@@ -197,11 +197,10 @@ export default function DashboardPage() {
         )}
       </div>
 
-      {!isLoading && !error && (
-        <Suspense fallback={null}>
-          <OnboardingTour ready />
-        </Suspense>
-      )}
+      {/* The first-run flow (stories, questions, plan), then the tour. */}
+      <Suspense fallback={null}>
+        <FirstRunGate dashboardReady={!isLoading && !error} />
+      </Suspense>
 
       <div
         id="dashboard-panel-feedback"
