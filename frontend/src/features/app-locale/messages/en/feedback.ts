@@ -9,6 +9,13 @@ export const feedback = {
     mid: "Mid",
     senior: "Senior",
   },
+  session: {
+    title: (level: string) => `Mock interview · ${level}`,
+    questions: (count: number) =>
+      `${count} ${count === 1 ? "question" : "questions"}`,
+    resumeLine: (resumeName: string) => `Resume: ${resumeName}`,
+    completed: "Completed",
+  },
   list: {
     /** Completes the panel toggle's "Show …" / "Hide …". */
     toggleLabel: "feedback reports",
@@ -20,8 +27,7 @@ export const feedback = {
     emptyDescription: "Complete an interview to see its feedback here.",
     goPractice: "Go practice",
     deleteTitle: "Delete feedback",
-    deleteAriaLabel: (resumeName: string) =>
-      `Delete feedback for ${resumeName}`,
+    deleteAriaLabel: (label: string) => `Delete feedback: ${label}`,
   },
   deleteDialog: {
     title: "Delete this feedback?",
@@ -35,7 +41,6 @@ export const feedback = {
     "Choose a completed interview evaluation to review its details and generated topics.",
   detail: {
     title: "Feedback details",
-    sourceResume: (resumeName: string) => `Source CV: ${resumeName}`,
     loading: "Loading feedback details…",
     errorTitle: "We couldn't load this feedback",
     errorFallback: "Failed to load feedback details",

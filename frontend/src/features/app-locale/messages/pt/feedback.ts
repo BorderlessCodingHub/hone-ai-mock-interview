@@ -9,6 +9,13 @@ export const feedback: FeedbackMessages = {
     mid: "Pleno",
     senior: "Sênior",
   },
+  session: {
+    title: (level: string) => `Entrevista simulada · ${level}`,
+    questions: (count: number) =>
+      `${count} ${count === 1 ? "pergunta" : "perguntas"}`,
+    resumeLine: (resumeName: string) => `Currículo: ${resumeName}`,
+    completed: "Concluída",
+  },
   list: {
     toggleLabel: "relatórios de feedback",
     backToReport: "Voltar ao relatório",
@@ -19,8 +26,7 @@ export const feedback: FeedbackMessages = {
     emptyDescription: "Conclua uma entrevista para ver o feedback dela aqui.",
     goPractice: "Ir praticar",
     deleteTitle: "Excluir feedback",
-    deleteAriaLabel: (resumeName: string) =>
-      `Excluir feedback de ${resumeName}`,
+    deleteAriaLabel: (label: string) => `Excluir feedback: ${label}`,
   },
   deleteDialog: {
     title: "Excluir este feedback?",
@@ -34,7 +40,6 @@ export const feedback: FeedbackMessages = {
     "Escolha a avaliação de uma entrevista concluída para ver os detalhes e os tópicos gerados.",
   detail: {
     title: "Detalhes do feedback",
-    sourceResume: (resumeName: string) => `Currículo: ${resumeName}`,
     loading: "Carregando detalhes do feedback…",
     errorTitle: "Não foi possível carregar este feedback",
     errorFallback: "Não foi possível carregar os detalhes do feedback",

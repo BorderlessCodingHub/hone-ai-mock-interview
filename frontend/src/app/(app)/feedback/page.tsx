@@ -2,11 +2,16 @@
 
 import { useState, type MouseEvent } from "react";
 import ReactMarkdown from "react-markdown";
-import { Trash2, MessageSquare, Loader2, AlertCircle } from "lucide-react";
+import {
+  Trash2,
+  MessageSquare,
+  Loader2,
+  AlertCircle,
+  FileText,
+} from "lucide-react";
 
 import { useAppLocale } from "@/features/app-locale/app-locale-provider";
 import { useOfflineLock } from "@/lib/use-offline-lock";
-import { formatDate } from "@/features/app-locale/lib/format";
 import { AppShell } from "@/features/dashboard/app-shell";
 import { useConfirmDialog } from "@/components/providers/confirm-dialog-provider";
 import { useSessions } from "@/lib/query/hooks/use-sessions";
@@ -16,11 +21,16 @@ import { useReviewItems } from "@/lib/query/hooks/use-review-items";
 import { useContentTranslation } from "@/lib/query/hooks/use-content-translation";
 import { ReviewItemsGrid } from "@/features/dashboard/review-items-grid";
 import {
+  CompletedBadge,
   EndedEarlyBadge,
   SkippedCountBadge,
 } from "@/features/interview/ended-early-badge";
 import { getInterviewActionsCopy } from "@/features/interview/interview-actions-copy";
 import { markdownClassName } from "@/features/interview/interview-message-bubble";
+import {
+  buildSessionTitle,
+  type SessionTitle,
+} from "@/features/feedback/lib/session-title";
 import { countSkippedQuestions } from "@/features/interview/lib/interview-actions";
 import { cn } from "@/lib/utils";
 import type { SessionMessage } from "@/types/interview";
@@ -39,13 +49,36 @@ function getClosingFeedback(messages: SessionMessage[]): string | null {
   return null;
 }
 
+/** The résumé a report came from: small, secondary, truncated. */
+function ResumeLine({
+  label,
+  className,
+}: {
+  label: string;
+  className?: string;
+}) {
+  if (!label) return null;
+  return (
+    <span
+      className={cn(
+        "flex min-w-0 items-center gap-1 text-text-base",
+        className,
+      )}
+      title={label}
+    >
+      <FileText className="size-3 shrink-0" aria-hidden />
+      <span className="truncate">{label}</span>
+    </span>
+  );
+}
+
 function SessionFeedbackDetail({
   sessionId,
-  resumeName,
+  info,
   endedEarly,
 }: {
   sessionId: string;
-  resumeName: string;
+  info: SessionTitle | null;
   endedEarly: boolean;
 }) {
   const { t, locale } = useAppLocale();
@@ -83,8 +116,18 @@ function SessionFeedbackDetail({
       <div className="h-full space-y-4 overflow-y-auto overscroll-contain p-4 sm:space-y-6 sm:p-6 doc-scroll:h-auto doc-scroll:overflow-visible">
         <AppPageHeader
           headingLevel={2}
-          title={t.feedback.detail.title}
-          description={t.feedback.detail.sourceResume(resumeName)}
+          eyebrow={t.feedback.detail.title}
+          title={info?.title ?? t.feedback.detail.title}
+          description={
+            info && (
+              <>
+                <span className="block">
+                  {[info.fullDate, info.questions].filter(Boolean).join(" · ")}
+                </span>
+                <ResumeLine label={info.resumeLine} className="mt-1 text-xs" />
+              </>
+            )
+          }
         />
         <AppErrorState
           title={t.feedback.detail.errorTitle}
@@ -101,20 +144,32 @@ function SessionFeedbackDetail({
     <div className="h-full space-y-4 overflow-y-auto overscroll-contain p-4 sm:space-y-6 sm:p-6 doc-scroll:h-auto doc-scroll:overflow-visible">
       <AppPageHeader
         headingLevel={2}
-        title={t.feedback.detail.title}
-        description={t.feedback.detail.sourceResume(resumeName)}
+        eyebrow={t.feedback.detail.title}
+        title={info?.title ?? t.feedback.detail.title}
+        description={
+          info && (
+            <>
+              <span className="block">
+                {[info.fullDate, info.questions].filter(Boolean).join(" · ")}
+              </span>
+              <ResumeLine label={info.resumeLine} className="mt-1 text-xs" />
+            </>
+          )
+        }
       />
 
-      {(endedEarly || skippedCount > 0) && (
-        <div className="-mt-1 flex flex-wrap items-center gap-1.5 sm:-mt-3">
-          {endedEarly && <EndedEarlyBadge />}
-          {skippedCount > 0 && (
-            <SkippedCountBadge
-              label={getInterviewActionsCopy(locale).skippedCount(skippedCount)}
-            />
-          )}
-        </div>
-      )}
+      <div className="-mt-1 flex flex-wrap items-center gap-1.5 sm:-mt-3">
+        {endedEarly ? (
+          <EndedEarlyBadge />
+        ) : (
+          <CompletedBadge label={t.feedback.session.completed} />
+        )}
+        {skippedCount > 0 && (
+          <SkippedCountBadge
+            label={getInterviewActionsCopy(locale).skippedCount(skippedCount)}
+          />
+        )}
+      </div>
 
       {closingFeedback ? (
         <div className="space-y-2 border-t border-border-hairline pt-4">
@@ -237,8 +292,9 @@ function FeedbackContent() {
   const selectedSession = finishedSessions.find(
     (s) => s.id === resolvedSessionId,
   );
-  const selectedResumeName =
-    selectedSession?.resumeName ?? t.feedback.resumeFallback;
+  const selectedInfo = selectedSession
+    ? buildSessionTitle(selectedSession, t.feedback, locale)
+    : null;
 
   return (
     <div className="flex h-full min-h-0 flex-col overflow-hidden lg:flex-row doc-scroll:h-auto doc-scroll:overflow-visible">
@@ -268,11 +324,11 @@ function FeedbackContent() {
           </h1>
           {!isMobileListOpen && selectedSession && (
             <p className="flex min-w-0 flex-1 items-baseline text-xs text-text-base lg:hidden">
-              <span className="min-w-0 truncate font-semibold text-ink-black">
-                {selectedResumeName}
+              <span className="shrink-0 font-semibold text-ink-black">
+                {selectedInfo?.title}
               </span>
-              <span className="shrink-0 whitespace-pre">
-                {` · ${t.feedback.levels[selectedSession.level]} · ${formatDate(locale, selectedSession.createdAt)}`}
+              <span className="min-w-0 truncate whitespace-pre">
+                {` · ${selectedInfo?.date}`}
               </span>
             </p>
           )}
@@ -333,7 +389,7 @@ function FeedbackContent() {
           ) : (
             finishedSessions.map((sess) => {
               const isActive = resolvedSessionId === sess.id;
-              const resumeName = sess.resumeName;
+              const info = buildSessionTitle(sess, t.feedback, locale);
 
               return (
                 <div
@@ -352,17 +408,21 @@ function FeedbackContent() {
                     className="flex min-h-11 min-w-0 flex-1 cursor-pointer flex-col gap-1 rounded-xl p-1.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jade focus-visible:ring-offset-2"
                   >
                     <span className="truncate text-xs font-semibold text-ink-black">
-                      {resumeName}
+                      {info.title}
                     </span>
-                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] text-text-base">
-                      <span className="font-semibold text-text-base">
-                        {t.feedback.levels[sess.level]}
-                      </span>
-                      <span>•</span>
-                      <span className="whitespace-nowrap">
-                        {formatDate(locale, sess.createdAt)}
-                      </span>
-                      {sess.endedEarly && <EndedEarlyBadge />}
+                    <span className="text-[10px] text-text-base">
+                      {info.subtitle}
+                    </span>
+                    <ResumeLine
+                      label={info.resumeLine}
+                      className="text-[10px]"
+                    />
+                    <span className="flex">
+                      {sess.endedEarly ? (
+                        <EndedEarlyBadge />
+                      ) : (
+                        <CompletedBadge label={t.feedback.session.completed} />
+                      )}
                     </span>
                   </button>
 
@@ -371,7 +431,9 @@ function FeedbackContent() {
                     disabled={deletingId === sess.id || offline}
                     onClick={(e) => handleDeleteSession(sess.id, e)}
                     className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-border-hairline text-red-700 transition-colors hover:bg-red-50 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600 focus-visible:ring-offset-2"
-                    aria-label={t.feedback.list.deleteAriaLabel(resumeName)}
+                    aria-label={t.feedback.list.deleteAriaLabel(
+                      `${info.title}, ${info.subtitle}`,
+                    )}
                     title={offlineHint ?? t.feedback.list.deleteTitle}
                   >
                     {deletingId === sess.id ? (
@@ -403,7 +465,7 @@ function FeedbackContent() {
         ) : resolvedSessionId ? (
           <SessionFeedbackDetail
             sessionId={resolvedSessionId}
-            resumeName={selectedResumeName}
+            info={selectedInfo}
             endedEarly={selectedSession?.endedEarly ?? false}
           />
         ) : (
