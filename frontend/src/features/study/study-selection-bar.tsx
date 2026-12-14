@@ -41,6 +41,7 @@ export function StudySelectionBar({
   // the fixed tab bar (--app-sticky-bottom).
   return (
     <div
+      data-tab-bar-rest={hideOnPhone ? undefined : ""}
       className={`sticky -bottom-4 z-10 -mx-4 border-t border-border-hairline bg-paper-white px-4 py-2 pb-[max(0.5rem,var(--app-safe-bottom))] sm:-bottom-6 sm:-mx-6 sm:px-6 md:-bottom-8 md:-mx-10 md:px-10 md:py-3 md:pb-[max(0.75rem,var(--app-safe-bottom))] doc-scroll:bottom-(--app-sticky-bottom) ${hideOnPhone ? "max-md:hidden" : ""}`}
     >
       {quotaExhausted && quotaHint && (

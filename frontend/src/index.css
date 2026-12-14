@@ -382,15 +382,41 @@ html:has(.app-shell) body {
 }
 
 @media (max-width: 767px) {
-  /* The bottom tab bar already pads for the home indicator. */
+  /* The bottom tab bar already pads for the home indicator. It floats over
+     the page (content scrolls behind the pill), so the page reserves its
+     slot instead: --app-tab-bar-space is the room main leaves at its end,
+     0 while the bar steps aside for typing. */
   .app-shell[data-tab-bar] {
     --app-safe-bottom: 0px;
+    --app-tab-bar-space: calc(
+      var(--app-tab-bar-height, 0px) + env(safe-area-inset-bottom, 0px)
+    );
   }
 
-  /* Floating layers (toasts, the install banner) rise above the tab bar
-     (h-14 + hairline border). */
+  /* The installed app keeps a locked shell: the slot overlays the bottom
+     of the column instead of taking room in it (a browser tab fixes it to
+     the viewport, below). Transparent: only the pill takes taps. */
+  .app-shell[data-tab-bar] .app-tab-bar {
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: 30;
+    background: transparent;
+  }
+
+  /* Where something rests on the tab bar (a chat composer, a sticky action
+     bar), the page would show through the gap under it: the slot stays
+     solid there, so the composer reads as the page's floor. */
+  .app-shell[data-tab-bar]:has([data-chat-composer], [data-tab-bar-rest])
+    .app-tab-bar {
+    background: var(--color-paper-white);
+  }
+
+  /* The tab bar's slot: the floating pill (h-14) plus its 0.5rem margins
+     above and below; the home indicator inset is added where it is used.
+     Floating layers (toasts, the install banner) rise above it. */
   html:has(.app-shell[data-tab-bar]) {
-    --app-tab-bar-height: calc(3.5rem + 1px);
+    --app-tab-bar-height: 4.5rem;
   }
 
   html:has(.app-shell[data-tab-bar]) .pwa-install-banner {
@@ -477,6 +503,7 @@ html:has(.app-shell) body {
 
   .app-shell[data-tab-bar]:has([data-chat-composer][data-expanded]) {
     --app-safe-bottom: env(safe-area-inset-bottom, 0px);
+    --app-tab-bar-space: 0px;
   }
 
   html[data-keyboard-open]
@@ -540,6 +567,7 @@ html:has(.app-shell) body {
       ):focus
     ) {
     --app-safe-bottom: env(safe-area-inset-bottom, 0px);
+    --app-tab-bar-space: 0px;
   }
 
   /* An open iOS keyboard covers the home indicator, so no bottom inset is
@@ -549,6 +577,39 @@ html:has(.app-shell) body {
   html[data-keyboard-open]
     .app-shell[data-tab-bar]:has(:focus, [data-chat-composer][data-expanded]) {
     --app-safe-bottom: 0px;
+  }
+}
+
+/* The phone tab bar's pill: frosted glass in the app's warm palette. The
+   page scrolls behind it, blurred and saturated; a hairline, a light top
+   edge and a soft shadow keep it legible on white pages. */
+.tab-pill-glass {
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  background: rgba(255, 253, 249, 0.55);
+  box-shadow:
+    0 0 0 0.5px rgba(23, 19, 17, 0.08),
+    0 10px 30px rgba(34, 28, 22, 0.14),
+    0 2px 6px rgba(34, 28, 22, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.3);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+}
+
+.tab-pill-glass-blob {
+  background: rgba(220, 233, 227, 0.88);
+  box-shadow:
+    inset 0 0 0 1px rgba(11, 139, 115, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.7),
+    0 2px 8px rgba(7, 99, 81, 0.12);
+}
+
+/* No backdrop blur: a near-opaque surface keeps the icons legible. */
+@supports not (
+  (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
+) {
+  .tab-pill-glass {
+    background: rgba(255, 253, 249, 0.94);
   }
 }
 
@@ -625,8 +686,8 @@ html:has(.app-shell) body {
       inset-inline: 0;
       bottom: 0;
       z-index: 30;
-      padding-inline: env(safe-area-inset-left, 0px)
-        env(safe-area-inset-right, 0px);
+      padding-inline: calc(1rem + env(safe-area-inset-left, 0px))
+        calc(1rem + env(safe-area-inset-right, 0px));
     }
   }
 

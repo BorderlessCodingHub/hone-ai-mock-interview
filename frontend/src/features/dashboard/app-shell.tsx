@@ -76,7 +76,7 @@ export function AppShell({
       <LayoutDebugOverlay />
 
       <div
-        className="app-shell-column flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
+        className="app-shell-column relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
         aria-hidden={sidebarOpen || undefined}
         inert={sidebarOpen || undefined}
       >
@@ -106,8 +106,8 @@ export function AppShell({
           data-full-bleed={noPadding ? "" : undefined}
           className={`app-shell-main relative min-h-0 flex-1 bg-paper-white ${
             noPadding
-              ? "flex flex-col overflow-hidden pb-[var(--app-safe-bottom)] *:min-h-0 *:flex-1"
-              : "overflow-y-auto overscroll-contain px-4 pt-4 pb-[calc(1.25rem+var(--app-safe-bottom))] sm:px-6 md:px-10 md:pt-8 md:pb-[calc(2rem+var(--app-safe-bottom))]"
+              ? "flex flex-col overflow-hidden pb-[calc(var(--app-safe-bottom)+var(--app-tab-bar-space,0px))] *:min-h-0 *:flex-1"
+              : "overflow-y-auto overscroll-contain px-4 pt-4 pb-[calc(1.25rem+var(--app-safe-bottom)+var(--app-tab-bar-space,0px))] sm:px-6 md:px-10 md:pt-8 md:pb-[calc(2rem+var(--app-safe-bottom))]"
           }`}
         >
           {children}
