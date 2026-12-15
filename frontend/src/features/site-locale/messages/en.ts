@@ -38,6 +38,8 @@ export const en = {
     },
     rights: "Hone. All rights reserved.",
     builtFor: "Built for engineers who take their craft seriously.",
+    founderLabel: "Founder",
+    founderLinkedinAriaLabel: "Pablo Cruz on LinkedIn",
   },
   video: {
     playing: "Demo · Playing",
@@ -268,7 +270,8 @@ export const en = {
       followUp: "Good. What breaks first when a celebrity posts",
       composer: "Type your answer…",
       feedbackTag: "Session feedback",
-      feedbackBody: "Strong trade-off framing. Go deeper on cache invalidation.",
+      feedbackBody:
+        "Strong trade-off framing. Go deeper on cache invalidation.",
       backlogTag: "Study backlog",
       backlog: [
         { topic: "Cache invalidation", tag: "New" },
@@ -308,7 +311,8 @@ export const en = {
     platforms: {
       eyebrow: "How to install",
       title: "Three steps on any device",
-      intro: "Hone installs from your browser in under a minute. Pick your device.",
+      intro:
+        "Hone installs from your browser in under a minute. Pick your device.",
       introDetected:
         "Hone installs from your browser in under a minute. Pick your device — we've preselected the one you're on.",
       tablistLabel: "Choose your device",

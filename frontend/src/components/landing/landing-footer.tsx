@@ -1,5 +1,6 @@
 "use client";
 
+import { Linkedin } from "lucide-react";
 import Link from "next/link";
 
 import { BORDERLESS_SOCIALS } from "@/components/info/borderless-socials";
@@ -23,6 +24,9 @@ const LINKS = {
 
 type LinkGroup = keyof typeof LINKS;
 
+const FOUNDER_NAME = "Pablo Cruz";
+const FOUNDER_LINKEDIN_URL =
+  "https://www.linkedin.com/in/pablo-cruz-5b937525b/";
 
 export default function LandingFooter() {
   const year = new Date().getFullYear();
@@ -82,9 +86,25 @@ export default function LandingFooter() {
           <p className="manrope text-sm text-[var(--color-ash-gray)]">
             © {year} {t.footer.rights}
           </p>
-          <p className="manrope text-sm text-[var(--color-smoke-gray)]">
-            {t.footer.builtFor}
-          </p>
+          <div className="manrope flex flex-col items-center gap-2 text-center text-sm text-[var(--color-smoke-gray)] md:flex-row md:gap-3 md:text-right">
+            <p>{t.footer.builtFor}</p>
+            <span aria-hidden="true" className="hidden md:inline">
+              ·
+            </span>
+            <p className="flex items-center gap-1.5">
+              <span>{t.footer.founderLabel}:</span>
+              <a
+                href={FOUNDER_LINKEDIN_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={t.footer.founderLinkedinAriaLabel}
+                className="inline-flex items-center gap-1.5 text-[var(--color-ash-gray)] transition-colors hover:text-[var(--color-ink-black)]"
+              >
+                {FOUNDER_NAME}
+                <Linkedin size={14} strokeWidth={1.5} aria-hidden="true" />
+              </a>
+            </p>
+          </div>
         </div>
       </div>
     </footer>

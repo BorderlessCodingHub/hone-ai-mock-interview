@@ -35,6 +35,8 @@ export const pt: SiteMessages = {
     },
     rights: "Hone. Todos os direitos reservados.",
     builtFor: "Feito para engenheiros que levam o ofício a sério.",
+    founderLabel: "Founder",
+    founderLinkedinAriaLabel: "Pablo Cruz no LinkedIn",
   },
   video: {
     playing: "Demo · Ao vivo",
@@ -152,7 +154,8 @@ export const pt: SiteMessages = {
     ],
     context: {
       idle: "Analisando a resposta do candidato sobre o trade-off entre consistência e disponibilidade.",
-      typing: "Avaliando a profundidade técnica da resposta sobre sistemas distribuídos…",
+      typing:
+        "Avaliando a profundidade técnica da resposta sobre sistemas distribuídos…",
       complete:
         "Demo concluída. Crie uma conta para fazer uma entrevista completa e personalizada.",
     },
@@ -241,7 +244,8 @@ export const pt: SiteMessages = {
     howToInstall: "Como instalar",
   },
   cta: {
-    title: "Experimente o Hone grátis. Primeira entrevista em menos de um minuto.",
+    title:
+      "Experimente o Hone grátis. Primeira entrevista em menos de um minuto.",
     body: "Envie seu currículo ou use o modo demo. Sem cartão de crédito.",
   },
   download: {
@@ -342,7 +346,8 @@ export const pt: SiteMessages = {
         },
         {
           title: "Escolha {icon} Adicionar à Tela de Início",
-          detail: "Role a folha de compartilhamento se a opção não aparecer logo.",
+          detail:
+            "Role a folha de compartilhamento se a opção não aparecer logo.",
           glyphLabel: "Adicionar",
         },
         {
@@ -354,7 +359,8 @@ export const pt: SiteMessages = {
       android: [
         {
           title: "Abra o {icon} menu do Chrome",
-          detail: "Ou toque no botão Instalar desta página quando ele aparecer.",
+          detail:
+            "Ou toque no botão Instalar desta página quando ele aparecer.",
           glyphLabel: "Menu",
         },
         {
@@ -376,7 +382,8 @@ export const pt: SiteMessages = {
         },
         {
           title: "Clique em {icon} na barra de endereço",
-          detail: "Não vê o ícone? Abra o menu do navegador e procure Instalar Hone.",
+          detail:
+            "Não vê o ícone? Abra o menu do navegador e procure Instalar Hone.",
           glyphLabel: "Instalar",
         },
         {
