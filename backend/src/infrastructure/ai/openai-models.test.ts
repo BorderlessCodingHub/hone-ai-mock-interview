@@ -50,7 +50,7 @@ describe("create*Model", () => {
     expect(chatOpenAIConstructorCalls).toHaveLength(1);
     const args = chatOpenAIConstructorCalls[0]!;
 
-    expect(args.model).toBe("gpt-5");
+    expect(args.model).toBe("gpt-6.2-sol");
     expect(args).not.toHaveProperty("promptCacheRetention");
     expect(args.timeout).toBe(120_000);
     expect(args.maxRetries).toBe(2);
@@ -67,7 +67,7 @@ describe("create*Model", () => {
     expect(chatOpenAIConstructorCalls).toHaveLength(1);
     const args = chatOpenAIConstructorCalls[0]!;
 
-    expect(args.model).toBe("gpt-5-nano");
+    expect(args.model).toBe("gpt-6-luna");
     expect(args).not.toHaveProperty("reasoning");
     expect(args).not.toHaveProperty("reasoningEffort");
     expect(args).not.toHaveProperty("maxRetries");
@@ -81,7 +81,7 @@ describe("create*Model", () => {
     expect(chatOpenAIConstructorCalls).toHaveLength(1);
     const args = chatOpenAIConstructorCalls[0]!;
 
-    expect(args.model).toBe("gpt-5-nano");
+    expect(args.model).toBe("gpt-6-luna");
     expect(args.timeout).toBe(120_000);
     expect(args.maxRetries).toBe(2);
     expect(args).not.toHaveProperty("reasoning");

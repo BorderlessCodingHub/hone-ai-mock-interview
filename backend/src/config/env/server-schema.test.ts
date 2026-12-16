@@ -30,9 +30,9 @@ describe("serverEnvSchema", () => {
     expect(result.data.RATE_LIMIT_MAX).toBe(20);
     expect(result.data.RATE_LIMIT_AI_WINDOW_MS).toBe(900000);
     expect(result.data.RATE_LIMIT_AI_MAX).toBe(60);
-    expect(result.data.OPENAI_MODEL_INTERVIEW).toBe("gpt-5");
-    expect(result.data.OPENAI_MODEL_EXTRACTION).toBe("gpt-5-nano");
-    expect(result.data.OPENAI_MODEL_REVIEW).toBe("gpt-5-nano");
+    expect(result.data.OPENAI_MODEL_INTERVIEW).toBe("gpt-6.2-sol");
+    expect(result.data.OPENAI_MODEL_EXTRACTION).toBe("gpt-6-luna");
+    expect(result.data.OPENAI_MODEL_REVIEW).toBe("gpt-6-luna");
     expect(result.data.REVIEW_SESSION_QUESTION_COUNT).toBe(3);
     expect(result.data.REDIS_URL).toBe("redis://localhost:6379");
     expect(result.data.RESUME_MAX_BYTES).toBe(5_242_880);

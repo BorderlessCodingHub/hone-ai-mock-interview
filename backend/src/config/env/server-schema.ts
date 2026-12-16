@@ -43,9 +43,9 @@ export const serverEnv = {
 
   // OpenAI (mock interview)
   OPENAI_API_KEY: z.string().min(1),
-  OPENAI_MODEL_INTERVIEW: z.string().default("gpt-5"),
-  OPENAI_MODEL_EXTRACTION: z.string().default("gpt-5-nano"),
-  OPENAI_MODEL_REVIEW: z.string().default("gpt-5-nano"),
+  OPENAI_MODEL_INTERVIEW: z.string().default("gpt-6.2-sol"),
+  OPENAI_MODEL_EXTRACTION: z.string().default("gpt-6-luna"),
+  OPENAI_MODEL_REVIEW: z.string().default("gpt-6-luna"),
   // Per-request limits for the interview / review models: how long one call
   // may wait for OpenAI to answer, and how many times it is retried (the
   // LangChain default is 6 retries with backoff, minutes in the worst case).
