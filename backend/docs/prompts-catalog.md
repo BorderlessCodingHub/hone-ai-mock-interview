@@ -46,7 +46,7 @@ Define persona (Tech Lead), idioma, conduta da entrevista, nível (`entry` | `mi
 - Prefixo estável: system da sessão + mensagens anteriores do histórico.
 - Variável no fim: `## Interview context` (`Turn N of M` + phase hint).
 - `promptCacheKey`: `interview:{sessionId}` (usa `configurable.thread_id`).
-- `promptCacheRetention`: `24h` em `createInterviewModel()`.
+- Sem `promptCacheRetention`: a partir do gpt-5.6 foi substituído por `prompt_cache_options.ttl` (default `30m`).
 - Cache automático da API quando o prompt total ≥ 1024 tokens; sem breakpoints explícitos (gpt-5.6+).
 
 ### Parâmetros dinâmicos
