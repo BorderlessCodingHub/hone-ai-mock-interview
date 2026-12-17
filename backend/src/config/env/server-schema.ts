@@ -1,5 +1,6 @@
 import type { StandardSchemaV1 } from "@t3-oss/env-core";
 import { z } from "zod";
+import { corsOriginList } from "./cors-origin-schema";
 
 /** Server-side environment variable validators (MVC, SMTP, rate limit). */
 export const serverEnv = {
@@ -8,7 +9,7 @@ export const serverEnv = {
 
   // Server
   PORT: z.coerce.number().default(3000),
-  CORS_ORIGIN: z.url(),
+  CORS_ORIGIN: corsOriginList(),
   FRONTEND_URL: z.url(),
   NODE_ENV: z
     .enum(["development", "production", "test"])
