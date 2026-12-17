@@ -66,7 +66,7 @@ export async function createApp(): Promise<Express> {
   );
 
   app.use(express.json());
-  setupSwagger(app);
+  setupSwagger(app, env.SWAGGER_ENABLED);
   app.use(makeCheckAuth());
 
   const borderlessSessions = makeBorderlessSessionController();

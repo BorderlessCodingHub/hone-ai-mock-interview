@@ -13,6 +13,11 @@ export const serverEnv = {
   NODE_ENV: z
     .enum(["development", "production", "test"])
     .default("development"),
+  // Swagger UI + OpenAPI JSON at /api-docs (off unless explicitly enabled)
+  SWAGGER_ENABLED: z
+    .enum(["true", "false"])
+    .default("false")
+    .transform((value) => value === "true"),
 
   // Rate Limiting
   RATE_LIMIT_WINDOW_MS: z.coerce.number().default(900000), // 15 minutes
