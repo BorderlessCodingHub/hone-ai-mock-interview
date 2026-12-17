@@ -9,7 +9,7 @@ const baseURL = `http://localhost:${PORT}`;
 // purpose: these tests must never talk to a real backend.
 const buildEnv = {
   NEXT_TELEMETRY_DISABLED: "1",
-  INTERNAL_AUTH_SYNC_SECRET: "local-dummy-secret-local-dummy-secret",
+  HONE_JWT_SECRET: "local-dummy-hone-jwt-secret-local-dummy-0000",
   NEXT_PUBLIC_SERVER_URL: "http://localhost:3999",
   BETTER_AUTH_URL: baseURL,
   BETTER_AUTH_SECRET: "local-dev-secret-local-dev-secret-0000",
