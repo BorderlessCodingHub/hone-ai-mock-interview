@@ -43,6 +43,8 @@ export const resumes: ResumesMessages = {
   },
   deleted: "Currículo excluído",
   deleteFailed: "Não foi possível excluir o currículo",
+  previewLabel: (name: string) => `Pré-visualizar ${name}`,
+  previewTitle: "Pré-visualizar currículo",
   preview: {
     dialogLabel: (name: string) => `Pré-visualização de ${name}`,
     close: "Fechar pré-visualização",

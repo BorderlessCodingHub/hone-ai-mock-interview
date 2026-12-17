@@ -41,6 +41,8 @@ export const resumes = {
   },
   deleted: "Resume deleted successfully",
   deleteFailed: "Failed to delete resume",
+  previewLabel: (name: string) => `Preview ${name}`,
+  previewTitle: "Preview resume",
   /** The PDF viewer and the preview before upload. */
   preview: {
     dialogLabel: (name: string) => `Preview of ${name}`,

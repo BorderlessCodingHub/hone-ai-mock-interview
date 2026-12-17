@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { AnimatePresence } from "motion/react";
 import {
   Upload,
   FileText,
@@ -13,6 +14,7 @@ import {
   Calendar,
   Star,
   Download,
+  Eye,
 } from "lucide-react";
 
 import { useAppLocale } from "@/features/app-locale/app-locale-provider";
@@ -26,9 +28,15 @@ import {
   ResumeProcessingPanel,
   type ResumeProcessingPhase,
 } from "@/features/resumes/resume-processing-panel";
+import {
+  ResumePdfViewer,
+  type PdfPreviewSource,
+} from "@/features/resumes/pdf-preview/resume-pdf-viewer";
 import { trackEvent } from "@/lib/analytics";
+import { ApiError } from "@/lib/api/client";
 import { getResumeFile, uploadResume } from "@/lib/api/resumes";
 import { isAllowedResumeFile } from "@/lib/resumes/is-allowed-resume-file";
+import { isPdfResumeName } from "@/lib/resumes/is-pdf-resume";
 import { getResumeFailureMessage } from "@/lib/resumes/resume-failure-message";
 import { useDeleteResume } from "@/lib/query/hooks/use-delete-resume";
 import { useResumes } from "@/lib/query/hooks/use-resumes";
@@ -48,6 +56,14 @@ import {
 
 type UploadState = "idle" | "uploading";
 
+type OpenPreview = {
+  /** Remounts the viewer for each opening. */
+  key: number;
+  source: PdfPreviewSource;
+  /** The uploaded resume shown, for the viewer's download action. */
+  resume?: { id: string; name: string };
+};
+
 /** How long the "ready" confirmation stays before the upload form returns. */
 const READY_CONFIRMATION_MS = 2500;
 
@@ -61,6 +77,7 @@ export default function ResumesPage() {
   const deleteResumeMutation = useDeleteResume();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
+  const [preview, setPreview] = useState<OpenPreview | null>(null);
   const [uploadState, setUploadState] = useState<UploadState>("idle");
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [uploadingName, setUploadingName] = useState<string | null>(null);
@@ -215,6 +232,33 @@ export default function ResumesPage() {
       setDownloadingId(null);
     }
   }
+
+  function openPreview(
+    source: PdfPreviewSource,
+    resume?: OpenPreview["resume"],
+  ) {
+    setPreview((current) => ({
+      key: (current?.key ?? 0) + 1,
+      source,
+      resume,
+    }));
+  }
+
+  function openUploadedPreview(resume: { id: string; name: string }) {
+    openPreview(
+      {
+        name: resume.name,
+        load: async () => {
+          const token = await getAccessToken();
+          if (!token) throw new ApiError(t.errors.sessionExpired, 401);
+          return getResumeFile(resume.id, token);
+        },
+      },
+      { id: resume.id, name: resume.name },
+    );
+  }
+
+  const previewResume = preview?.resume;
 
   return (
     <AppShell>
@@ -437,6 +481,19 @@ export default function ResumesPage() {
                         </button>
                       )}
 
+                      {isPdfResumeName(resume.name) && (
+                        <button
+                          type="button"
+                          disabled={offline}
+                          onClick={() => openUploadedPreview(resume)}
+                          className="flex size-11 cursor-pointer items-center justify-center rounded-full border border-border-hairline text-ink-black transition-colors hover:bg-mist-gray disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jade focus-visible:ring-offset-2"
+                          aria-label={copy.previewLabel(resume.name)}
+                          title={offlineHint ?? copy.previewTitle}
+                        >
+                          <Eye className="h-4 w-4" />
+                        </button>
+                      )}
+
                       <button
                         type="button"
                         disabled={downloadingId === resume.id}
@@ -474,6 +531,22 @@ export default function ResumesPage() {
           )}
         </AppCard>
       </div>
+
+      <AnimatePresence>
+        {preview && (
+          <ResumePdfViewer
+            key={preview.key}
+            source={preview.source}
+            onClose={() => setPreview(null)}
+            onDownload={
+              previewResume
+                ? () => void handleDownload(previewResume)
+                : undefined
+            }
+            downloading={!!previewResume && downloadingId === previewResume.id}
+          />
+        )}
+      </AnimatePresence>
     </AppShell>
   );
 }
