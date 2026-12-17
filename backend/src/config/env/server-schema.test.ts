@@ -122,3 +122,37 @@ describe("serverEnvSchema", () => {
     ).toBe(true);
   });
 });
+
+describe("serverEnvSchema SWAGGER_ENABLED", () => {
+  it("defaults to false when omitted", () => {
+    const result = serverEnvSchema.safeParse(validEnv);
+
+    expect(result.success).toBe(true);
+    if (!result.success) return;
+
+    expect(result.data.SWAGGER_ENABLED).toBe(false);
+  });
+
+  it("is true only for the string true", () => {
+    const enabled = serverEnvSchema.safeParse({
+      ...validEnv,
+      SWAGGER_ENABLED: "true",
+    });
+    const disabled = serverEnvSchema.safeParse({
+      ...validEnv,
+      SWAGGER_ENABLED: "false",
+    });
+
+    expect(enabled.success && enabled.data.SWAGGER_ENABLED).toBe(true);
+    expect(disabled.success && disabled.data.SWAGGER_ENABLED).toBe(false);
+  });
+
+  it("rejects values other than true/false", () => {
+    const result = serverEnvSchema.safeParse({
+      ...validEnv,
+      SWAGGER_ENABLED: "yes",
+    });
+
+    expect(result.success).toBe(false);
+  });
+});

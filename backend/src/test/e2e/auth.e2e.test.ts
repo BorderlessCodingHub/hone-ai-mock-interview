@@ -126,12 +126,4 @@ describe("Auth API E2E (Borderless Bearer)", () => {
       expect(response.status).toBe(404);
     }
   });
-
-  it("serves OpenAPI without local auth paths", async () => {
-    const response = await request(app).get("/api-docs.json");
-
-    expect(response.status).toBe(200);
-    expect(response.body.paths?.["/api/auth/login"]).toBeUndefined();
-    expect(response.body.paths?.["/api/auth/signup"]).toBeUndefined();
-  });
 });
