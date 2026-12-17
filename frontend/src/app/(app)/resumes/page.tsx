@@ -28,6 +28,7 @@ import {
   ResumeProcessingPanel,
   type ResumeProcessingPhase,
 } from "@/features/resumes/resume-processing-panel";
+import { PdfFirstPageThumbnail } from "@/features/resumes/pdf-preview/pdf-first-page-thumbnail";
 import {
   ResumePdfViewer,
   type PdfPreviewSource,
@@ -64,6 +65,12 @@ type OpenPreview = {
   resume?: { id: string; name: string };
 };
 
+/** A picked file as a preview source (kept in state: a stable `load`). */
+function localPdfSource(file: File): PdfPreviewSource | null {
+  if (!isPdfResumeName(file.name)) return null;
+  return { name: file.name, load: () => Promise.resolve(file) };
+}
+
 /** How long the "ready" confirmation stays before the upload form returns. */
 const READY_CONFIRMATION_MS = 2500;
 
@@ -77,6 +84,7 @@ export default function ResumesPage() {
   const deleteResumeMutation = useDeleteResume();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
+  const [fileSource, setFileSource] = useState<PdfPreviewSource | null>(null);
   const [preview, setPreview] = useState<OpenPreview | null>(null);
   const [uploadState, setUploadState] = useState<UploadState>("idle");
   const [uploadError, setUploadError] = useState<string | null>(null);
@@ -161,6 +169,7 @@ export default function ResumesPage() {
       void queryClient.invalidateQueries({ queryKey: queryKeys.resumes });
 
       setFile(null);
+      setFileSource(null);
       if (fileInputRef.current) fileInputRef.current.value = "";
 
       // If no active resume is set, set this one
@@ -280,11 +289,13 @@ export default function ResumesPage() {
                 const selected = e.target.files?.[0] ?? null;
                 if (selected && !isAllowedResumeFile(selected)) {
                   setFile(null);
+                  setFileSource(null);
                   if (fileInputRef.current) fileInputRef.current.value = "";
                   setUploadError(copy.upload.invalidType);
                   return;
                 }
                 setFile(selected);
+                setFileSource(selected ? localPdfSource(selected) : null);
                 setUploadError(null);
               }}
             />
@@ -308,7 +319,17 @@ export default function ResumesPage() {
                 >
                   {file ? (
                     <>
-                      <FileText className="h-10 w-10 text-jade-deep" />
+                      {fileSource ? (
+                        <PdfFirstPageThumbnail
+                          load={fileSource.load}
+                          width={56}
+                          fallback={
+                            <FileText className="h-10 w-10 text-jade-deep" />
+                          }
+                        />
+                      ) : (
+                        <FileText className="h-10 w-10 text-jade-deep" />
+                      )}
                       <span className="text-sm font-medium text-ink-black">
                         {file.name}
                       </span>
@@ -332,6 +353,35 @@ export default function ResumesPage() {
                     </>
                   )}
                 </button>
+
+                {file && fileSource && (
+                  <button
+                    type="button"
+                    onClick={() => openPreview(fileSource)}
+                    className="flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-2xl border border-border-hairline bg-paper-white px-4 py-2.5 text-left transition-colors hover:border-jade focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jade focus-visible:ring-offset-2"
+                  >
+                    <span
+                      className="flex size-9 shrink-0 items-center justify-center rounded-full bg-jade-pale text-jade-deep"
+                      aria-hidden
+                    >
+                      <Eye className="h-4 w-4" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm font-semibold text-ink-black">
+                        {copy.preview.selectedAction}
+                      </span>
+                      <span className="block text-xs text-text-base">
+                        {copy.preview.selectedHint}
+                      </span>
+                    </span>
+                  </button>
+                )}
+
+                {file && !fileSource && (
+                  <p className="text-center text-xs text-text-base">
+                    {copy.preview.pdfOnly}
+                  </p>
+                )}
 
                 {uploadError && (
                   <p

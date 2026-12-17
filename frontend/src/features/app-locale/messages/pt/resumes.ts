@@ -59,6 +59,9 @@ export const resumes: ResumesMessages = {
     pageLabel: (page: number) => `Página ${page}`,
     zoomIn: "Ampliar",
     zoomFit: "Ajustar à largura",
+    selectedAction: "Pré-visualizar PDF",
+    selectedHint: "Confira o arquivo antes de enviar",
+    pdfOnly: "Pré-visualização disponível só para PDF",
   },
   processing: {
     steps: {

@@ -56,6 +56,9 @@ export const resumes = {
     pageLabel: (page: number) => `Page ${page}`,
     zoomIn: "Zoom in",
     zoomFit: "Fit to width",
+    selectedAction: "Preview PDF",
+    selectedHint: "Check the file before uploading",
+    pdfOnly: "Preview is available for PDF files only",
   },
   processing: {
     steps: {
