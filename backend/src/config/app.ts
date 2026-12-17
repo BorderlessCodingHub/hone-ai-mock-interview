@@ -11,6 +11,7 @@ import {
   makeBorderlessSessionController,
   makeCheckAuth,
 } from "@/factories/auth/check-auth-factory";
+import { makeInternalRateLimiter } from "@/factories/shared/internal-rate-limiter-factory";
 import { asyncHandler, CONTENT_LOCALE_HEADER } from "@/shared";
 import { setupRoutes } from "./routes";
 
@@ -50,6 +51,10 @@ export async function createApp(): Promise<Express> {
   // come back as 304 with no body on repeat calls. That's misleading for a JSON
   // API where every response is per-user/auth-scoped, so we opt out entirely.
   app.set("etag", false);
+  // Railway serves the API behind one edge proxy, which appends the client
+  // address to X-Forwarded-For; trusting exactly one hop makes req.ip the
+  // real client (per-IP rate limits) without trusting client-sent entries.
+  app.set("trust proxy", 1);
 
   app.use(
     cors({
@@ -65,6 +70,7 @@ export async function createApp(): Promise<Express> {
     }),
   );
 
+  app.use("/internal", makeInternalRateLimiter());
   app.use(express.json());
   setupSwagger(app, env.SWAGGER_ENABLED);
   app.use(makeCheckAuth());

@@ -25,6 +25,9 @@ export const serverEnv = {
   RATE_LIMIT_MAX: z.coerce.number().default(20),
   RATE_LIMIT_AI_WINDOW_MS: z.coerce.number().default(900000), // 15 minutes
   RATE_LIMIT_AI_MAX: z.coerce.number().default(60),
+  // /internal/* routes: failed requests per IP per window
+  RATE_LIMIT_INTERNAL_WINDOW_MS: z.coerce.number().default(60000), // 1 minute
+  RATE_LIMIT_INTERNAL_MAX: z.coerce.number().default(60),
 
   // Token usage limits (monthly per user, UTC calendar month)
   TOKEN_LIMIT_ENABLED: z

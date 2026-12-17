@@ -46,3 +46,22 @@ export function makeAiRateLimiter(store: Store): RequestHandler {
     logger: rateLimitLogger,
   });
 }
+
+/**
+ * Per-IP limiter for the server-to-server `/internal/*` routes. Only failed
+ * requests (status >= 400) count, so the frontend server's normal session
+ * sync traffic, which all comes from one address, is never throttled.
+ */
+export function makeInternalRateLimiter(store: Store): RequestHandler {
+  return rateLimit({
+    windowMs: env.RATE_LIMIT_INTERNAL_WINDOW_MS,
+    max: env.RATE_LIMIT_INTERNAL_MAX,
+    message: { message: "Too many requests, please try again later." },
+    standardHeaders: true,
+    legacyHeaders: false,
+    skipSuccessfulRequests: true,
+    store,
+    passOnStoreError: true,
+    logger: rateLimitLogger,
+  });
+}
