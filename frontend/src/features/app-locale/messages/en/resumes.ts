@@ -41,6 +41,20 @@ export const resumes = {
   },
   deleted: "Resume deleted successfully",
   deleteFailed: "Failed to delete resume",
+  /** The PDF viewer and the preview before upload. */
+  preview: {
+    dialogLabel: (name: string) => `Preview of ${name}`,
+    close: "Close preview",
+    download: "Download PDF",
+    loading: "Opening PDF…",
+    errorTitle: "This PDF didn't open",
+    errorFallback: "We couldn't display this file. Try again.",
+    pageCount: (count: number) => (count === 1 ? "1 page" : `${count} pages`),
+    pageIndicator: (page: number, total: number) => `Page ${page} of ${total}`,
+    pageLabel: (page: number) => `Page ${page}`,
+    zoomIn: "Zoom in",
+    zoomFit: "Fit to width",
+  },
   processing: {
     steps: {
       upload: "Uploading your file",

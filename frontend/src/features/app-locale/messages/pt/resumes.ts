@@ -43,6 +43,21 @@ export const resumes: ResumesMessages = {
   },
   deleted: "Currículo excluído",
   deleteFailed: "Não foi possível excluir o currículo",
+  preview: {
+    dialogLabel: (name: string) => `Pré-visualização de ${name}`,
+    close: "Fechar pré-visualização",
+    download: "Baixar PDF",
+    loading: "Abrindo PDF…",
+    errorTitle: "Não foi possível abrir este PDF",
+    errorFallback: "Não conseguimos exibir este arquivo. Tente novamente.",
+    pageCount: (count: number) =>
+      count === 1 ? "1 página" : `${count} páginas`,
+    pageIndicator: (page: number, total: number) =>
+      `Página ${page} de ${total}`,
+    pageLabel: (page: number) => `Página ${page}`,
+    zoomIn: "Ampliar",
+    zoomFit: "Ajustar à largura",
+  },
   processing: {
     steps: {
       upload: "Enviando seu arquivo",
