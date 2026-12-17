@@ -49,9 +49,9 @@ describe("HoneAccessTokenVerifier", () => {
 
   it("rejects a token signed with a different secret", async () => {
     const verifier = new HoneAccessTokenVerifier(SECRET, createRevocations());
-    const forged = sign(undefined, {}, "another-secret-another-secret-another");
+    const otherKeyToken = sign(undefined, {}, "another-secret-another-secret-another");
 
-    await expect(verifier.verify(forged)).rejects.toThrow();
+    await expect(verifier.verify(otherKeyToken)).rejects.toThrow();
   });
 
   it("rejects an unsigned (alg none) token", async () => {

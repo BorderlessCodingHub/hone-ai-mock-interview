@@ -61,9 +61,9 @@ describe("BorderlessTokenResolver", () => {
   });
 
   it("rejects JWTs signed with another key", async () => {
-    const forged = jwt.sign(
-      { sub: "victim", email: "victim@example.com" },
-      "attacker-chosen-key-attacker-chosen-key",
+    const otherKeyToken = jwt.sign(
+      { sub: "user-1", email: "user@example.com" },
+      "a-different-signing-key-a-different-key",
       {
         issuer: HONE_JWT_ISSUER,
         audience: HONE_JWT_AUDIENCE,
@@ -72,7 +72,7 @@ describe("BorderlessTokenResolver", () => {
       },
     );
 
-    await expect(createResolver().verify(forged)).rejects.toThrow();
+    await expect(createResolver().verify(otherKeyToken)).rejects.toThrow();
   });
 
   it("looks up opaque tokens in the session store", async () => {
