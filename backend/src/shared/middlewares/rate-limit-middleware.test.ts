@@ -10,12 +10,13 @@ vi.mock("@/config/env", () => ({
   env: {
     RATE_LIMIT_AI_WINDOW_MS: 60_000,
     RATE_LIMIT_AI_MAX: 2,
+    RATE_LIMIT_INTERNAL_WINDOW_MS: 60_000,
+    RATE_LIMIT_INTERNAL_MAX: 2,
   },
 }));
 
-const { aiRateLimitKeyGenerator, makeAiRateLimiter } = await import(
-  "./rate-limit-middleware"
-);
+const { aiRateLimitKeyGenerator, makeAiRateLimiter, makeInternalRateLimiter } =
+  await import("./rate-limit-middleware");
 
 describe("aiRateLimitKeyGenerator", () => {
   it("returns String(req.userId) when userId is set", () => {
@@ -119,5 +120,77 @@ describe("makeAiRateLimiter", () => {
     const response = await request(app).get("/test").expect(500);
 
     expect(response.body).toEqual({ message: "Internal Server Error" });
+  });
+});
+
+describe("makeInternalRateLimiter", () => {
+  function makeApp(store: Store = new MemoryStore()) {
+    const app = express();
+    app.set("trust proxy", 1);
+    app.use("/internal", makeInternalRateLimiter(store));
+    app.post("/internal/ok", (_req, res) => {
+      res.status(204).end();
+    });
+    app.post("/internal/denied", (_req, res) => {
+      res.status(401).json({ message: "Unauthorized" });
+    });
+    app.use(errorHandler);
+    return app;
+  }
+
+  it("returns 429 after the configured max failed requests per IP", async () => {
+    const app = makeApp();
+
+    await request(app).post("/internal/denied").expect(401);
+    await request(app).post("/internal/denied").expect(401);
+
+    const response = await request(app).post("/internal/denied").expect(429);
+    expect(response.body).toEqual({
+      message: "Too many requests, please try again later.",
+    });
+
+    await request(app).post("/internal/ok").expect(429);
+  });
+
+  it("does not count successful requests", async () => {
+    const app = makeApp();
+
+    for (let i = 0; i < 5; i++) {
+      await request(app).post("/internal/ok").expect(204);
+    }
+    await request(app).post("/internal/denied").expect(401);
+  });
+
+  it("keys by the client IP forwarded by the proxy", async () => {
+    const app = makeApp();
+
+    for (let i = 0; i < 2; i++) {
+      await request(app)
+        .post("/internal/denied")
+        .set("X-Forwarded-For", "203.0.113.1")
+        .expect(401);
+    }
+    await request(app)
+      .post("/internal/denied")
+      .set("X-Forwarded-For", "203.0.113.1")
+      .expect(429);
+
+    await request(app)
+      .post("/internal/denied")
+      .set("X-Forwarded-For", "203.0.113.2")
+      .expect(401);
+  });
+
+  it("lets the request through when the store fails", async () => {
+    const errorSpy = vi.spyOn(logger, "error").mockImplementation(() => {});
+    const app = makeApp({
+      increment: () => Promise.reject(new Error("store down")),
+      decrement: () => {},
+      resetKey: () => {},
+    });
+
+    await request(app).post("/internal/ok").expect(204);
+    expect(errorSpy).toHaveBeenCalled();
+    errorSpy.mockRestore();
   });
 });
