@@ -1,0 +1,72 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 7 0 R /F2 8 0 R >> >> /Contents 5 0 R >>
+endobj
+4 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 7 0 R /F2 8 0 R >> >> /Contents 6 0 R >>
+endobj
+5 0 obj
+<< /Length 1028 >>
+stream
+0.04 0.36 0.29 rg
+0 0 595 6 re f
+0.09 0.1 0.11 rg
+BT /F2 26 Tf 56 760 Td (Maya Okafor) Tj ET
+BT /F1 12 Tf 56 736 Td (Senior Frontend Engineer - Lisbon, Portugal) Tj ET
+BT /F1 10 Tf 56 718 Td (maya.okafor@example.com) Tj ET
+BT /F2 18 Tf 56 678 Td (Summary) Tj ET
+BT /F1 11 Tf 56 654 Td (Frontend engineer with 8 years building accessible, fast web apps.) Tj ET
+BT /F1 11 Tf 56 638 Td (Leads design systems and mentors teams on React and TypeScript.) Tj ET
+BT /F2 18 Tf 56 598 Td (Experience) Tj ET
+BT /F1 12 Tf 56 572 Td (Lead Frontend Engineer - Northwind Labs \(2021 - now\)) Tj ET
+BT /F1 11 Tf 56 554 Td (- Rebuilt the checkout in React, cutting load time by 38%.) Tj ET
+BT /F1 11 Tf 56 538 Td (- Shipped an offline-first PWA used by 120k monthly users.) Tj ET
+BT /F1 12 Tf 56 508 Td (Frontend Engineer - Bluebird Studio \(2017 - 2021\)) Tj ET
+BT /F1 11 Tf 56 490 Td (- Built a component library adopted by six product teams.) Tj ET
+BT /F1 11 Tf 56 474 Td (- Introduced end-to-end tests that halved release regressions.) Tj ET
+endstream
+endobj
+6 0 obj
+<< /Length 573 >>
+stream
+0.04 0.36 0.29 rg
+0 0 595 6 re f
+0.09 0.1 0.11 rg
+BT /F2 18 Tf 56 750 Td (Projects) Tj ET
+BT /F1 12 Tf 56 724 Td (Atlas Maps - open-source map widgets) Tj ET
+BT /F1 11 Tf 56 706 Td (WebGL tiles, keyboard navigation and screen reader support.) Tj ET
+BT /F2 18 Tf 56 666 Td (Skills) Tj ET
+BT /F1 11 Tf 56 642 Td (TypeScript, React, Next.js, CSS, Testing Library, Playwright) Tj ET
+BT /F2 18 Tf 56 602 Td (Education) Tj ET
+BT /F1 11 Tf 56 578 Td (BSc Computer Science - University of Porto) Tj ET
+BT /F1 10 Tf 56 518 Td (Page 2 - Maya Okafor \(fictional sample resume\)) Tj ET
+endstream
+endobj
+7 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+8 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+xref
+0 9
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000121 00000 n 
+0000000257 00000 n 
+0000000393 00000 n 
+0000001473 00000 n 
+0000002097 00000 n 
+0000002167 00000 n 
+trailer
+<< /Size 9 /Root 1 0 R >>
+startxref
+2242
+%%EOF
