@@ -156,3 +156,31 @@ describe("serverEnvSchema SWAGGER_ENABLED", () => {
     expect(result.success).toBe(false);
   });
 });
+
+describe("serverEnvSchema CORS_ORIGIN", () => {
+  it("parses CORS_ORIGIN as an allow-list", () => {
+    const result = serverEnvSchema.safeParse({
+      ...validEnv,
+      CORS_ORIGIN: "https://labs.borderlesscoding.com,http://localhost:3001",
+    });
+
+    expect(result.success).toBe(true);
+    if (!result.success) return;
+
+    expect(result.data.CORS_ORIGIN).toEqual([
+      "https://labs.borderlesscoding.com",
+      "http://localhost:3001",
+    ]);
+  });
+
+  it("rejects the wildcard origin", () => {
+    const result = serverEnvSchema.safeParse({ ...validEnv, CORS_ORIGIN: "*" });
+
+    expect(result.success).toBe(false);
+    if (result.success) return;
+
+    expect(
+      result.error.issues.some((i) => i.path.includes("CORS_ORIGIN")),
+    ).toBe(true);
+  });
+});

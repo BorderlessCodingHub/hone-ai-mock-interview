@@ -25,6 +25,21 @@ describe("Health API E2E", () => {
     expect(response.body).toEqual({ status: "ok" });
   });
 
+  it("allows CORS only for origins in CORS_ORIGIN", async () => {
+    const allowed = await request(app)
+      .get("/health")
+      .set("Origin", "http://localhost:3001");
+    expect(allowed.headers["access-control-allow-origin"]).toBe(
+      "http://localhost:3001",
+    );
+    expect(allowed.headers["access-control-allow-credentials"]).toBe("true");
+
+    const other = await request(app)
+      .get("/health")
+      .set("Origin", "https://other.example.com");
+    expect(other.headers["access-control-allow-origin"]).toBeUndefined();
+  });
+
   it("returns 200 on readiness endpoint when database and redis are healthy", async () => {
     const response = await request(app).get("/health/ready");
 
