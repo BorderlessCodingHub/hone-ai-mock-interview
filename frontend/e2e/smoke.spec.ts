@@ -225,7 +225,7 @@ test.describe("smoke", () => {
 
     await test.step("upload a résumé", async () => {
       await nav.getByRole("link", { name: "Resumes" }).click();
-      await expect(page.getByText("No resumes yet")).toBeVisible();
+      await expect(page.getByText("Your resumes show up here")).toBeVisible();
 
       await page.locator('input[type="file"]').setInputFiles({
         name: RESUME_NAME,
