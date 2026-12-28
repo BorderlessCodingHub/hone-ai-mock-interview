@@ -135,4 +135,46 @@ export const guide: GuideMessages = {
     },
   },
   practiceLink: "Veja como você será avaliado",
+  levels: {
+    title: "O que o recrutador espera de você",
+    sectionTitle: "O que muda por nível",
+    sectionIntro:
+      "Os 5 critérios são os mesmos em todos os níveis. O que muda é a profundidade das perguntas e o que conta como uma resposta forte.",
+    showMore: "O que ele observa",
+    dashboardPrefix: (level: string) => `Nível ${level}:`,
+    seeAll: "Ver todos os níveis",
+    items: {
+      entry: {
+        sentence:
+          "Foque nos fundamentos e na lógica. Ninguém espera que você saiba tudo, mas sim como você pensa para resolver.",
+        bullets: {
+          first: "Fundamentos explicados com clareza, com as suas palavras.",
+          second:
+            "Seu raciocínio passo a passo, mesmo quando não tiver certeza.",
+          third: "Se travar, uma pista basta: use e siga em frente.",
+        },
+      },
+      mid: {
+        sentence:
+          "Treine sua autonomia. Mostre que você domina a ferramenta, prevê casos de borda e entrega soluções sustentáveis.",
+        bullets: {
+          first: "Exemplos concretos e reais do seu trabalho, não teoria.",
+          second:
+            "Os motivos e os trade-offs de cada decisão, não só o que você fez.",
+          third: "Resposta vaga leva a um pedido de exemplo concreto.",
+        },
+      },
+      senior: {
+        sentence:
+          "O jogo aqui é arquitetura e trade-offs. Pratique defender suas escolhas técnicas com clareza e visão de negócio.",
+        bullets: {
+          first:
+            "Trade-offs e riscos levantados por conta própria, antes de alguém perguntar.",
+          second: "Noção de escala: o que quebra quando o sistema cresce.",
+          third:
+            "O lado da organização, como conseguir o apoio de outros times.",
+        },
+      },
+    },
+  },
 };

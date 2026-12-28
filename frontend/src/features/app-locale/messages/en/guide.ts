@@ -135,6 +135,53 @@ export const guide = {
     },
   },
   practiceLink: "See how you'll be evaluated",
+  /**
+   * What the interviewer expects at each level. One source for practice
+   * setup, the guide page and the dashboard. The bullets follow the level
+   * bars in the backend interviewer and closing-feedback prompts.
+   */
+  levels: {
+    title: "What the interviewer expects from you",
+    sectionTitle: "What changes by level",
+    sectionIntro:
+      "The 5 criteria are the same at every level. What changes is how deep the interviewer goes and what counts as a strong answer.",
+    showMore: "What they look for",
+    /** Dashboard line, e.g. "Mid level: …". */
+    dashboardPrefix: (level: string) => `${level} level:`,
+    seeAll: "See every level",
+    items: {
+      entry: {
+        sentence:
+          "Focus on fundamentals and logic. Nobody expects you to know everything, but they do want to see how you think your way to a solution.",
+        bullets: {
+          first: "Fundamentals explained clearly, in your own words.",
+          second: "Your reasoning step by step, even when you're not sure.",
+          third: "If you get stuck, one hint is enough: use it and keep going.",
+        },
+      },
+      mid: {
+        sentence:
+          "Train your autonomy. Show that you master your tools, anticipate edge cases and deliver solutions that last.",
+        bullets: {
+          first: "Concrete, real examples from your work, not theory.",
+          second:
+            "The reasons and trade-offs behind each decision, not just what you built.",
+          third:
+            "A vague answer gets a follow-up asking for a concrete example.",
+        },
+      },
+      senior: {
+        sentence:
+          "Here the game is architecture and trade-offs. Practice defending your technical choices with clarity and business sense.",
+        bullets: {
+          first: "Trade-offs and risks raised on your own, before anyone asks.",
+          second: "A sense of scale: what breaks as the system grows.",
+          third:
+            "The organizational side, such as getting buy-in from other teams.",
+        },
+      },
+    },
+  },
 };
 
 export type GuideMessages = typeof guide;
