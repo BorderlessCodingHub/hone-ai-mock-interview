@@ -14,6 +14,7 @@ import { interview } from "./interview";
 import { study } from "./study";
 import { feedback } from "./feedback";
 import { review } from "./review";
+import { guide } from "./guide";
 
 export const en = {
   common,
@@ -30,6 +31,7 @@ export const en = {
   study,
   feedback,
   review,
+  guide,
 };
 
 /** Shape every locale must match; derived from the English copy. */

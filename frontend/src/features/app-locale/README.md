@@ -47,6 +47,7 @@ Copy lives in `messages/en/<ns>.ts` and `messages/pt/<ns>.ts`, combined into
 | `study`      | Study page                                          |
 | `feedback`   | Feedback list and detail                            |
 | `review`     | Review session                                      |
+| `guide`      | "How to do well" page and dashboard tips            |
 
 Each namespace has one owner at a time; only edit your own files. Put a string
 in `common` only if several screens need it.

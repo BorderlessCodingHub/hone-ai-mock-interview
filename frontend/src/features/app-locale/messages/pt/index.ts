@@ -13,6 +13,7 @@ import { interview } from "./interview";
 import { study } from "./study";
 import { feedback } from "./feedback";
 import { review } from "./review";
+import { guide } from "./guide";
 
 export const pt: AppMessages = {
   common,
@@ -29,4 +30,5 @@ export const pt: AppMessages = {
   study,
   feedback,
   review,
+  guide,
 };
