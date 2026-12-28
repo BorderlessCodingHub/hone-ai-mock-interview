@@ -9,6 +9,8 @@ import { useAuth } from "@/features/auth/session-provider";
 import { AppShell } from "@/features/dashboard/app-shell";
 import { DashboardExplainer } from "@/features/dashboard/dashboard-explainer";
 import { DashboardProgress } from "@/features/dashboard/dashboard-progress";
+import { GetStartedTips } from "@/features/dashboard/get-started-tips";
+import { shouldShowGetStartedTips } from "@/features/dashboard/lib/get-started";
 import {
   DashboardFeedbackSkeleton,
   DashboardOverviewSkeleton,
@@ -168,6 +170,8 @@ export default function DashboardPage() {
                   : t.dashboard.hero.greetingNoName
               }
             />
+
+            {shouldShowGetStartedTips(sessions) && <GetStartedTips />}
 
             {!hasSessions ? (
               <DashboardExplainer />
