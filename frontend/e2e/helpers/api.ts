@@ -11,7 +11,7 @@ export const apiHeaders = {
   "access-control-allow-origin": ORIGIN,
   "access-control-allow-credentials": "true",
   "access-control-allow-headers": "authorization, content-type, x-hone-locale",
-  "access-control-allow-methods": "GET, POST, PATCH, DELETE, OPTIONS",
+  "access-control-allow-methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
 };
 
 export type SseEvent = { event: string; data: unknown };

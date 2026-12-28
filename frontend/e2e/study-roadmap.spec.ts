@@ -68,7 +68,7 @@ test("steps and notes are kept after a reload", async ({ page }) => {
     .getByLabel("The main trade-off")
     .fill("Storing keys costs space and a lookup per request.");
   await expect(
-    page.getByText("Saved on this device", { exact: true }),
+    page.getByRole("status").filter({ hasText: /^Saved$/ }),
   ).toBeVisible();
 
   await page.reload();

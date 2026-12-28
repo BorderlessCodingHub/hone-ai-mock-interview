@@ -64,15 +64,54 @@ export const REVIEW_SESSION_ID = "review-maya-1";
 export type RoadmapCalls = {
   reviewSessions: unknown[];
   statusChanges: { id: string; body: unknown }[];
+  /** Bodies of PUT /api/review-items/:id/roadmap, in order. */
+  roadmapSaves?: { id: string; body: unknown }[];
+};
+
+export type StoredRoadmap = {
+  done: Record<string, boolean>;
+  notes: Record<string, string>;
+  updatedAt: string;
+};
+
+export type RoadmapBackendOptions = {
+  /** Roadmaps the server already has, by item id (another device). */
+  roadmaps?: Record<string, StoredRoadmap>;
+  /** Answer the next N roadmap saves with this status (e.g. 500). */
+  failSaves?: { status: number; count: number };
 };
 
 export function studyRoadmapBackend(
   locale: "en" | "pt",
   calls: RoadmapCalls = { reviewSessions: [], statusChanges: [] },
+  options: RoadmapBackendOptions = {},
 ): StubHandler {
   const quota = { used: 0, limit: 5, remaining: 5, retryAfterSeconds: null };
+  const roadmaps: Record<string, StoredRoadmap> = { ...options.roadmaps };
+  const failSaves = options.failSaves ? { ...options.failSaves } : null;
   const items = ITEMS[locale].map((entry) => ({ ...entry }));
   return ({ method, path, searchParams, request }) => {
+    const roadmap = path.match(/^\/api\/review-items\/([^/]+)\/roadmap$/);
+    if (roadmap) {
+      const id = decodeURIComponent(roadmap[1]);
+      if (!items.some((entry) => entry.id === id)) {
+        return { status: 404, json: { message: "Review item not found" } };
+      }
+      if (method === "GET") return { json: { roadmap: roadmaps[id] ?? null } };
+      if (method === "PUT") {
+        const body = request.postDataJSON();
+        calls.roadmapSaves?.push({ id, body });
+        if (failSaves && failSaves.count > 0) {
+          failSaves.count -= 1;
+          return {
+            status: failSaves.status,
+            json: { message: "Internal database error at pg pool" },
+          };
+        }
+        roadmaps[id] = { ...body, updatedAt: "2026-12-28T15:00:00Z" };
+        return { json: { roadmap: roadmaps[id] } };
+      }
+    }
     switch (`${method} ${path}`) {
       case "GET /api/users/me":
         return {
@@ -96,10 +135,13 @@ export function studyRoadmapBackend(
         const status = searchParams.get("status") ?? "active";
         return {
           json: {
-            reviewItems:
-              status === "all"
-                ? items
-                : items.filter((entry) => entry.status === status),
+            reviewItems: (status === "all"
+              ? items
+              : items.filter((entry) => entry.status === status)
+            ).map((entry) => ({
+              ...entry,
+              roadmap: roadmaps[entry.id] ?? null,
+            })),
           },
         };
       }
