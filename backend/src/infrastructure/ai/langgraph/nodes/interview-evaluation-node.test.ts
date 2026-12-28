@@ -86,13 +86,41 @@ describe("createInterviewEvaluationNode", () => {
     await expect(nodeWith(invoke)(baseInput)).rejects.toThrow();
   });
 
-  it("rejects a theme outside the fixed list", async () => {
+  it("drops topics with a theme outside the fixed list or no label", async () => {
     const invoke = vi.fn().mockResolvedValue({
       ...validOutput,
-      topics: [{ theme: "blockchain", topic: "Ledgers", outcome: "missed" }],
+      topics: [
+        { theme: "blockchain", topic: "Ledgers", outcome: "missed" },
+        { theme: "testing", topic: "   ", outcome: "missed" },
+        { theme: "testing", topic: "Contract tests", outcome: "covered" },
+      ],
     });
 
-    await expect(nodeWith(invoke)(baseInput)).rejects.toThrow();
+    const result = await nodeWith(invoke)(baseInput);
+
+    expect(result.topics).toEqual([
+      { theme: "testing", topic: "Contract tests", outcome: "covered" },
+    ]);
+  });
+
+  it("cuts long evidence and labels and keeps at most 12 topics", async () => {
+    const invoke = vi.fn().mockResolvedValue({
+      rubric: {
+        ...validOutput.rubric,
+        tradeOffs: { score: 2, evidence: "x".repeat(1_000) },
+      },
+      topics: Array.from({ length: 15 }, (_, index) => ({
+        theme: "caching",
+        topic: `Topic ${index} ${"y".repeat(200)}`,
+        outcome: "partial",
+      })),
+    });
+
+    const result = await nodeWith(invoke)(baseInput);
+
+    expect(result.rubric.tradeOffs.evidence).toHaveLength(400);
+    expect(result.topics).toHaveLength(12);
+    expect(result.topics[0]!.topic.length).toBeLessThanOrEqual(80);
   });
 
   it("rejects a missing criterion", async () => {

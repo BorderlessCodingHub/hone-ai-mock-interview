@@ -9,7 +9,8 @@ import {
   type BuildInterviewEvaluationPromptParams,
 } from "@/modules/interview/prompts/interview-evaluation-prompt";
 import {
-  interviewEvaluationGeneratorOutputSchema,
+  interviewEvaluationModelOutputSchema,
+  normalizeEvaluationOutput,
   type InterviewEvaluationGeneratorOutput,
 } from "@/modules/interview/validations/interview-evaluation-schemas";
 
@@ -21,7 +22,7 @@ export type InterviewEvaluationNodeDeps = {
 /**
  * Structured post-interview evaluation. Always the review model (the same one
  * that writes the review items), so scores stay comparable between
- * interviews; the output is validated with zod.
+ * interviews; the output is validated with zod and normalized.
  */
 export function createInterviewEvaluationNode(
   deps: InterviewEvaluationNodeDeps = {},
@@ -29,7 +30,7 @@ export function createInterviewEvaluationNode(
   const structuredModel =
     deps.structuredModel ??
     (deps.model ?? createReviewModel()).withStructuredOutput(
-      interviewEvaluationGeneratorOutputSchema,
+      interviewEvaluationModelOutputSchema,
     );
 
   return async function interviewEvaluationNode(
@@ -47,6 +48,8 @@ export function createInterviewEvaluationNode(
     const raw = config
       ? await chain.invoke(invokeInput, config)
       : await chain.invoke(invokeInput);
-    return interviewEvaluationGeneratorOutputSchema.parse(raw);
+    return normalizeEvaluationOutput(
+      interviewEvaluationModelOutputSchema.parse(raw),
+    );
   };
 }

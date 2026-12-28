@@ -1,6 +1,9 @@
 import { z } from "zod";
 
-import { themeSchema } from "@/shared/interview-themes/interview-themes";
+import {
+  isTheme,
+  themeSchema,
+} from "@/shared/interview-themes/interview-themes";
 
 /**
  * The five answer-habit criteria of the post-interview rubric, in display
@@ -56,11 +59,76 @@ export const evaluationTopicSchema = z.object({
   outcome: topicOutcomeSchema,
 });
 
-/** What the evaluation model returns (counts and early end come from code). */
+/** A validated evaluation (counts and early end come from code). */
 export const interviewEvaluationGeneratorOutputSchema = z.object({
   rubric: rubricSchema,
   topics: z.array(evaluationTopicSchema).max(MAX_EVALUATION_TOPICS),
 });
+
+const modelCriterionScoreSchema = rubricCriterionScoreSchema.extend({
+  evidence: z.string(),
+});
+
+/**
+ * What the model is asked to return. Looser than the stored shape on text
+ * lengths, topic count and theme, so one long sentence or one invented theme
+ * does not throw away the whole evaluation: `normalizeEvaluationOutput`
+ * trims those. Scores stay strict.
+ */
+export const interviewEvaluationModelOutputSchema = z.object({
+  rubric: z.object({
+    answersTheQuestion: modelCriterionScoreSchema,
+    evidenceAndImpact: modelCriterionScoreSchema,
+    tradeOffs: modelCriterionScoreSchema,
+    technicalDepth: modelCriterionScoreSchema,
+    structureAndClarity: modelCriterionScoreSchema,
+  }),
+  topics: z.array(
+    z.object({
+      theme: z.string(),
+      topic: z.string(),
+      outcome: topicOutcomeSchema,
+    }),
+  ),
+});
+
+export type InterviewEvaluationModelOutput = z.infer<
+  typeof interviewEvaluationModelOutputSchema
+>;
+
+const MAX_EVIDENCE_LENGTH = 400;
+const MAX_TOPIC_LENGTH = 80;
+
+/**
+ * Turns the model output into a valid evaluation: evidence and topic labels
+ * are cut to their limits, topics with a theme outside THEMES (or no label)
+ * are dropped, and at most MAX_EVALUATION_TOPICS are kept.
+ */
+export function normalizeEvaluationOutput(
+  raw: InterviewEvaluationModelOutput,
+): InterviewEvaluationGeneratorOutput {
+  const rubric = Object.fromEntries(
+    RUBRIC_CRITERIA.map((criterion) => [
+      criterion,
+      {
+        score: raw.rubric[criterion].score,
+        evidence: raw.rubric[criterion].evidence
+          .trim()
+          .slice(0, MAX_EVIDENCE_LENGTH),
+      },
+    ]),
+  );
+  const topics = raw.topics
+    .map((topic) => ({
+      theme: topic.theme.trim(),
+      topic: topic.topic.trim().slice(0, MAX_TOPIC_LENGTH).trim(),
+      outcome: topic.outcome,
+    }))
+    .filter((topic) => topic.topic.length > 0 && isTheme(topic.theme))
+    .slice(0, MAX_EVALUATION_TOPICS);
+
+  return interviewEvaluationGeneratorOutputSchema.parse({ rubric, topics });
+}
 
 export type RubricCriterionScore = z.infer<typeof rubricCriterionScoreSchema>;
 export type Rubric = z.infer<typeof rubricSchema>;
