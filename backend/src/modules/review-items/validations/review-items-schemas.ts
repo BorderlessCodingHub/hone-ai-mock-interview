@@ -1,5 +1,6 @@
 import { reviewPrioritySchema } from "@/modules/interview/validations/interview-schemas";
 import { reviewItemStatusSchema } from "@/modules/review-sessions/validations/review-session-schemas";
+import { studyRoadmapResponseSchema } from "@/modules/review-items/validations/study-roadmap-schemas";
 import { z } from "zod";
 
 export const reviewItemResponseSchema = z.object({
@@ -15,6 +16,11 @@ export const reviewItemResponseSchema = z.object({
   learnedAt: z.iso.datetime().nullable(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
+  /**
+   * The user's study roadmap of this item (null when nothing is saved).
+   * Only the list includes it; other responses leave it out.
+   */
+  roadmap: studyRoadmapResponseSchema.nullable().optional(),
 });
 
 export const listReviewItemsResponseSchema = z.object({

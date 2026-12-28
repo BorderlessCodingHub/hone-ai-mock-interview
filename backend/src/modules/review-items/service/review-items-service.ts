@@ -1,6 +1,8 @@
 import type { ReviewRepository } from "@/modules/interview/repository/review-repository";
 import type { ReviewItemRecord } from "@/modules/interview/types/review-item-record";
 import type { ReviewPriority } from "@/modules/interview/validations/interview-schemas";
+import type { StudyRoadmapRepository } from "@/modules/review-items/repository/study-roadmap-repository";
+import { toStudyRoadmapResponse } from "@/modules/review-items/service/study-roadmap-service";
 import type { ReviewItemResponse } from "@/modules/review-items/validations/review-items-schemas";
 import type { ReviewItemStatus } from "../../../../prisma/generated/client";
 import { NotFoundError } from "@/shared";
@@ -71,15 +73,31 @@ function sortReviewItems(
 }
 
 export class ReviewItemsService {
-  constructor(private readonly reviewRepository: ReviewRepository) {}
+  constructor(
+    private readonly reviewRepository: ReviewRepository,
+    private readonly studyRoadmapRepository: StudyRoadmapRepository,
+  ) {}
 
+  /** The items with their study roadmap: two queries, whatever the count. */
   async listForUser(
     userId: number,
     status: ReviewItemListStatus = "active",
   ): Promise<ReviewItemResponse[]> {
-    const items = await this.reviewRepository.listByUserId(userId);
+    const [items, roadmaps] = await Promise.all([
+      this.reviewRepository.listByUserId(userId),
+      this.studyRoadmapRepository.listByUserId(userId),
+    ]);
+    const roadmapByItemId = new Map(
+      roadmaps.map((roadmap) => [roadmap.reviewItemId, roadmap]),
+    );
     return sortReviewItems(filterByStatus(items, status), status).map(
-      toResponse,
+      (item) => {
+        const roadmap = roadmapByItemId.get(item.id);
+        return {
+          ...toResponse(item),
+          roadmap: roadmap ? toStudyRoadmapResponse(roadmap) : null,
+        };
+      },
     );
   }
 

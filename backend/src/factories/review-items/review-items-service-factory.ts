@@ -1,6 +1,10 @@
 import { ReviewRepository } from "@/modules/interview/repository/review-repository";
+import { StudyRoadmapRepository } from "@/modules/review-items/repository/study-roadmap-repository";
 import { ReviewItemsService } from "@/modules/review-items/service/review-items-service";
 
 export function makeReviewItemsService(): ReviewItemsService {
-  return new ReviewItemsService(new ReviewRepository());
+  return new ReviewItemsService(
+    new ReviewRepository(),
+    new StudyRoadmapRepository(),
+  );
 }
