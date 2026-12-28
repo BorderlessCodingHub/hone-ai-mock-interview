@@ -17,8 +17,10 @@ export const resumes = {
     loading: "Loading resumes…",
     errorTitle: "Your resumes didn't load",
     errorFallback: "Failed to load resumes",
-    emptyTitle: "No resumes yet",
-    emptyDescription: "Upload your first resume above to start practicing.",
+    emptyTitle: "Your resumes show up here",
+    emptyDescription:
+      "Upload your resume to start practicing: every interview is built from it.",
+    emptyAction: "Choose a file",
   },
   /** Display labels for the resume status values sent by the API. */
   status: {

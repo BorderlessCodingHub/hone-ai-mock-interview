@@ -48,7 +48,14 @@ import {
   setStoredResumeId,
 } from "@/features/auth/session-storage";
 import { AppCard } from "@/components/app/app-card";
-import { AppEmptyState } from "@/components/app/app-empty-state";
+import {
+  AppEmptyState,
+  appEmptyStateActionClass,
+} from "@/components/app/app-empty-state";
+import {
+  EmptyStatePreview,
+  GhostRows,
+} from "@/components/app/empty-state-preview";
 import { AppPageHeader } from "@/components/app/app-page-header";
 import {
   AppErrorState,
@@ -444,6 +451,23 @@ export default function ResumesPage() {
               headingLevel={3}
               title={copy.list.emptyTitle}
               description={copy.list.emptyDescription}
+              preview={
+                <EmptyStatePreview label={t.common.emptyPreview}>
+                  <GhostRows rows={2} />
+                </EmptyStatePreview>
+              }
+              action={
+                // Opens the same file picker as the upload card above.
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={offline || Boolean(panel)}
+                  title={offlineHint}
+                  className={appEmptyStateActionClass}
+                >
+                  {copy.list.emptyAction}
+                </button>
+              }
             />
           )}
 

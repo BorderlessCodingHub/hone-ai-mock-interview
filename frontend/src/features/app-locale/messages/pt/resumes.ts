@@ -19,9 +19,10 @@ export const resumes: ResumesMessages = {
     loading: "Carregando currículos…",
     errorTitle: "Não foi possível carregar seus currículos",
     errorFallback: "Não foi possível carregar os currículos",
-    emptyTitle: "Nenhum currículo ainda",
+    emptyTitle: "Seus currículos aparecem aqui",
     emptyDescription:
-      "Envie seu primeiro currículo acima para começar a praticar.",
+      "Envie seu currículo para começar a praticar: toda entrevista é montada a partir dele.",
+    emptyAction: "Escolher arquivo",
   },
   status: {
     ready: "Pronto",
@@ -80,7 +81,8 @@ export const resumes: ResumesMessages = {
     storage_failed: "Não foi possível salvar o arquivo — envie de novo.",
     queue_unavailable:
       "O processamento está temporariamente indisponível — envie de novo.",
-    unreadable_file: "Não conseguimos ler este currículo — tente outro formato.",
+    unreadable_file:
+      "Não conseguimos ler este currículo — tente outro formato.",
     extraction_failed:
       "Não conseguimos analisar este currículo — tente novamente.",
     unknown: "Algo deu errado — envie o arquivo de novo.",
