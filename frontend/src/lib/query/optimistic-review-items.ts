@@ -5,6 +5,7 @@ import type {
   ReviewItem,
   ReviewItemStatus,
   ReviewItemsStatusFilter,
+  StudyRoadmap,
 } from "@/types/review-items";
 
 import { queryKeys } from "./keys";
@@ -110,4 +111,24 @@ export function optimisticRemoveReviewItem(
   }
 
   return snapshots;
+}
+
+/** Puts a freshly saved study roadmap on the item in every cached list. */
+export function setReviewItemRoadmap(
+  queryClient: QueryClient,
+  itemId: string,
+  roadmap: StudyRoadmap,
+) {
+  for (const status of STATUS_FILTERS) {
+    queryClient.setQueryData<ListReviewItemsResponse>(
+      queryKeys.reviewItems(status),
+      (data) =>
+        data && {
+          ...data,
+          reviewItems: data.reviewItems.map((item) =>
+            item.id === itemId ? { ...item, roadmap } : item,
+          ),
+        },
+    );
+  }
 }
