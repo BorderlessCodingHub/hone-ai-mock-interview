@@ -40,6 +40,62 @@ export type SessionSummary = {
    * Optional: sessions from a backend that predates it read as `false`.
    */
   endedEarly?: boolean;
+  /**
+   * Structured evaluation (rubric, topics, score) written after the interview;
+   * `null` until then, and on sessions finished before it existed. Optional so
+   * a response from a backend that predates the field still type-checks.
+   */
+  evaluation?: SessionEvaluation | null;
+};
+
+/** The five answer-habit criteria of the rubric, in display order. */
+export type RubricCriterion =
+  | "answersTheQuestion"
+  | "evidenceAndImpact"
+  | "tradeOffs"
+  | "technicalDepth"
+  | "structureAndClarity";
+
+export type RubricCriterionScore = {
+  /** 1-5, or null when the interview gave too little evidence. */
+  score: number | null;
+  /** One short sentence from the transcript, in the interview language. */
+  evidence: string;
+};
+
+export type Rubric = Record<RubricCriterion, RubricCriterionScore>;
+
+/** 0-49 developing · 50-74 good · 75-100 ready. */
+export type ScoreBand = "developing" | "good" | "ready";
+
+/** Why an evaluated interview has no score ("too short to score"). */
+export type UnscoredReason = "too_short" | "ended_early" | "no_evidence";
+
+export type TopicOutcome = "covered" | "partial" | "missed" | "skipped";
+
+export type SessionEvaluationTopic = {
+  /** One of the fixed interview themes (labels are i18n). */
+  theme: string;
+  topic: string;
+  outcome: TopicOutcome;
+};
+
+export type SessionEvaluation = {
+  /** 0-100, computed by the backend from the rubric; null when unscored. */
+  score: number | null;
+  band: ScoreBand | null;
+  /** Criterion with the highest score. */
+  strongest: RubricCriterion | null;
+  unscoredReason: UnscoredReason | null;
+  /** Change since the previous scored interview at the same level. */
+  delta: number | null;
+  level: InterviewLevel;
+  rubric: Rubric;
+  questionsAnswered: number;
+  questionsSkipped: number;
+  endedEarly: boolean;
+  topics: SessionEvaluationTopic[];
+  createdAt: string;
 };
 
 export type SessionFeedbackSummary = {

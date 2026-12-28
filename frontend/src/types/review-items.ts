@@ -7,6 +7,11 @@ export type ReviewItem = {
   sessionId: string | null;
   topic: string;
   angle: string;
+  /**
+   * One of the fixed interview themes; null for older items. Optional so a
+   * response from a backend that predates the field still type-checks.
+   */
+  theme?: string | null;
   description: string;
   priority: ReviewPriority;
   status: ReviewItemStatus;
