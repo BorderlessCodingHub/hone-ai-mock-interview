@@ -35,7 +35,7 @@ import { useSessions } from "@/lib/query/hooks/use-sessions";
 const TABS = ["overview", "feedback"] as const;
 
 export default function DashboardPage() {
-  const { user } = useAuth();
+  const { user, isAuthenticated } = useAuth();
   const { t } = useAppLocale();
   const [activeTab, setActiveTab] = useState<(typeof TABS)[number]>("overview");
   const sessionsQuery = useSessions();
@@ -53,17 +53,20 @@ export default function DashboardPage() {
   const nextStep = deriveNextStep({ resumes, sessions, reviewItems });
   const unfinished = findUnfinishedInterview(sessions);
   const clock = { now: new Date(), timeZone: defaultTimeZone() };
-  const studyProgress = deriveStudyProgress(
-    allReviewQuery.data?.reviewItems ?? reviewItems,
-    clock,
-  );
+  // Without the full list the learned count is unknown: no study card.
+  const studyProgress = allReviewQuery.data
+    ? deriveStudyProgress(allReviewQuery.data.reviewItems, clock)
+    : null;
   const practiceRhythm = derivePracticeRhythm(sessions, clock);
 
+  // The secondary lists hold the page only until their first attempt fails;
+  // their retries then run without blocking it.
+  const waitsFor = (query: { isPending: boolean; failureCount: number }) =>
+    query.isPending && query.failureCount === 0;
   const isLoading =
     sessionsQuery.isLoading ||
     reviewQuery.isLoading ||
-    allReviewQuery.isLoading ||
-    resumesQuery.isLoading;
+    (isAuthenticated && (waitsFor(allReviewQuery) || waitsFor(resumesQuery)));
   // A failed translation keeps the original list on screen with a note.
   const error =
     sessionsQuery.error ??

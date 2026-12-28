@@ -26,16 +26,17 @@ export function DashboardProgress({
   study,
   rhythm,
 }: {
-  study: StudyProgress;
+  /** Null when the learned topics could not be loaded. */
+  study: StudyProgress | null;
   rhythm: PracticeRhythm;
 }) {
   const { t } = useAppLocale();
   return (
     <section
       aria-label={t.dashboard.progress.ariaLabel}
-      className="grid gap-4 lg:grid-cols-2"
+      className={cn("grid gap-4", study && "lg:grid-cols-2")}
     >
-      <StudyProgressCard progress={study} />
+      {study && <StudyProgressCard progress={study} />}
       <PracticeRhythmCard rhythm={rhythm} />
     </section>
   );
