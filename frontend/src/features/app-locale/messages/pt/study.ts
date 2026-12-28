@@ -195,6 +195,79 @@ export const study: StudyMessages = {
       },
     },
   },
+  flashcards: {
+    entry: {
+      title: "Revisar flashcards",
+      description:
+        "Relembre seus tópicos de estudo, das suas entrevistas e das suas anotações.",
+      due: (count: number) =>
+        count === 1 ? "1 cartão para hoje" : `${count} cartões para hoje`,
+      allDone: "Tudo revisado por hoje",
+      open: "Revisar",
+      openLabel: (count: number) =>
+        `Revisar flashcards, ${count} para hoje`,
+    },
+    title: "Flashcards",
+    back: "Voltar para Estudar",
+    progress: (current: number, total: number) => `${current} de ${total}`,
+    progressLabel: (done: number, total: number) =>
+      `${done} de ${total} cartões revisados`,
+    types: {
+      auto: "Automático",
+      definition: "Definição",
+      example: "Exemplo",
+      trade_off: "Trade-off",
+    },
+    front: {
+      auto: (topic: string) => `${topic}: o que faltou na sua resposta?`,
+      definition: (topic: string) => `O que é ${topic}?`,
+      example: (topic: string) => `Dê um exemplo de ${topic}`,
+      trade_off: (topic: string) => `Quando NÃO usar ${topic}?`,
+    },
+    backLabel: {
+      auto: "Da sua entrevista",
+      definition: "Sua anotação",
+      example: "Sua anotação",
+      trade_off: "Sua anotação",
+    },
+    flip: "Virar",
+    flipLabel: "Virar o cartão para ver a resposta",
+    tapToFlip: "Tente responder e depois vire o cartão.",
+    remembered: "Lembrei",
+    forgot: "Não lembrei",
+    swipeHint: "Arraste para a direita se lembrou, para a esquerda se não.",
+    keyboardHint: "Espaço vira · 1 não lembrei · 2 lembrei",
+    nice: "Boa!",
+    saveFailed: "Não deu para salvar esta resposta",
+    summary: {
+      title: "Sessão concluída",
+      reviewed: "Revisados",
+      remembered: "Lembrei",
+      forgot: "Para rever",
+      nextReview: (when: string) => `Próxima revisão: ${when}`,
+      backToStudy: "Voltar para Estudar",
+    },
+    when: {
+      today: "mais tarde hoje",
+      tomorrow: "amanhã",
+      inDays: (days: number) => `em ${days} dias`,
+    },
+    allDone: {
+      title: "Tudo revisado por hoje",
+      description: "Seus cartões voltam quando for hora de revisar de novo.",
+    },
+    empty: {
+      title: "Ainda não há flashcards",
+      description:
+        "Cada tópico de estudo das suas entrevistas vira um flashcard aqui. Escreva suas anotações no roteiro de um tópico e elas viram flashcards aqui também.",
+      action: "Ir para Estudar",
+    },
+    nudge: {
+      text: "Escreva suas anotações no roteiro para criar cartões com suas palavras.",
+      action: "Ir para Estudar",
+    },
+    loadError: "Não deu para carregar seus flashcards",
+  },
   toasts: {
     topicDeleted: "Tópico excluído",
     topicDeleteFailed: "Não foi possível excluir o tópico",

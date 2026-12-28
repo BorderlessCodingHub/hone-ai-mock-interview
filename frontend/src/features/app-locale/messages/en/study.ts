@@ -194,6 +194,78 @@ export const study = {
       },
     },
   },
+  flashcards: {
+    entry: {
+      title: "Review flashcards",
+      description:
+        "Quick recall of your study topics, from your interviews and your notes.",
+      due: (count: number) =>
+        count === 1 ? "1 card for today" : `${count} cards for today`,
+      allDone: "All reviewed for today",
+      open: "Review",
+      openLabel: (count: number) => `Review flashcards, ${count} due today`,
+    },
+    title: "Flashcards",
+    back: "Back to Study",
+    progress: (current: number, total: number) => `${current} of ${total}`,
+    progressLabel: (done: number, total: number) =>
+      `${done} of ${total} cards reviewed`,
+    types: {
+      auto: "Automatic",
+      definition: "Definition",
+      example: "Example",
+      trade_off: "Trade-off",
+    },
+    front: {
+      auto: (topic: string) => `${topic}: what was missing from your answer?`,
+      definition: (topic: string) => `What is ${topic}?`,
+      example: (topic: string) => `Give an example of ${topic}`,
+      trade_off: (topic: string) => `When NOT to use ${topic}?`,
+    },
+    backLabel: {
+      auto: "From your interview",
+      definition: "Your note",
+      example: "Your note",
+      trade_off: "Your note",
+    },
+    flip: "Flip",
+    flipLabel: "Flip the card to see the answer",
+    tapToFlip: "Try to answer, then flip the card.",
+    remembered: "Remembered",
+    forgot: "Didn't remember",
+    swipeHint: "Swipe right if you remembered, left if you didn't.",
+    keyboardHint: "Space flips · 1 didn't remember · 2 remembered",
+    nice: "Nice!",
+    saveFailed: "We couldn't save this answer",
+    summary: {
+      title: "Session complete",
+      reviewed: "Reviewed",
+      remembered: "Remembered",
+      forgot: "To review again",
+      nextReview: (when: string) => `Next review: ${when}`,
+      backToStudy: "Back to Study",
+    },
+    when: {
+      today: "later today",
+      tomorrow: "tomorrow",
+      inDays: (days: number) => `in ${days} days`,
+    },
+    allDone: {
+      title: "All reviewed for today",
+      description: "Your cards will be back when it's time to review them.",
+    },
+    empty: {
+      title: "No flashcards yet",
+      description:
+        "Each topic to study from your interviews becomes a flashcard here. Write your notes in a topic's roadmap to add cards in your own words.",
+      action: "Go to Study",
+    },
+    nudge: {
+      text: "Write your notes in the roadmap to create cards in your own words.",
+      action: "Go to Study",
+    },
+    loadError: "We couldn't load your flashcards",
+  },
   toasts: {
     topicDeleted: "Topic deleted",
     topicDeleteFailed: "Failed to delete topic",
