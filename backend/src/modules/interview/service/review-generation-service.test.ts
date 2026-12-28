@@ -16,6 +16,7 @@ import {
 } from "@/shared";
 
 import { ReviewGenerationService } from "./review-generation-service";
+import { SessionSummaryService } from "./session-summary-service";
 
 vi.mock("@/modules/token-usage/callbacks/token-usage-callback", () => ({
   createUsageCaptureCallback: vi.fn(() => ({
@@ -129,6 +130,7 @@ describe("ReviewGenerationService", () => {
       tokenUsageService,
       reviewGenerationQueue,
       interviewEvaluationService,
+      new SessionSummaryService({ listScoringHistory: async () => [] }),
     );
   });
 
@@ -586,6 +588,7 @@ describe("ReviewGenerationService", () => {
         reviewGenerationStatus: "pending",
         reviewGenerationError: null,
         feedback: { rating: "up", comment: null, updatedAt: ratedAt },
+        evaluation: null,
       });
     });
 

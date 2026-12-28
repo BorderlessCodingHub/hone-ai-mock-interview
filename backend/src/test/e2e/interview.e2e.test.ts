@@ -35,6 +35,34 @@ const reviewItemsGeneratorMock = vi.hoisted(() => ({
   ),
 }));
 
+const evaluationOutput = {
+  rubric: {
+    answersTheQuestion: { score: 4, evidence: "Answered directly." },
+    evidenceAndImpact: { score: 3, evidence: "One concrete example." },
+    tradeOffs: { score: 2, evidence: "No alternatives compared." },
+    technicalDepth: { score: 4, evidence: "Explained the mechanism." },
+    structureAndClarity: { score: 5, evidence: "Clear and ordered." },
+  },
+  topics: [
+    {
+      theme: "caching" as const,
+      topic: "Cache invalidation",
+      outcome: "partial" as const,
+    },
+  ],
+};
+
+const interviewEvaluationMock = vi.hoisted(() => ({
+  evaluate: vi.fn(),
+}));
+
+vi.mock(
+  "@/infrastructure/ai/langgraph/nodes/interview-evaluation-node",
+  () => ({
+    createInterviewEvaluationNode: () => interviewEvaluationMock.evaluate,
+  }),
+);
+
 vi.mock("@/factories/interview/interview-graph-factory", () => ({
   makeInterviewGraph: () => interviewGraphMock,
 }));
@@ -54,10 +82,7 @@ import { createApp } from "@/config/app";
 import { makeReviewGenerationService } from "@/factories/interview/review-generation-service-factory";
 import prisma from "@/infrastructure/database";
 import { MessageRole, ResumeStatus } from "../../../prisma/generated/client";
-import {
-  authHeader,
-  seedAuthenticatedUser,
-} from "@/test/helpers/auth-helpers";
+import { authHeader, seedAuthenticatedUser } from "@/test/helpers/auth-helpers";
 import {
   buildCreateSessionPayload,
   buildStreamMessagePayload,
@@ -89,6 +114,8 @@ describe("Interview API E2E", () => {
   beforeEach(async () => {
     interviewGraphMock.streamMessages.mockClear();
     reviewItemsGeneratorMock.generate.mockClear();
+    interviewEvaluationMock.evaluate.mockReset();
+    interviewEvaluationMock.evaluate.mockResolvedValue(evaluationOutput);
     await truncateTables();
   });
 
@@ -843,6 +870,213 @@ describe("Interview API E2E", () => {
         where: { userId },
       });
       expect(reviewItems.length).toBeGreaterThanOrEqual(1);
+
+      expect(interviewEvaluationMock.evaluate).toHaveBeenCalledOnce();
+      const detail = await request(app)
+        .get(`/api/interview/sessions/${sessionId}`)
+        .set(authHeader(token));
+      expect(detail.status).toBe(200);
+      // One answer only: evaluated, but too short to score.
+      expect(detail.body.evaluation).toMatchObject({
+        level: "entry",
+        rubric: evaluationOutput.rubric,
+        questionsAnswered: 0,
+        questionsSkipped: 0,
+        endedEarly: false,
+        topics: [
+          { theme: "caching", topic: "Cache invalidation", outcome: "partial" },
+        ],
+        score: null,
+        band: null,
+        strongest: null,
+        unscoredReason: "too_short",
+        delta: null,
+      });
+
+      // A retried job does not evaluate the session again.
+      await prisma.interviewSession.update({
+        where: { id: sessionId },
+        data: { reviewGenerationStatus: "pending" },
+      });
+      await makeReviewGenerationService().process(sessionId);
+      expect(interviewEvaluationMock.evaluate).toHaveBeenCalledOnce();
+      expect(
+        await prisma.interviewEvaluation.count({ where: { sessionId } }),
+      ).toBe(1);
+    });
+
+    it("keeps the review items when the evaluation fails", async () => {
+      const { token, userId } = await authenticate();
+      const resume = await seedReadyResume(userId);
+      const createResponse = await request(app)
+        .post("/api/interview/sessions")
+        .set(authHeader(token))
+        .send(buildCreateSessionPayload({ resumeId: resume.id }));
+      const sessionId = createResponse.body.id as string;
+      await prisma.interviewSession.update({
+        where: { id: sessionId },
+        data: { isFinished: true, reviewGenerationStatus: "pending" },
+      });
+      interviewEvaluationMock.evaluate.mockRejectedValue(
+        new Error("invalid structured output"),
+      );
+
+      const result = await makeReviewGenerationService().process(sessionId);
+
+      expect(result).toEqual({ status: "ready", sessionId });
+      expect(
+        await prisma.interviewEvaluation.count({ where: { sessionId } }),
+      ).toBe(0);
+    });
+  });
+
+  describe("session scores", () => {
+    async function seedEvaluatedSession(params: {
+      userId: number;
+      resumeId: string;
+      level: "entry" | "mid" | "senior";
+      createdAt: string;
+      score: number;
+      questionsAnswered?: number;
+    }) {
+      const criterion = { score: params.score, evidence: "Seeded." };
+      const session = await prisma.interviewSession.create({
+        data: {
+          userId: params.userId,
+          resumeId: params.resumeId,
+          level: params.level,
+          maxTurns: 6,
+          turnCount: 6,
+          isFinished: true,
+          reviewGenerationStatus: "ready",
+          createdAt: new Date(params.createdAt),
+          evaluation: {
+            create: {
+              userId: params.userId,
+              level: params.level,
+              rubric: {
+                answersTheQuestion: criterion,
+                evidenceAndImpact: criterion,
+                tradeOffs: criterion,
+                technicalDepth: criterion,
+                structureAndClarity: { score: 5, evidence: "Seeded." },
+              },
+              questionsAnswered: params.questionsAnswered ?? 5,
+              questionsSkipped: 0,
+              topicOutcomes: {
+                create: [
+                  {
+                    userId: params.userId,
+                    theme: "testing",
+                    topicLabel: "Integration tests",
+                    outcome: "missed",
+                  },
+                ],
+              },
+            },
+          },
+        },
+      });
+      return session.id;
+    }
+
+    it("returns the score, band, strongest and same-level delta in the list and the detail", async () => {
+      const { token, userId } = await authenticate();
+      const resume = await seedReadyResume(userId);
+      const base = { userId, resumeId: resume.id };
+
+      // mid: 3,3,3,3,5 -> mean 3.4 -> 60; then 4,4,4,4,5 -> 4.2 -> 80.
+      const firstMid = await seedEvaluatedSession({
+        ...base,
+        level: "mid",
+        createdAt: "2026-12-01T10:00:00Z",
+        score: 3,
+      });
+      const senior = await seedEvaluatedSession({
+        ...base,
+        level: "senior",
+        createdAt: "2026-12-02T10:00:00Z",
+        score: 1,
+      });
+      const tooShort = await seedEvaluatedSession({
+        ...base,
+        level: "mid",
+        createdAt: "2026-12-03T10:00:00Z",
+        score: 5,
+        questionsAnswered: 1,
+      });
+      const secondMid = await seedEvaluatedSession({
+        ...base,
+        level: "mid",
+        createdAt: "2026-12-04T10:00:00Z",
+        score: 4,
+      });
+
+      const list = await request(app)
+        .get("/api/interview/sessions")
+        .set(authHeader(token));
+
+      expect(list.status).toBe(200);
+      const byId = new Map(
+        (
+          list.body.sessions as Array<{
+            id: string;
+            evaluation: Record<string, unknown> | null;
+          }>
+        ).map((session) => [session.id, session.evaluation]),
+      );
+      expect(byId.get(secondMid)).toMatchObject({
+        score: 80,
+        band: "ready",
+        strongest: "structureAndClarity",
+        delta: 20,
+        level: "mid",
+        topics: [
+          { theme: "testing", topic: "Integration tests", outcome: "missed" },
+        ],
+      });
+      expect(byId.get(tooShort)).toMatchObject({
+        score: null,
+        unscoredReason: "too_short",
+        delta: null,
+      });
+      // 1,1,1,1,5 -> mean 1.8 -> 20; nothing earlier at senior.
+      expect(byId.get(senior)).toMatchObject({
+        score: 20,
+        band: "developing",
+        delta: null,
+      });
+      expect(byId.get(firstMid)).toMatchObject({ score: 60, delta: null });
+
+      // The delta looks past the page: page 1 holds only the newest session.
+      const firstPage = await request(app)
+        .get("/api/interview/sessions?page=1&limit=1")
+        .set(authHeader(token));
+      expect(firstPage.body.sessions[0]).toMatchObject({
+        id: secondMid,
+        evaluation: { score: 80, delta: 20 },
+      });
+
+      const detail = await request(app)
+        .get(`/api/interview/sessions/${secondMid}`)
+        .set(authHeader(token));
+      expect(detail.status).toBe(200);
+      expect(detail.body.evaluation).toMatchObject({ score: 80, delta: 20 });
+    });
+
+    it("returns a null evaluation for a session without one", async () => {
+      const { token, userId } = await authenticate();
+      const resume = await seedReadyResume(userId);
+      const createResponse = await request(app)
+        .post("/api/interview/sessions")
+        .set(authHeader(token))
+        .send(buildCreateSessionPayload({ resumeId: resume.id }));
+
+      const detail = await request(app)
+        .get(`/api/interview/sessions/${createResponse.body.id}`)
+        .set(authHeader(token));
+
+      expect(detail.body.evaluation).toBeNull();
     });
   });
 
@@ -1072,8 +1306,7 @@ describe("Interview API E2E", () => {
     });
 
     it("isolates rate limits per authenticated user", async () => {
-      const { token: tokenA, userId: userIdA } =
-        await authenticate();
+      const { token: tokenA, userId: userIdA } = await authenticate();
       const resumeA = await seedReadyResume(userIdA);
       const sessionIdA = await createSessionAndGetId(
         rateLimitedApp,
@@ -1096,8 +1329,12 @@ describe("Interview API E2E", () => {
         resumeB.id,
       );
 
-      await streamTurn(rateLimitedApp, other.accessToken, sessionIdB).expect(200);
-      await streamTurn(rateLimitedApp, other.accessToken, sessionIdB).expect(200);
+      await streamTurn(rateLimitedApp, other.accessToken, sessionIdB).expect(
+        200,
+      );
+      await streamTurn(rateLimitedApp, other.accessToken, sessionIdB).expect(
+        200,
+      );
 
       const response = await streamTurn(
         rateLimitedApp,

@@ -6,12 +6,10 @@ import type { CreateSessionInput } from "@/modules/interview/validations/intervi
 import type { ResumeRepository } from "@/modules/resumes/repository/resume-repository";
 import type { SessionQuotaService } from "@/modules/session-quota/service/session-quota-service";
 import { BadRequestError, NotFoundError } from "@/shared";
-import { toSessionSummary, type SessionSummary } from "./session-summary";
+import type { SessionSummary } from "./session-summary";
+import type { SessionSummaryService } from "./session-summary-service";
 
-export type {
-  SessionFeedbackSummary,
-  SessionSummary,
-} from "./session-summary";
+export type { SessionFeedbackSummary, SessionSummary } from "./session-summary";
 
 export type SessionMessage = {
   id: string;
@@ -42,6 +40,7 @@ export class SessionService {
     private readonly messageRepository: MessageRepository,
     private readonly resumeRepository: ResumeRepository,
     private readonly sessionQuotaService: SessionQuotaService,
+    private readonly sessionSummaryService: SessionSummaryService,
   ) {}
 
   async createSession(
@@ -102,7 +101,10 @@ export class SessionService {
     });
 
     const hasMore = rows.length > limit;
-    const sessions = rows.slice(0, limit).map(toSessionSummary);
+    const sessions = await this.sessionSummaryService.toSummaries(
+      userId,
+      rows.slice(0, limit),
+    );
 
     return { sessions, page, limit, hasMore };
   }
@@ -113,7 +115,7 @@ export class SessionService {
       userId,
     );
     if (!session) throw new NotFoundError();
-    return toSessionSummary(session);
+    return this.sessionSummaryService.toSummary(userId, session);
   }
 
   async getMessages(

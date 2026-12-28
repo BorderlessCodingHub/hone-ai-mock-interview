@@ -1,7 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { SessionQuotaService } from "@/modules/session-quota/service/session-quota-service";
-import { BadRequestError, NotFoundError, SessionQuotaExceededError } from "@/shared";
+import {
+  BadRequestError,
+  NotFoundError,
+  SessionQuotaExceededError,
+} from "@/shared";
 import type { ResumeRepository } from "@/modules/resumes/repository/resume-repository";
 import type { ResumeRecord } from "@/modules/resumes/types/resume-record";
 import type { MessageRepository } from "../repository/message-repository";
@@ -11,6 +15,7 @@ import {
   type SessionFeedbackRow,
 } from "../repository/session-repository";
 import { SessionService } from "./session-service";
+import { SessionSummaryService } from "./session-summary-service";
 
 const fakeTx = { __fakeTx: true };
 
@@ -54,6 +59,10 @@ function createStubResumeRepository(initialResume: ResumeRecord | null = null) {
     findByIdAndUserId: async () => resume,
   } as unknown as ResumeRepository & { resume: ResumeRecord | null };
 }
+
+const summaryService = new SessionSummaryService({
+  listScoringHistory: async () => [],
+});
 
 function createStubSessionRepository() {
   const state = {
@@ -201,6 +210,7 @@ describe("SessionService", () => {
       messageRepository,
       resumeRepository,
       quotaService as unknown as SessionQuotaService,
+      summaryService,
     );
   });
 
@@ -236,6 +246,7 @@ describe("SessionService", () => {
       messageRepository,
       resumeRepository,
       quotaService as unknown as SessionQuotaService,
+      summaryService,
     );
 
     await expect(
@@ -267,6 +278,7 @@ describe("SessionService", () => {
       messageRepository,
       resumeRepository,
       quotaService as unknown as SessionQuotaService,
+      summaryService,
     );
 
     await expect(
@@ -298,6 +310,7 @@ describe("SessionService", () => {
       messageRepository,
       resumeRepository,
       quotaService as unknown as SessionQuotaService,
+      summaryService,
     );
 
     const result = await service.createSession(userId, {
@@ -335,6 +348,7 @@ describe("SessionService", () => {
         messageRepository,
         resumeRepository,
         quotaService as unknown as SessionQuotaService,
+        summaryService,
       );
 
       const result = await service.createSession(userId, {
@@ -376,6 +390,7 @@ describe("SessionService", () => {
       messageRepository,
       resumeRepository,
       quotaService as unknown as SessionQuotaService,
+      summaryService,
     );
 
     await service.createSession(userId, {
@@ -415,6 +430,7 @@ describe("SessionService", () => {
       messageRepository,
       resumeRepository,
       quotaService as unknown as SessionQuotaService,
+      summaryService,
     );
 
     await service.createSession(userId, {
@@ -424,7 +440,9 @@ describe("SessionService", () => {
       turns: 5,
     });
 
-    expect(sessionRepository.createCalls[0]?.resumeName).toBe("Guilherme CV.pdf");
+    expect(sessionRepository.createCalls[0]?.resumeName).toBe(
+      "Guilherme CV.pdf",
+    );
   });
 
   it("sanitizes and stores an optional job description", async () => {
@@ -446,6 +464,7 @@ describe("SessionService", () => {
       messageRepository,
       resumeRepository,
       quotaService as unknown as SessionQuotaService,
+      summaryService,
     );
 
     await service.createSession(userId, {
@@ -502,6 +521,7 @@ describe("SessionService", () => {
           reviewGenerationStatus: "idle",
           reviewGenerationError: null,
           feedback: null,
+          evaluation: null,
         },
       ],
       page: 1,
@@ -578,6 +598,7 @@ describe("SessionService", () => {
       reviewGenerationStatus: "failed",
       reviewGenerationError: "LLM timeout",
       feedback: null,
+      evaluation: null,
     });
   });
 
@@ -838,6 +859,7 @@ describe("SessionService", () => {
       messageRepository,
       resumeRepository,
       quotaService as unknown as SessionQuotaService,
+      summaryService,
     );
 
     await expect(
@@ -871,6 +893,7 @@ describe("SessionService", () => {
       messageRepository,
       resumeRepository,
       quotaService as unknown as SessionQuotaService,
+      summaryService,
     );
 
     const result = await service.createSession(userId, {
@@ -917,6 +940,7 @@ describe("SessionService", () => {
       messageRepository,
       resumeRepository,
       quotaService as unknown as SessionQuotaService,
+      summaryService,
     );
     quotaService.runWithSlot.mockRejectedValueOnce(
       new SessionQuotaExceededError({

@@ -7,10 +7,8 @@ import type { MessageRepository } from "@/modules/interview/repository/message-r
 import type { SessionRepository } from "@/modules/interview/repository/session-repository";
 import type { InterviewEvaluationService } from "@/modules/interview/service/interview-evaluation-service";
 import type { ReviewMergeService } from "@/modules/interview/service/review-merge-service";
-import {
-  toSessionSummary,
-  type SessionSummary,
-} from "@/modules/interview/service/session-summary";
+import type { SessionSummary } from "@/modules/interview/service/session-summary";
+import type { SessionSummaryService } from "@/modules/interview/service/session-summary-service";
 import type { ResumeRepository } from "@/modules/resumes/repository/resume-repository";
 import type { StructuredSummary } from "@/modules/resumes/validations/resume-schemas";
 import {
@@ -53,6 +51,7 @@ export class ReviewGenerationService {
     private readonly tokenUsageService: TokenUsageService,
     private readonly reviewGenerationQueue: IReviewGenerationQueue,
     private readonly interviewEvaluationService: InterviewEvaluationService,
+    private readonly sessionSummaryService: SessionSummaryService,
   ) {}
 
   async process(sessionId: string): Promise<ReviewGenerationProcessResult> {
@@ -235,6 +234,6 @@ export class ReviewGenerationService {
       throw new NotFoundError();
     }
 
-    return toSessionSummary(updated);
+    return this.sessionSummaryService.toSummary(userId, updated);
   }
 }

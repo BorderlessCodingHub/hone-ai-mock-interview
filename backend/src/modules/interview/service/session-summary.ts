@@ -1,4 +1,5 @@
 import type { InterviewSessionWithFeedback } from "@/modules/interview/repository/session-repository";
+import type { SessionEvaluationSummary } from "@/modules/interview/service/session-evaluation-summary";
 import type {
   FeedbackRating,
   InterviewLevel,
@@ -26,10 +27,13 @@ export type SessionSummary = {
   reviewGenerationStatus: "idle" | "pending" | "ready" | "failed";
   reviewGenerationError: string | null;
   feedback: SessionFeedbackSummary | null;
+  /** Structured evaluation and score; null until the post-interview job writes it. */
+  evaluation: SessionEvaluationSummary | null;
 };
 
 export function toSessionSummary(
   session: InterviewSessionWithFeedback,
+  evaluation: SessionEvaluationSummary | null = null,
 ): SessionSummary {
   const ownFeedback = session.interviewFeedbacks[0];
 
@@ -53,5 +57,6 @@ export function toSessionSummary(
           updatedAt: ownFeedback.updatedAt,
         }
       : null,
+    evaluation,
   };
 }

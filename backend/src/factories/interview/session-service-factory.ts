@@ -4,11 +4,14 @@ import { SessionRepository } from "@/modules/interview/repository/session-reposi
 import { SessionService } from "@/modules/interview/service/session-service";
 import { ResumeRepository } from "@/modules/resumes/repository/resume-repository";
 
+import { makeSessionSummaryService } from "./session-summary-service-factory";
+
 export function makeSessionService(): SessionService {
   return new SessionService(
     new SessionRepository(),
     new MessageRepository(),
     new ResumeRepository(),
     makeSessionQuotaService(),
+    makeSessionSummaryService(),
   );
 }

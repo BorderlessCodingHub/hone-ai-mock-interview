@@ -10,6 +10,7 @@ import { ResumeRepository } from "@/modules/resumes/repository/resume-repository
 
 import { makeInterviewEvaluationService } from "./interview-evaluation-service-factory";
 import { makeReviewMergeService } from "./review-merge-service-factory";
+import { makeSessionSummaryService } from "./session-summary-service-factory";
 
 export function makeReviewGenerationService(): ReviewGenerationService {
   const reviewRepository = new ReviewRepository();
@@ -26,5 +27,6 @@ export function makeReviewGenerationService(): ReviewGenerationService {
     makeTokenUsageService(),
     reviewGenerationQueue,
     makeInterviewEvaluationService(),
+    makeSessionSummaryService(),
   );
 }

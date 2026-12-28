@@ -1,8 +1,10 @@
 import prisma from "@/infrastructure/database";
 import type { InterviewLocale } from "@/shared";
 import type {
+  InterviewEvaluation,
   InterviewFeedback,
   InterviewLevel,
+  InterviewTopicOutcome,
   InterviewSession,
   Prisma,
   PrismaClient,
@@ -13,20 +15,41 @@ export type SessionFeedbackRow = Pick<
   "rating" | "comment" | "updatedAt"
 >;
 
+export type SessionTopicOutcomeRow = Pick<
+  InterviewTopicOutcome,
+  "theme" | "topicLabel" | "outcome"
+>;
+
+/** The structured evaluation of a session, with its topic outcomes. */
+export type SessionEvaluationRow = InterviewEvaluation & {
+  topicOutcomes: SessionTopicOutcomeRow[];
+};
+
 /**
  * A session row plus the owner's own rating of it (at most one row, enforced by
- * the `(sessionId, userId)` unique index on `interview_feedback`).
+ * the `(sessionId, userId)` unique index on `interview_feedback`) and its
+ * structured evaluation, once the post-interview job wrote one. `evaluation`
+ * is optional for callers that build rows by hand (tests).
  */
 export type InterviewSessionWithFeedback = InterviewSession & {
   interviewFeedbacks: SessionFeedbackRow[];
+  evaluation?: SessionEvaluationRow | null;
 };
 
-function ownFeedbackInclude(userId: number) {
+function summaryInclude(userId: number) {
   return {
     interviewFeedbacks: {
       where: { userId },
       select: { rating: true, comment: true, updatedAt: true },
       take: 1,
+    },
+    evaluation: {
+      include: {
+        topicOutcomes: {
+          select: { theme: true, topicLabel: true, outcome: true },
+          orderBy: [{ theme: "asc" }, { topicLabel: "asc" }],
+        },
+      },
     },
   } satisfies Prisma.InterviewSessionInclude;
 }
@@ -68,8 +91,14 @@ export class SessionRepository {
     params: CreateSessionParams,
     db: Prisma.TransactionClient | PrismaClient = prisma,
   ): Promise<InterviewSession> {
-    const { userId, resumeId, resumeName, level, interviewLocale, jobDescription } =
-      params;
+    const {
+      userId,
+      resumeId,
+      resumeName,
+      level,
+      interviewLocale,
+      jobDescription,
+    } = params;
     return db.interviewSession.create({
       data: {
         userId,
@@ -89,7 +118,7 @@ export class SessionRepository {
   ): Promise<InterviewSessionWithFeedback[]> {
     return prisma.interviewSession.findMany({
       where: { userId },
-      include: ownFeedbackInclude(userId),
+      include: summaryInclude(userId),
       orderBy: { createdAt: "desc" },
       ...(params ? { skip: params.skip, take: params.take } : {}),
     });
@@ -110,14 +139,17 @@ export class SessionRepository {
     });
   }
 
-  /** Like `findByIdAndUserId`, but also loads the owner's rating of the session. */
+  /**
+   * Like `findByIdAndUserId`, but also loads the owner's rating of the session
+   * and its structured evaluation.
+   */
   async findWithFeedbackByIdAndUserId(
     id: string,
     userId: number,
   ): Promise<InterviewSessionWithFeedback | null> {
     return prisma.interviewSession.findFirst({
       where: { id, userId },
-      include: ownFeedbackInclude(userId),
+      include: summaryInclude(userId),
     });
   }
 
