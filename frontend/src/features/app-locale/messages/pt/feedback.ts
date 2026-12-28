@@ -50,5 +50,7 @@ export const feedback: FeedbackMessages = {
     topicsErrorTitle: "Os tópicos de estudo não carregaram",
     topicsErrorFallback: "Não foi possível carregar os tópicos de estudo",
     noStudyTopics: "Nenhum tópico de estudo gerado",
+    generatingTopics:
+      "Seus tópicos de estudo estão sendo gerados. Ficam prontos em instantes.",
   },
 };

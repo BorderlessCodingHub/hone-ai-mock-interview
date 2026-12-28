@@ -17,6 +17,7 @@ import { useConfirmDialog } from "@/components/providers/confirm-dialog-provider
 import { useSessions } from "@/lib/query/hooks/use-sessions";
 import { useDeleteSession } from "@/lib/query/hooks/use-delete-session";
 import { useSessionMessages } from "@/lib/query/hooks/use-session-messages";
+import { useInterviewSession } from "@/lib/query/hooks/use-interview-session";
 import { useReviewItems } from "@/lib/query/hooks/use-review-items";
 import { useContentTranslation } from "@/lib/query/hooks/use-content-translation";
 import { ReviewItemsGrid } from "@/features/dashboard/review-items-grid";
@@ -83,6 +84,10 @@ function SessionFeedbackDetail({
 }) {
   const { t, locale } = useAppLocale();
   const messagesQuery = useSessionMessages(sessionId);
+  // Polls while the study topics are generated and refreshes them when ready.
+  const sessionQuery = useInterviewSession(sessionId);
+  const isGeneratingTopics =
+    sessionQuery.data?.reviewGenerationStatus === "pending";
   const reviewQuery = useReviewItems();
   const reviewTranslation = useContentTranslation(reviewQuery);
   // A failed translation keeps the original list on screen with a note.
@@ -215,13 +220,18 @@ function SessionFeedbackDetail({
         )}
         {!reviewQuery.isLoading &&
           !reviewError &&
-          sessionItems.length === 0 && (
+          sessionItems.length === 0 &&
+          (isGeneratingTopics ? (
+            <p className="text-xs text-text-base" role="status">
+              {t.feedback.detail.generatingTopics}
+            </p>
+          ) : (
             <AppEmptyState
               compact
               headingLevel={3}
               title={t.feedback.detail.noStudyTopics}
             />
-          )}
+          ))}
         {!reviewQuery.isLoading && !reviewError && sessionItems.length > 0 && (
           <ReviewItemsGrid
             items={sessionItems}

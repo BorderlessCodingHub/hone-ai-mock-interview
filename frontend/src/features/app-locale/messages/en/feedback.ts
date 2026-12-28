@@ -51,6 +51,8 @@ export const feedback = {
     topicsErrorTitle: "Study topics didn't load",
     topicsErrorFallback: "Failed to load study topics",
     noStudyTopics: "No study topics generated",
+    generatingTopics:
+      "Your study topics are being generated. They’ll be ready in a moment.",
   },
 };
 
