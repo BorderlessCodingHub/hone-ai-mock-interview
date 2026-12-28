@@ -14,6 +14,7 @@ import type { GuideMessages } from "@/features/app-locale/messages/en/guide";
 import { cn } from "@/lib/utils";
 
 import { CRITERIA, CRITERION_ANCHORS, type Criterion } from "./criteria";
+import { LevelGuideSection } from "./level-expectation";
 
 /** Which criterion each part of the annotated answer meets, in order. */
 const ANNOTATED_PARTS: {
@@ -82,6 +83,8 @@ export function HowToDoWell() {
           />
         ))}
       </section>
+
+      <LevelGuideSection />
 
       <AnnotatedAnswer />
 
