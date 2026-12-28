@@ -22,9 +22,13 @@ export const feedback: FeedbackMessages = {
     loading: "Carregando feedbacks…",
     errorTitle: "Os relatórios não carregaram",
     errorFallback: "Não foi possível carregar os relatórios de feedback",
-    emptyTitle: "Nenhum feedback ainda",
-    emptyDescription: "Conclua uma entrevista para ver o feedback dela aqui.",
-    goPractice: "Ir praticar",
+    emptyTitle: "Seus feedbacks aparecem aqui",
+    emptyDescription:
+      "Termine uma entrevista para receber a avaliação de cada resposta e os tópicos para estudar.",
+    goPractice: "Começar entrevista",
+    unfinishedDescription:
+      "Você tem uma entrevista em andamento. Termine para ver o feedback dela aqui.",
+    continueInterview: "Continuar entrevista",
     deleteTitle: "Excluir feedback",
     deleteAriaLabel: (label: string) => `Excluir feedback: ${label}`,
   },

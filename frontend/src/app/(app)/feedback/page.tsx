@@ -1,14 +1,9 @@
 "use client";
 
 import { useState, type MouseEvent } from "react";
+import Link from "next/link";
 import ReactMarkdown from "react-markdown";
-import {
-  Trash2,
-  MessageSquare,
-  Loader2,
-  AlertCircle,
-  FileText,
-} from "lucide-react";
+import { Trash2, MessageSquare, Loader2, FileText } from "lucide-react";
 
 import { useAppLocale } from "@/features/app-locale/app-locale-provider";
 import { useOfflineLock } from "@/lib/use-offline-lock";
@@ -36,7 +31,15 @@ import { countSkippedQuestions } from "@/features/interview/lib/interview-action
 import { cn } from "@/lib/utils";
 import type { SessionMessage } from "@/types/interview";
 import { AppCard } from "@/components/app/app-card";
-import { AppEmptyState } from "@/components/app/app-empty-state";
+import {
+  AppEmptyState,
+  appEmptyStateActionClass,
+} from "@/components/app/app-empty-state";
+import {
+  EmptyStatePreview,
+  GhostRows,
+} from "@/components/app/empty-state-preview";
+import { findUnfinishedInterview } from "@/features/dashboard/lib/next-step";
 import { AppPageHeader } from "@/components/app/app-page-header";
 import { MobilePanelToggle } from "@/components/app/mobile-panel-toggle";
 import { AppErrorState } from "@/components/app/app-error-state";
@@ -245,6 +248,52 @@ function SessionFeedbackDetail({
   );
 }
 
+/**
+ * No finished interview yet: one page-wide empty state instead of an empty
+ * list beside a "select a report" pane. An interview in progress is the
+ * action, since finishing it is what brings the first report.
+ */
+function FeedbackEmptyState({ unfinishedId }: { unfinishedId: string | null }) {
+  const { t } = useAppLocale();
+  const copy = t.feedback.list;
+
+  return (
+    <div
+      data-testid="feedback-empty"
+      className="flex h-full min-h-0 flex-col overflow-y-auto bg-paper-white doc-scroll:h-auto doc-scroll:overflow-visible"
+    >
+      <div className="flex min-h-11 items-center gap-2 border-b border-border-hairline bg-fog-white p-4 text-ink-black">
+        <MessageSquare className="h-5 w-5 shrink-0" aria-hidden />
+        <h1 className="text-sm font-semibold">{t.feedback.title}</h1>
+      </div>
+      <div className="flex flex-1 items-center justify-center p-4 sm:p-8">
+        <AppEmptyState
+          headingLevel={2}
+          icon={<FileText className="h-6 w-6" />}
+          title={copy.emptyTitle}
+          description={
+            unfinishedId ? copy.unfinishedDescription : copy.emptyDescription
+          }
+          preview={
+            <EmptyStatePreview label={t.common.emptyPreview}>
+              <GhostRows />
+            </EmptyStatePreview>
+          }
+          action={
+            <Link
+              href={unfinishedId ? `/interview/${unfinishedId}` : "/practice"}
+              className={appEmptyStateActionClass}
+            >
+              {unfinishedId ? copy.continueInterview : copy.goPractice}
+            </Link>
+          }
+          className="px-2 sm:px-6"
+        />
+      </div>
+    </div>
+  );
+}
+
 function FeedbackContent() {
   const deleteSession = useDeleteSession();
   const confirmDialog = useConfirmDialog();
@@ -305,6 +354,14 @@ function FeedbackContent() {
   const selectedInfo = selectedSession
     ? buildSessionTitle(selectedSession, t.feedback, locale)
     : null;
+
+  if (!isLoadingSessions && !sessionsError && finishedSessions.length === 0) {
+    return (
+      <FeedbackEmptyState
+        unfinishedId={findUnfinishedInterview(sessions)?.id ?? null}
+      />
+    );
+  }
 
   return (
     <div className="flex h-full min-h-0 flex-col overflow-hidden lg:flex-row doc-scroll:h-auto doc-scroll:overflow-visible">
@@ -379,22 +436,6 @@ function FeedbackContent() {
               onRetry={() => void refetchSessions()}
               isRetrying={isFetchingSessions}
               className="m-3"
-            />
-          ) : finishedSessions.length === 0 ? (
-            <AppEmptyState
-              compact
-              headingLevel={2}
-              icon={<AlertCircle className="h-5 w-5" />}
-              title={t.feedback.list.emptyTitle}
-              description={t.feedback.list.emptyDescription}
-              action={
-                <a
-                  href="/practice"
-                  className="inline-flex min-h-11 cursor-pointer items-center rounded-full bg-jade-deep px-3 py-1.5 text-xs font-semibold text-white hover:bg-ink-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jade focus-visible:ring-offset-2"
-                >
-                  {t.feedback.list.goPractice}
-                </a>
-              }
             />
           ) : (
             finishedSessions.map((sess) => {

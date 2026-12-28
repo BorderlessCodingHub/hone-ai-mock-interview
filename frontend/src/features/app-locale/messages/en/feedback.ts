@@ -23,9 +23,14 @@ export const feedback = {
     loading: "Loading feedbacks…",
     errorTitle: "Reports didn't load",
     errorFallback: "Failed to load feedback reports",
-    emptyTitle: "No feedback yet",
-    emptyDescription: "Complete an interview to see its feedback here.",
-    goPractice: "Go practice",
+    emptyTitle: "Your feedback shows up here",
+    emptyDescription:
+      "Finish an interview to get a review of each answer and the topics to study next.",
+    goPractice: "Start interview",
+    /** No finished interview, but one in progress. */
+    unfinishedDescription:
+      "You have an interview in progress. Finish it to see its feedback here.",
+    continueInterview: "Continue interview",
     deleteTitle: "Delete feedback",
     deleteAriaLabel: (label: string) => `Delete feedback: ${label}`,
   },
