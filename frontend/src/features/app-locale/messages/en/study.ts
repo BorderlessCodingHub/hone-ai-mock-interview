@@ -121,6 +121,67 @@ export const study = {
     keptActive: "Kept active",
   },
   /** Toasts after deleting or changing topics, answers and sessions. */
+  /** The 5-step study roadmap of one topic (/study/topic/[id]). */
+  roadmap: {
+    study: "Study",
+    studyLabel: (topic: string) => `Study "${topic}"`,
+    back: "Back to Study",
+    eyebrow: "Study roadmap",
+    intro:
+      "A suggested way to study: first watch, understand and take notes, then do it on your own.",
+    progress: (done: number, total: number) => `${done} of ${total}`,
+    progressLabel: (done: number, total: number) =>
+      `${done} of ${total} steps done`,
+    allDone: "All steps done. Nice work.",
+    markDone: (step: string) => `Mark "${step}" as done`,
+    notFoundTitle: "We couldn't find this topic",
+    notFoundDescription:
+      "It may have been deleted. Go back to Study to pick another one.",
+    loadError: "We couldn't load this topic",
+    learnedBadge: "Learned",
+    steps: {
+      watch: {
+        title: "Watch",
+        description:
+          "Find a short video or article that explains the topic. These searches open in a new tab.",
+        youtube: "Search on YouTube",
+        google: "Search on Google",
+        newTab: "(opens in a new tab)",
+      },
+      understand: {
+        title: "Understand",
+        description: "While you watch, look for the answer to these questions:",
+        whatIsIt: "What is it?",
+        whyExists: "Why does it exist? What problem does it solve?",
+        whenNot: "When should you NOT use it?",
+        context: "Why it came up in your interview",
+      },
+      notes: {
+        title: "Take notes",
+        description: "In your own words. Saved on this device as you type.",
+        definition: "Definition in one sentence",
+        example: "An example from your work",
+        tradeOff: "The main trade-off",
+        saved: "Saved on this device",
+        saveFailed:
+          "Couldn't save on this device. Copy your notes somewhere safe.",
+      },
+      alone: {
+        title: "Do it on your own",
+        description: "Explain it out loud in 60 seconds, without looking.",
+        start: "Start 60 s",
+        reset: "Reset",
+        running: (seconds: number) => `${seconds} s left`,
+        timeUp: "Time's up. How did it go?",
+        tip: "Tip: start with the answer, then the context.",
+      },
+      practice: {
+        title: "Practice on Hone",
+        description:
+          "A short review session on this topic. When it feels solid, mark it as learned.",
+      },
+    },
+  },
   toasts: {
     topicDeleted: "Topic deleted",
     topicDeleteFailed: "Failed to delete topic",

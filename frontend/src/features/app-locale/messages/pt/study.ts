@@ -121,6 +121,66 @@ export const study: StudyMessages = {
     markedLearned: "Marcado como aprendido",
     keptActive: "Mantido ativo",
   },
+  /** The 5-step study roadmap of one topic (/study/topic/[id]). */
+  roadmap: {
+    study: "Estudar",
+    studyLabel: (topic: string) => `Estudar "${topic}"`,
+    back: "Voltar para Estudar",
+    eyebrow: "Roteiro de estudo",
+    intro:
+      "O jeito sugerido de estudar: primeiro assista, entenda e anote, depois faça sozinho.",
+    progress: (done: number, total: number) => `${done} de ${total}`,
+    progressLabel: (done: number, total: number) =>
+      `${done} de ${total} passos feitos`,
+    allDone: "Todos os passos feitos. Mandou bem.",
+    markDone: (step: string) => `Marcar "${step}" como feito`,
+    notFoundTitle: "Não encontramos este tópico",
+    notFoundDescription:
+      "Talvez ele tenha sido excluído. Volte para Estudar e escolha outro.",
+    loadError: "Não conseguimos carregar este tópico",
+    learnedBadge: "Aprendido",
+    steps: {
+      watch: {
+        title: "Assista",
+        description:
+          "Procure um vídeo ou artigo curto que explique o tópico. As buscas abrem em outra aba.",
+        youtube: "Buscar no YouTube",
+        google: "Buscar no Google",
+        newTab: "(abre em outra aba)",
+      },
+      understand: {
+        title: "Entenda",
+        description: "Enquanto assiste, procure a resposta para estas perguntas:",
+        whatIsIt: "O que é?",
+        whyExists: "Por que existe? Que problema resolve?",
+        whenNot: "Quando NÃO usar?",
+        context: "Por que apareceu na sua entrevista",
+      },
+      notes: {
+        title: "Anote",
+        description: "Com as suas palavras. Fica salvo neste aparelho enquanto você digita.",
+        definition: "Definição em 1 frase",
+        example: "Um exemplo do seu trabalho",
+        tradeOff: "O trade-off principal",
+        saved: "Salvo neste aparelho",
+        saveFailed: "Não deu para salvar neste aparelho. Copie suas anotações para outro lugar.",
+      },
+      alone: {
+        title: "Faça sozinho",
+        description: "Explique em voz alta em 60 segundos, sem olhar.",
+        start: "Começar 60 s",
+        reset: "Reiniciar",
+        running: (seconds: number) => `Faltam ${seconds} s`,
+        timeUp: "Tempo! Como foi?",
+        tip: "Dica: comece pela resposta, depois o contexto.",
+      },
+      practice: {
+        title: "Pratique no Hone",
+        description:
+          "Uma sessão de revisão curta sobre este tópico. Quando estiver firme, marque como aprendido.",
+      },
+    },
+  },
   toasts: {
     topicDeleted: "Tópico excluído",
     topicDeleteFailed: "Não foi possível excluir o tópico",

@@ -9,6 +9,7 @@ import {
   roadmapStorageKey,
   saveRoadmapState,
   setNote,
+  studyRoadmapHref,
   toggleStep,
 } from "./roadmap-state";
 
@@ -101,5 +102,12 @@ describe("roadmap storage", () => {
     expect(saveRoadmapState("item-1", emptyRoadmapState(), full)).toBe(false);
     expect(saveRoadmapState("item-1", emptyRoadmapState(), null)).toBe(false);
     expect(loadRoadmapState("item-1", full)).toEqual(emptyRoadmapState());
+  });
+});
+
+describe("studyRoadmapHref", () => {
+  it("links to the topic page, encoding the id", () => {
+    expect(studyRoadmapHref("rv-1")).toBe("/study/topic/rv-1");
+    expect(studyRoadmapHref("a/b")).toBe("/study/topic/a%2Fb");
   });
 });

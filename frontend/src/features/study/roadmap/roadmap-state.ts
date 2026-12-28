@@ -138,3 +138,8 @@ export function saveRoadmapState(
     return false;
   }
 }
+
+/** The roadmap page of one study topic. */
+export function studyRoadmapHref(itemId: string): string {
+  return `/study/topic/${encodeURIComponent(itemId)}`;
+}
