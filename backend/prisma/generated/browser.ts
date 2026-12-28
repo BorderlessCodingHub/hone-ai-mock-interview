@@ -63,6 +63,22 @@ export type TopicCoverage = Prisma.TopicCoverageModel
  */
 export type InterviewFeedback = Prisma.InterviewFeedbackModel
 /**
+ * Model InterviewEvaluation
+ * Structured evaluation of a finished interview, written once by the
+ * post-interview job. `rubric` holds the five answer-habit criteria
+ * (answersTheQuestion, evidenceAndImpact, tradeOffs, technicalDepth,
+ * structureAndClarity), each `{ score: 1-5 | null, evidence }`. The overall
+ * score is computed from it in code, never stored, so it stays reproducible.
+ * `level` is copied from the session so scores are compared within a level.
+ */
+export type InterviewEvaluation = Prisma.InterviewEvaluationModel
+/**
+ * Model InterviewTopicOutcome
+ * One topic discussed in an interview and how it went. `theme` is one of the
+ * fixed THEMES (shared/interview-themes); `topicLabel` is the human label.
+ */
+export type InterviewTopicOutcome = Prisma.InterviewTopicOutcomeModel
+/**
  * Model ContentTranslation
  * Cached translation of AI-generated content (review items, weak answers,
  * study recaps, closing feedback) into a UI locale other than the one the

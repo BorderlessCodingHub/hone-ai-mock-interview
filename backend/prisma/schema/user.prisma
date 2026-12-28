@@ -18,6 +18,8 @@ model User {
   topicCoverages     TopicCoverage[]
   tokenUsage         UserTokenUsage[]
   sessionQuotaEvents SessionQuotaEvent[]
+  interviewEvaluations   InterviewEvaluation[]
+  interviewTopicOutcomes InterviewTopicOutcome[]
 
   @@map("users")
 }

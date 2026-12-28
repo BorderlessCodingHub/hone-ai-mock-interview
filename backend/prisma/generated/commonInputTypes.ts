@@ -515,6 +515,23 @@ export type EnumFeedbackRatingWithAggregatesFilter<$PrismaModel = never> = {
   _max?: Prisma.NestedEnumFeedbackRatingFilter<$PrismaModel>
 }
 
+export type EnumTopicOutcomeFilter<$PrismaModel = never> = {
+  equals?: $Enums.TopicOutcome | Prisma.EnumTopicOutcomeFieldRefInput<$PrismaModel>
+  in?: $Enums.TopicOutcome[] | Prisma.ListEnumTopicOutcomeFieldRefInput<$PrismaModel>
+  notIn?: $Enums.TopicOutcome[] | Prisma.ListEnumTopicOutcomeFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumTopicOutcomeFilter<$PrismaModel> | $Enums.TopicOutcome
+}
+
+export type EnumTopicOutcomeWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.TopicOutcome | Prisma.EnumTopicOutcomeFieldRefInput<$PrismaModel>
+  in?: $Enums.TopicOutcome[] | Prisma.ListEnumTopicOutcomeFieldRefInput<$PrismaModel>
+  notIn?: $Enums.TopicOutcome[] | Prisma.ListEnumTopicOutcomeFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumTopicOutcomeWithAggregatesFilter<$PrismaModel> | $Enums.TopicOutcome
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumTopicOutcomeFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumTopicOutcomeFilter<$PrismaModel>
+}
+
 export type EnumInterviewLocaleNullableFilter<$PrismaModel = never> = {
   equals?: $Enums.InterviewLocale | Prisma.EnumInterviewLocaleFieldRefInput<$PrismaModel> | null
   in?: $Enums.InterviewLocale[] | Prisma.ListEnumInterviewLocaleFieldRefInput<$PrismaModel> | null
@@ -1007,6 +1024,23 @@ export type NestedEnumFeedbackRatingWithAggregatesFilter<$PrismaModel = never> =
   _count?: Prisma.NestedIntFilter<$PrismaModel>
   _min?: Prisma.NestedEnumFeedbackRatingFilter<$PrismaModel>
   _max?: Prisma.NestedEnumFeedbackRatingFilter<$PrismaModel>
+}
+
+export type NestedEnumTopicOutcomeFilter<$PrismaModel = never> = {
+  equals?: $Enums.TopicOutcome | Prisma.EnumTopicOutcomeFieldRefInput<$PrismaModel>
+  in?: $Enums.TopicOutcome[] | Prisma.ListEnumTopicOutcomeFieldRefInput<$PrismaModel>
+  notIn?: $Enums.TopicOutcome[] | Prisma.ListEnumTopicOutcomeFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumTopicOutcomeFilter<$PrismaModel> | $Enums.TopicOutcome
+}
+
+export type NestedEnumTopicOutcomeWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.TopicOutcome | Prisma.EnumTopicOutcomeFieldRefInput<$PrismaModel>
+  in?: $Enums.TopicOutcome[] | Prisma.ListEnumTopicOutcomeFieldRefInput<$PrismaModel>
+  notIn?: $Enums.TopicOutcome[] | Prisma.ListEnumTopicOutcomeFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumTopicOutcomeWithAggregatesFilter<$PrismaModel> | $Enums.TopicOutcome
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumTopicOutcomeFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumTopicOutcomeFilter<$PrismaModel>
 }
 
 export type NestedEnumInterviewLocaleNullableFilter<$PrismaModel = never> = {

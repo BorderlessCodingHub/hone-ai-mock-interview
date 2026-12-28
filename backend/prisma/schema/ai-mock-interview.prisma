@@ -70,6 +70,14 @@ enum AnswerEvaluation {
   satisfactory
 }
 
+/// How a topic went in an interview: handled well, partially, missed, or skipped.
+enum TopicOutcome {
+  covered
+  partial
+  missed
+  skipped
+}
+
 model Resume {
   id                String             @id @default(uuid())
   userId            Int
@@ -114,6 +122,7 @@ model InterviewSession {
   interviewFeedbacks InterviewFeedback[]
   weakAnswers        WeakAnswer[]
   topicCoverages     TopicCoverage[]
+  evaluation         InterviewEvaluation?
 
   @@map("interview_sessions")
   @@index([userId])
@@ -264,6 +273,50 @@ model InterviewFeedback {
   @@map("interview_feedback")
   @@unique([sessionId, userId])
   @@index([userId])
+}
+
+/// Structured evaluation of a finished interview, written once by the
+/// post-interview job. `rubric` holds the five answer-habit criteria
+/// (answersTheQuestion, evidenceAndImpact, tradeOffs, technicalDepth,
+/// structureAndClarity), each `{ score: 1-5 | null, evidence }`. The overall
+/// score is computed from it in code, never stored, so it stays reproducible.
+/// `level` is copied from the session so scores are compared within a level.
+model InterviewEvaluation {
+  id                String         @id @default(uuid())
+  sessionId         String         @unique @map("session_id")
+  userId            Int            @map("user_id")
+  level             InterviewLevel
+  rubric            Json
+  questionsAnswered Int            @map("questions_answered")
+  questionsSkipped  Int            @map("questions_skipped")
+  endedEarly        Boolean        @default(false) @map("ended_early")
+  createdAt         DateTime       @default(now()) @map("created_at")
+
+  session       InterviewSession        @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  user          User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  topicOutcomes InterviewTopicOutcome[]
+
+  @@map("interview_evaluations")
+  @@index([userId, level])
+}
+
+/// One topic discussed in an interview and how it went. `theme` is one of the
+/// fixed THEMES (shared/interview-themes); `topicLabel` is the human label.
+model InterviewTopicOutcome {
+  id           String       @id @default(uuid())
+  evaluationId String       @map("evaluation_id")
+  userId       Int          @map("user_id")
+  theme        String
+  topicLabel   String       @map("topic_label")
+  outcome      TopicOutcome
+  createdAt    DateTime     @default(now()) @map("created_at")
+
+  evaluation InterviewEvaluation @relation(fields: [evaluationId], references: [id], onDelete: Cascade)
+  user       User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("interview_topic_outcomes")
+  @@index([evaluationId])
+  @@index([userId, theme])
 }
 
 /// Cached translation of AI-generated content (review items, weak answers,

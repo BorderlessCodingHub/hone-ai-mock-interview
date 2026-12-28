@@ -115,6 +115,16 @@ export const AnswerEvaluation = {
 export type AnswerEvaluation = (typeof AnswerEvaluation)[keyof typeof AnswerEvaluation]
 
 
+export const TopicOutcome = {
+  covered: 'covered',
+  partial: 'partial',
+  missed: 'missed',
+  skipped: 'skipped'
+} as const
+
+export type TopicOutcome = (typeof TopicOutcome)[keyof typeof TopicOutcome]
+
+
 export const SessionQuotaKind = {
   practice: 'practice',
   study: 'study'
