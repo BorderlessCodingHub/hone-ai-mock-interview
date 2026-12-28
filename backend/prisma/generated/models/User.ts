@@ -259,6 +259,7 @@ export type UserWhereInput = {
   sessionQuotaEvents?: Prisma.SessionQuotaEventListRelationFilter
   interviewEvaluations?: Prisma.InterviewEvaluationListRelationFilter
   interviewTopicOutcomes?: Prisma.InterviewTopicOutcomeListRelationFilter
+  studyRoadmaps?: Prisma.StudyRoadmapProgressListRelationFilter
 }
 
 export type UserOrderByWithRelationInput = {
@@ -282,6 +283,7 @@ export type UserOrderByWithRelationInput = {
   sessionQuotaEvents?: Prisma.SessionQuotaEventOrderByRelationAggregateInput
   interviewEvaluations?: Prisma.InterviewEvaluationOrderByRelationAggregateInput
   interviewTopicOutcomes?: Prisma.InterviewTopicOutcomeOrderByRelationAggregateInput
+  studyRoadmaps?: Prisma.StudyRoadmapProgressOrderByRelationAggregateInput
 }
 
 export type UserWhereUniqueInput = Prisma.AtLeast<{
@@ -308,6 +310,7 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   sessionQuotaEvents?: Prisma.SessionQuotaEventListRelationFilter
   interviewEvaluations?: Prisma.InterviewEvaluationListRelationFilter
   interviewTopicOutcomes?: Prisma.InterviewTopicOutcomeListRelationFilter
+  studyRoadmaps?: Prisma.StudyRoadmapProgressListRelationFilter
 }, "id" | "externalId" | "email">
 
 export type UserOrderByWithAggregationInput = {
@@ -362,6 +365,7 @@ export type UserCreateInput = {
   sessionQuotaEvents?: Prisma.SessionQuotaEventCreateNestedManyWithoutUserInput
   interviewEvaluations?: Prisma.InterviewEvaluationCreateNestedManyWithoutUserInput
   interviewTopicOutcomes?: Prisma.InterviewTopicOutcomeCreateNestedManyWithoutUserInput
+  studyRoadmaps?: Prisma.StudyRoadmapProgressCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateInput = {
@@ -385,6 +389,7 @@ export type UserUncheckedCreateInput = {
   sessionQuotaEvents?: Prisma.SessionQuotaEventUncheckedCreateNestedManyWithoutUserInput
   interviewEvaluations?: Prisma.InterviewEvaluationUncheckedCreateNestedManyWithoutUserInput
   interviewTopicOutcomes?: Prisma.InterviewTopicOutcomeUncheckedCreateNestedManyWithoutUserInput
+  studyRoadmaps?: Prisma.StudyRoadmapProgressUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserUpdateInput = {
@@ -407,6 +412,7 @@ export type UserUpdateInput = {
   sessionQuotaEvents?: Prisma.SessionQuotaEventUpdateManyWithoutUserNestedInput
   interviewEvaluations?: Prisma.InterviewEvaluationUpdateManyWithoutUserNestedInput
   interviewTopicOutcomes?: Prisma.InterviewTopicOutcomeUpdateManyWithoutUserNestedInput
+  studyRoadmaps?: Prisma.StudyRoadmapProgressUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateInput = {
@@ -430,6 +436,7 @@ export type UserUncheckedUpdateInput = {
   sessionQuotaEvents?: Prisma.SessionQuotaEventUncheckedUpdateManyWithoutUserNestedInput
   interviewEvaluations?: Prisma.InterviewEvaluationUncheckedUpdateManyWithoutUserNestedInput
   interviewTopicOutcomes?: Prisma.InterviewTopicOutcomeUncheckedUpdateManyWithoutUserNestedInput
+  studyRoadmaps?: Prisma.StudyRoadmapProgressUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateManyInput = {
@@ -556,6 +563,20 @@ export type UserUpdateOneRequiredWithoutReviewItemsNestedInput = {
   upsert?: Prisma.UserUpsertWithoutReviewItemsInput
   connect?: Prisma.UserWhereUniqueInput
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutReviewItemsInput, Prisma.UserUpdateWithoutReviewItemsInput>, Prisma.UserUncheckedUpdateWithoutReviewItemsInput>
+}
+
+export type UserCreateNestedOneWithoutStudyRoadmapsInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutStudyRoadmapsInput, Prisma.UserUncheckedCreateWithoutStudyRoadmapsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutStudyRoadmapsInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutStudyRoadmapsNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutStudyRoadmapsInput, Prisma.UserUncheckedCreateWithoutStudyRoadmapsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutStudyRoadmapsInput
+  upsert?: Prisma.UserUpsertWithoutStudyRoadmapsInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutStudyRoadmapsInput, Prisma.UserUpdateWithoutStudyRoadmapsInput>, Prisma.UserUncheckedUpdateWithoutStudyRoadmapsInput>
 }
 
 export type UserCreateNestedOneWithoutReviewSessionsInput = {
@@ -693,6 +714,7 @@ export type UserCreateWithoutResumesInput = {
   sessionQuotaEvents?: Prisma.SessionQuotaEventCreateNestedManyWithoutUserInput
   interviewEvaluations?: Prisma.InterviewEvaluationCreateNestedManyWithoutUserInput
   interviewTopicOutcomes?: Prisma.InterviewTopicOutcomeCreateNestedManyWithoutUserInput
+  studyRoadmaps?: Prisma.StudyRoadmapProgressCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutResumesInput = {
@@ -715,6 +737,7 @@ export type UserUncheckedCreateWithoutResumesInput = {
   sessionQuotaEvents?: Prisma.SessionQuotaEventUncheckedCreateNestedManyWithoutUserInput
   interviewEvaluations?: Prisma.InterviewEvaluationUncheckedCreateNestedManyWithoutUserInput
   interviewTopicOutcomes?: Prisma.InterviewTopicOutcomeUncheckedCreateNestedManyWithoutUserInput
+  studyRoadmaps?: Prisma.StudyRoadmapProgressUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutResumesInput = {
@@ -752,6 +775,7 @@ export type UserUpdateWithoutResumesInput = {
   sessionQuotaEvents?: Prisma.SessionQuotaEventUpdateManyWithoutUserNestedInput
   interviewEvaluations?: Prisma.InterviewEvaluationUpdateManyWithoutUserNestedInput
   interviewTopicOutcomes?: Prisma.InterviewTopicOutcomeUpdateManyWithoutUserNestedInput
+  studyRoadmaps?: Prisma.StudyRoadmapProgressUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutResumesInput = {
@@ -774,6 +798,7 @@ export type UserUncheckedUpdateWithoutResumesInput = {
   sessionQuotaEvents?: Prisma.SessionQuotaEventUncheckedUpdateManyWithoutUserNestedInput
   interviewEvaluations?: Prisma.InterviewEvaluationUncheckedUpdateManyWithoutUserNestedInput
   interviewTopicOutcomes?: Prisma.InterviewTopicOutcomeUncheckedUpdateManyWithoutUserNestedInput
+  studyRoadmaps?: Prisma.StudyRoadmapProgressUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutInterviewSessionsInput = {
@@ -795,6 +820,7 @@ export type UserCreateWithoutInterviewSessionsInput = {
   sessionQuotaEvents?: Prisma.SessionQuotaEventCreateNestedManyWithoutUserInput
   interviewEvaluations?: Prisma.InterviewEvaluationCreateNestedManyWithoutUserInput
   interviewTopicOutcomes?: Prisma.InterviewTopicOutcomeCreateNestedManyWithoutUserInput
+  studyRoadmaps?: Prisma.StudyRoadmapProgressCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutInterviewSessionsInput = {
@@ -817,6 +843,7 @@ export type UserUncheckedCreateWithoutInterviewSessionsInput = {
   sessionQuotaEvents?: Prisma.SessionQuotaEventUncheckedCreateNestedManyWithoutUserInput
   interviewEvaluations?: Prisma.InterviewEvaluationUncheckedCreateNestedManyWithoutUserInput
   interviewTopicOutcomes?: Prisma.InterviewTopicOutcomeUncheckedCreateNestedManyWithoutUserInput
+  studyRoadmaps?: Prisma.StudyRoadmapProgressUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutInterviewSessionsInput = {
@@ -854,6 +881,7 @@ export type UserUpdateWithoutInterviewSessionsInput = {
   sessionQuotaEvents?: Prisma.SessionQuotaEventUpdateManyWithoutUserNestedInput
   interviewEvaluations?: Prisma.InterviewEvaluationUpdateManyWithoutUserNestedInput
   interviewTopicOutcomes?: Prisma.InterviewTopicOutcomeUpdateManyWithoutUserNestedInput
+  studyRoadmaps?: Prisma.StudyRoadmapProgressUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutInterviewSessionsInput = {
@@ -876,6 +904,7 @@ export type UserUncheckedUpdateWithoutInterviewSessionsInput = {
   sessionQuotaEvents?: Prisma.SessionQuotaEventUncheckedUpdateManyWithoutUserNestedInput
   interviewEvaluations?: Prisma.InterviewEvaluationUncheckedUpdateManyWithoutUserNestedInput
   interviewTopicOutcomes?: Prisma.InterviewTopicOutcomeUncheckedUpdateManyWithoutUserNestedInput
+  studyRoadmaps?: Prisma.StudyRoadmapProgressUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutReviewItemsInput = {
@@ -897,6 +926,7 @@ export type UserCreateWithoutReviewItemsInput = {
   sessionQuotaEvents?: Prisma.SessionQuotaEventCreateNestedManyWithoutUserInput
   interviewEvaluations?: Prisma.InterviewEvaluationCreateNestedManyWithoutUserInput
   interviewTopicOutcomes?: Prisma.InterviewTopicOutcomeCreateNestedManyWithoutUserInput
+  studyRoadmaps?: Prisma.StudyRoadmapProgressCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutReviewItemsInput = {
@@ -919,6 +949,7 @@ export type UserUncheckedCreateWithoutReviewItemsInput = {
   sessionQuotaEvents?: Prisma.SessionQuotaEventUncheckedCreateNestedManyWithoutUserInput
   interviewEvaluations?: Prisma.InterviewEvaluationUncheckedCreateNestedManyWithoutUserInput
   interviewTopicOutcomes?: Prisma.InterviewTopicOutcomeUncheckedCreateNestedManyWithoutUserInput
+  studyRoadmaps?: Prisma.StudyRoadmapProgressUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutReviewItemsInput = {
@@ -956,6 +987,7 @@ export type UserUpdateWithoutReviewItemsInput = {
   sessionQuotaEvents?: Prisma.SessionQuotaEventUpdateManyWithoutUserNestedInput
   interviewEvaluations?: Prisma.InterviewEvaluationUpdateManyWithoutUserNestedInput
   interviewTopicOutcomes?: Prisma.InterviewTopicOutcomeUpdateManyWithoutUserNestedInput
+  studyRoadmaps?: Prisma.StudyRoadmapProgressUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutReviewItemsInput = {
@@ -970,6 +1002,113 @@ export type UserUncheckedUpdateWithoutReviewItemsInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   resumes?: Prisma.ResumeUncheckedUpdateManyWithoutUserNestedInput
   interviewSessions?: Prisma.InterviewSessionUncheckedUpdateManyWithoutUserNestedInput
+  reviewSessions?: Prisma.ReviewSessionUncheckedUpdateManyWithoutUserNestedInput
+  interviewFeedbacks?: Prisma.InterviewFeedbackUncheckedUpdateManyWithoutUserNestedInput
+  weakAnswers?: Prisma.WeakAnswerUncheckedUpdateManyWithoutUserNestedInput
+  topicCoverages?: Prisma.TopicCoverageUncheckedUpdateManyWithoutUserNestedInput
+  tokenUsage?: Prisma.UserTokenUsageUncheckedUpdateManyWithoutUserNestedInput
+  sessionQuotaEvents?: Prisma.SessionQuotaEventUncheckedUpdateManyWithoutUserNestedInput
+  interviewEvaluations?: Prisma.InterviewEvaluationUncheckedUpdateManyWithoutUserNestedInput
+  interviewTopicOutcomes?: Prisma.InterviewTopicOutcomeUncheckedUpdateManyWithoutUserNestedInput
+  studyRoadmaps?: Prisma.StudyRoadmapProgressUncheckedUpdateManyWithoutUserNestedInput
+}
+
+export type UserCreateWithoutStudyRoadmapsInput = {
+  externalId?: string | null
+  name: string
+  email: string
+  password?: string | null
+  interviewLocale?: $Enums.InterviewLocale | null
+  hasCompletedTutorial?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  resumes?: Prisma.ResumeCreateNestedManyWithoutUserInput
+  interviewSessions?: Prisma.InterviewSessionCreateNestedManyWithoutUserInput
+  reviewItems?: Prisma.ReviewItemCreateNestedManyWithoutUserInput
+  reviewSessions?: Prisma.ReviewSessionCreateNestedManyWithoutUserInput
+  interviewFeedbacks?: Prisma.InterviewFeedbackCreateNestedManyWithoutUserInput
+  weakAnswers?: Prisma.WeakAnswerCreateNestedManyWithoutUserInput
+  topicCoverages?: Prisma.TopicCoverageCreateNestedManyWithoutUserInput
+  tokenUsage?: Prisma.UserTokenUsageCreateNestedManyWithoutUserInput
+  sessionQuotaEvents?: Prisma.SessionQuotaEventCreateNestedManyWithoutUserInput
+  interviewEvaluations?: Prisma.InterviewEvaluationCreateNestedManyWithoutUserInput
+  interviewTopicOutcomes?: Prisma.InterviewTopicOutcomeCreateNestedManyWithoutUserInput
+}
+
+export type UserUncheckedCreateWithoutStudyRoadmapsInput = {
+  id?: number
+  externalId?: string | null
+  name: string
+  email: string
+  password?: string | null
+  interviewLocale?: $Enums.InterviewLocale | null
+  hasCompletedTutorial?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  resumes?: Prisma.ResumeUncheckedCreateNestedManyWithoutUserInput
+  interviewSessions?: Prisma.InterviewSessionUncheckedCreateNestedManyWithoutUserInput
+  reviewItems?: Prisma.ReviewItemUncheckedCreateNestedManyWithoutUserInput
+  reviewSessions?: Prisma.ReviewSessionUncheckedCreateNestedManyWithoutUserInput
+  interviewFeedbacks?: Prisma.InterviewFeedbackUncheckedCreateNestedManyWithoutUserInput
+  weakAnswers?: Prisma.WeakAnswerUncheckedCreateNestedManyWithoutUserInput
+  topicCoverages?: Prisma.TopicCoverageUncheckedCreateNestedManyWithoutUserInput
+  tokenUsage?: Prisma.UserTokenUsageUncheckedCreateNestedManyWithoutUserInput
+  sessionQuotaEvents?: Prisma.SessionQuotaEventUncheckedCreateNestedManyWithoutUserInput
+  interviewEvaluations?: Prisma.InterviewEvaluationUncheckedCreateNestedManyWithoutUserInput
+  interviewTopicOutcomes?: Prisma.InterviewTopicOutcomeUncheckedCreateNestedManyWithoutUserInput
+}
+
+export type UserCreateOrConnectWithoutStudyRoadmapsInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutStudyRoadmapsInput, Prisma.UserUncheckedCreateWithoutStudyRoadmapsInput>
+}
+
+export type UserUpsertWithoutStudyRoadmapsInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutStudyRoadmapsInput, Prisma.UserUncheckedUpdateWithoutStudyRoadmapsInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutStudyRoadmapsInput, Prisma.UserUncheckedCreateWithoutStudyRoadmapsInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutStudyRoadmapsInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutStudyRoadmapsInput, Prisma.UserUncheckedUpdateWithoutStudyRoadmapsInput>
+}
+
+export type UserUpdateWithoutStudyRoadmapsInput = {
+  externalId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  password?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  interviewLocale?: Prisma.NullableEnumInterviewLocaleFieldUpdateOperationsInput | $Enums.InterviewLocale | null
+  hasCompletedTutorial?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  resumes?: Prisma.ResumeUpdateManyWithoutUserNestedInput
+  interviewSessions?: Prisma.InterviewSessionUpdateManyWithoutUserNestedInput
+  reviewItems?: Prisma.ReviewItemUpdateManyWithoutUserNestedInput
+  reviewSessions?: Prisma.ReviewSessionUpdateManyWithoutUserNestedInput
+  interviewFeedbacks?: Prisma.InterviewFeedbackUpdateManyWithoutUserNestedInput
+  weakAnswers?: Prisma.WeakAnswerUpdateManyWithoutUserNestedInput
+  topicCoverages?: Prisma.TopicCoverageUpdateManyWithoutUserNestedInput
+  tokenUsage?: Prisma.UserTokenUsageUpdateManyWithoutUserNestedInput
+  sessionQuotaEvents?: Prisma.SessionQuotaEventUpdateManyWithoutUserNestedInput
+  interviewEvaluations?: Prisma.InterviewEvaluationUpdateManyWithoutUserNestedInput
+  interviewTopicOutcomes?: Prisma.InterviewTopicOutcomeUpdateManyWithoutUserNestedInput
+}
+
+export type UserUncheckedUpdateWithoutStudyRoadmapsInput = {
+  id?: Prisma.IntFieldUpdateOperationsInput | number
+  externalId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  password?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  interviewLocale?: Prisma.NullableEnumInterviewLocaleFieldUpdateOperationsInput | $Enums.InterviewLocale | null
+  hasCompletedTutorial?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  resumes?: Prisma.ResumeUncheckedUpdateManyWithoutUserNestedInput
+  interviewSessions?: Prisma.InterviewSessionUncheckedUpdateManyWithoutUserNestedInput
+  reviewItems?: Prisma.ReviewItemUncheckedUpdateManyWithoutUserNestedInput
   reviewSessions?: Prisma.ReviewSessionUncheckedUpdateManyWithoutUserNestedInput
   interviewFeedbacks?: Prisma.InterviewFeedbackUncheckedUpdateManyWithoutUserNestedInput
   weakAnswers?: Prisma.WeakAnswerUncheckedUpdateManyWithoutUserNestedInput
@@ -999,6 +1138,7 @@ export type UserCreateWithoutReviewSessionsInput = {
   sessionQuotaEvents?: Prisma.SessionQuotaEventCreateNestedManyWithoutUserInput
   interviewEvaluations?: Prisma.InterviewEvaluationCreateNestedManyWithoutUserInput
   interviewTopicOutcomes?: Prisma.InterviewTopicOutcomeCreateNestedManyWithoutUserInput
+  studyRoadmaps?: Prisma.StudyRoadmapProgressCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutReviewSessionsInput = {
@@ -1021,6 +1161,7 @@ export type UserUncheckedCreateWithoutReviewSessionsInput = {
   sessionQuotaEvents?: Prisma.SessionQuotaEventUncheckedCreateNestedManyWithoutUserInput
   interviewEvaluations?: Prisma.InterviewEvaluationUncheckedCreateNestedManyWithoutUserInput
   interviewTopicOutcomes?: Prisma.InterviewTopicOutcomeUncheckedCreateNestedManyWithoutUserInput
+  studyRoadmaps?: Prisma.StudyRoadmapProgressUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutReviewSessionsInput = {
@@ -1058,6 +1199,7 @@ export type UserUpdateWithoutReviewSessionsInput = {
   sessionQuotaEvents?: Prisma.SessionQuotaEventUpdateManyWithoutUserNestedInput
   interviewEvaluations?: Prisma.InterviewEvaluationUpdateManyWithoutUserNestedInput
   interviewTopicOutcomes?: Prisma.InterviewTopicOutcomeUpdateManyWithoutUserNestedInput
+  studyRoadmaps?: Prisma.StudyRoadmapProgressUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutReviewSessionsInput = {
@@ -1080,6 +1222,7 @@ export type UserUncheckedUpdateWithoutReviewSessionsInput = {
   sessionQuotaEvents?: Prisma.SessionQuotaEventUncheckedUpdateManyWithoutUserNestedInput
   interviewEvaluations?: Prisma.InterviewEvaluationUncheckedUpdateManyWithoutUserNestedInput
   interviewTopicOutcomes?: Prisma.InterviewTopicOutcomeUncheckedUpdateManyWithoutUserNestedInput
+  studyRoadmaps?: Prisma.StudyRoadmapProgressUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutWeakAnswersInput = {
@@ -1101,6 +1244,7 @@ export type UserCreateWithoutWeakAnswersInput = {
   sessionQuotaEvents?: Prisma.SessionQuotaEventCreateNestedManyWithoutUserInput
   interviewEvaluations?: Prisma.InterviewEvaluationCreateNestedManyWithoutUserInput
   interviewTopicOutcomes?: Prisma.InterviewTopicOutcomeCreateNestedManyWithoutUserInput
+  studyRoadmaps?: Prisma.StudyRoadmapProgressCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutWeakAnswersInput = {
@@ -1123,6 +1267,7 @@ export type UserUncheckedCreateWithoutWeakAnswersInput = {
   sessionQuotaEvents?: Prisma.SessionQuotaEventUncheckedCreateNestedManyWithoutUserInput
   interviewEvaluations?: Prisma.InterviewEvaluationUncheckedCreateNestedManyWithoutUserInput
   interviewTopicOutcomes?: Prisma.InterviewTopicOutcomeUncheckedCreateNestedManyWithoutUserInput
+  studyRoadmaps?: Prisma.StudyRoadmapProgressUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutWeakAnswersInput = {
@@ -1160,6 +1305,7 @@ export type UserUpdateWithoutWeakAnswersInput = {
   sessionQuotaEvents?: Prisma.SessionQuotaEventUpdateManyWithoutUserNestedInput
   interviewEvaluations?: Prisma.InterviewEvaluationUpdateManyWithoutUserNestedInput
   interviewTopicOutcomes?: Prisma.InterviewTopicOutcomeUpdateManyWithoutUserNestedInput
+  studyRoadmaps?: Prisma.StudyRoadmapProgressUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutWeakAnswersInput = {
@@ -1182,6 +1328,7 @@ export type UserUncheckedUpdateWithoutWeakAnswersInput = {
   sessionQuotaEvents?: Prisma.SessionQuotaEventUncheckedUpdateManyWithoutUserNestedInput
   interviewEvaluations?: Prisma.InterviewEvaluationUncheckedUpdateManyWithoutUserNestedInput
   interviewTopicOutcomes?: Prisma.InterviewTopicOutcomeUncheckedUpdateManyWithoutUserNestedInput
+  studyRoadmaps?: Prisma.StudyRoadmapProgressUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutTopicCoveragesInput = {
@@ -1203,6 +1350,7 @@ export type UserCreateWithoutTopicCoveragesInput = {
   sessionQuotaEvents?: Prisma.SessionQuotaEventCreateNestedManyWithoutUserInput
   interviewEvaluations?: Prisma.InterviewEvaluationCreateNestedManyWithoutUserInput
   interviewTopicOutcomes?: Prisma.InterviewTopicOutcomeCreateNestedManyWithoutUserInput
+  studyRoadmaps?: Prisma.StudyRoadmapProgressCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutTopicCoveragesInput = {
@@ -1225,6 +1373,7 @@ export type UserUncheckedCreateWithoutTopicCoveragesInput = {
   sessionQuotaEvents?: Prisma.SessionQuotaEventUncheckedCreateNestedManyWithoutUserInput
   interviewEvaluations?: Prisma.InterviewEvaluationUncheckedCreateNestedManyWithoutUserInput
   interviewTopicOutcomes?: Prisma.InterviewTopicOutcomeUncheckedCreateNestedManyWithoutUserInput
+  studyRoadmaps?: Prisma.StudyRoadmapProgressUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutTopicCoveragesInput = {
@@ -1262,6 +1411,7 @@ export type UserUpdateWithoutTopicCoveragesInput = {
   sessionQuotaEvents?: Prisma.SessionQuotaEventUpdateManyWithoutUserNestedInput
   interviewEvaluations?: Prisma.InterviewEvaluationUpdateManyWithoutUserNestedInput
   interviewTopicOutcomes?: Prisma.InterviewTopicOutcomeUpdateManyWithoutUserNestedInput
+  studyRoadmaps?: Prisma.StudyRoadmapProgressUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutTopicCoveragesInput = {
@@ -1284,6 +1434,7 @@ export type UserUncheckedUpdateWithoutTopicCoveragesInput = {
   sessionQuotaEvents?: Prisma.SessionQuotaEventUncheckedUpdateManyWithoutUserNestedInput
   interviewEvaluations?: Prisma.InterviewEvaluationUncheckedUpdateManyWithoutUserNestedInput
   interviewTopicOutcomes?: Prisma.InterviewTopicOutcomeUncheckedUpdateManyWithoutUserNestedInput
+  studyRoadmaps?: Prisma.StudyRoadmapProgressUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutInterviewFeedbacksInput = {
@@ -1305,6 +1456,7 @@ export type UserCreateWithoutInterviewFeedbacksInput = {
   sessionQuotaEvents?: Prisma.SessionQuotaEventCreateNestedManyWithoutUserInput
   interviewEvaluations?: Prisma.InterviewEvaluationCreateNestedManyWithoutUserInput
   interviewTopicOutcomes?: Prisma.InterviewTopicOutcomeCreateNestedManyWithoutUserInput
+  studyRoadmaps?: Prisma.StudyRoadmapProgressCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutInterviewFeedbacksInput = {
@@ -1327,6 +1479,7 @@ export type UserUncheckedCreateWithoutInterviewFeedbacksInput = {
   sessionQuotaEvents?: Prisma.SessionQuotaEventUncheckedCreateNestedManyWithoutUserInput
   interviewEvaluations?: Prisma.InterviewEvaluationUncheckedCreateNestedManyWithoutUserInput
   interviewTopicOutcomes?: Prisma.InterviewTopicOutcomeUncheckedCreateNestedManyWithoutUserInput
+  studyRoadmaps?: Prisma.StudyRoadmapProgressUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutInterviewFeedbacksInput = {
@@ -1364,6 +1517,7 @@ export type UserUpdateWithoutInterviewFeedbacksInput = {
   sessionQuotaEvents?: Prisma.SessionQuotaEventUpdateManyWithoutUserNestedInput
   interviewEvaluations?: Prisma.InterviewEvaluationUpdateManyWithoutUserNestedInput
   interviewTopicOutcomes?: Prisma.InterviewTopicOutcomeUpdateManyWithoutUserNestedInput
+  studyRoadmaps?: Prisma.StudyRoadmapProgressUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutInterviewFeedbacksInput = {
@@ -1386,6 +1540,7 @@ export type UserUncheckedUpdateWithoutInterviewFeedbacksInput = {
   sessionQuotaEvents?: Prisma.SessionQuotaEventUncheckedUpdateManyWithoutUserNestedInput
   interviewEvaluations?: Prisma.InterviewEvaluationUncheckedUpdateManyWithoutUserNestedInput
   interviewTopicOutcomes?: Prisma.InterviewTopicOutcomeUncheckedUpdateManyWithoutUserNestedInput
+  studyRoadmaps?: Prisma.StudyRoadmapProgressUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutInterviewEvaluationsInput = {
@@ -1407,6 +1562,7 @@ export type UserCreateWithoutInterviewEvaluationsInput = {
   tokenUsage?: Prisma.UserTokenUsageCreateNestedManyWithoutUserInput
   sessionQuotaEvents?: Prisma.SessionQuotaEventCreateNestedManyWithoutUserInput
   interviewTopicOutcomes?: Prisma.InterviewTopicOutcomeCreateNestedManyWithoutUserInput
+  studyRoadmaps?: Prisma.StudyRoadmapProgressCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutInterviewEvaluationsInput = {
@@ -1429,6 +1585,7 @@ export type UserUncheckedCreateWithoutInterviewEvaluationsInput = {
   tokenUsage?: Prisma.UserTokenUsageUncheckedCreateNestedManyWithoutUserInput
   sessionQuotaEvents?: Prisma.SessionQuotaEventUncheckedCreateNestedManyWithoutUserInput
   interviewTopicOutcomes?: Prisma.InterviewTopicOutcomeUncheckedCreateNestedManyWithoutUserInput
+  studyRoadmaps?: Prisma.StudyRoadmapProgressUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutInterviewEvaluationsInput = {
@@ -1466,6 +1623,7 @@ export type UserUpdateWithoutInterviewEvaluationsInput = {
   tokenUsage?: Prisma.UserTokenUsageUpdateManyWithoutUserNestedInput
   sessionQuotaEvents?: Prisma.SessionQuotaEventUpdateManyWithoutUserNestedInput
   interviewTopicOutcomes?: Prisma.InterviewTopicOutcomeUpdateManyWithoutUserNestedInput
+  studyRoadmaps?: Prisma.StudyRoadmapProgressUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutInterviewEvaluationsInput = {
@@ -1488,6 +1646,7 @@ export type UserUncheckedUpdateWithoutInterviewEvaluationsInput = {
   tokenUsage?: Prisma.UserTokenUsageUncheckedUpdateManyWithoutUserNestedInput
   sessionQuotaEvents?: Prisma.SessionQuotaEventUncheckedUpdateManyWithoutUserNestedInput
   interviewTopicOutcomes?: Prisma.InterviewTopicOutcomeUncheckedUpdateManyWithoutUserNestedInput
+  studyRoadmaps?: Prisma.StudyRoadmapProgressUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutInterviewTopicOutcomesInput = {
@@ -1509,6 +1668,7 @@ export type UserCreateWithoutInterviewTopicOutcomesInput = {
   tokenUsage?: Prisma.UserTokenUsageCreateNestedManyWithoutUserInput
   sessionQuotaEvents?: Prisma.SessionQuotaEventCreateNestedManyWithoutUserInput
   interviewEvaluations?: Prisma.InterviewEvaluationCreateNestedManyWithoutUserInput
+  studyRoadmaps?: Prisma.StudyRoadmapProgressCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutInterviewTopicOutcomesInput = {
@@ -1531,6 +1691,7 @@ export type UserUncheckedCreateWithoutInterviewTopicOutcomesInput = {
   tokenUsage?: Prisma.UserTokenUsageUncheckedCreateNestedManyWithoutUserInput
   sessionQuotaEvents?: Prisma.SessionQuotaEventUncheckedCreateNestedManyWithoutUserInput
   interviewEvaluations?: Prisma.InterviewEvaluationUncheckedCreateNestedManyWithoutUserInput
+  studyRoadmaps?: Prisma.StudyRoadmapProgressUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutInterviewTopicOutcomesInput = {
@@ -1568,6 +1729,7 @@ export type UserUpdateWithoutInterviewTopicOutcomesInput = {
   tokenUsage?: Prisma.UserTokenUsageUpdateManyWithoutUserNestedInput
   sessionQuotaEvents?: Prisma.SessionQuotaEventUpdateManyWithoutUserNestedInput
   interviewEvaluations?: Prisma.InterviewEvaluationUpdateManyWithoutUserNestedInput
+  studyRoadmaps?: Prisma.StudyRoadmapProgressUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutInterviewTopicOutcomesInput = {
@@ -1590,6 +1752,7 @@ export type UserUncheckedUpdateWithoutInterviewTopicOutcomesInput = {
   tokenUsage?: Prisma.UserTokenUsageUncheckedUpdateManyWithoutUserNestedInput
   sessionQuotaEvents?: Prisma.SessionQuotaEventUncheckedUpdateManyWithoutUserNestedInput
   interviewEvaluations?: Prisma.InterviewEvaluationUncheckedUpdateManyWithoutUserNestedInput
+  studyRoadmaps?: Prisma.StudyRoadmapProgressUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutSessionQuotaEventsInput = {
@@ -1611,6 +1774,7 @@ export type UserCreateWithoutSessionQuotaEventsInput = {
   tokenUsage?: Prisma.UserTokenUsageCreateNestedManyWithoutUserInput
   interviewEvaluations?: Prisma.InterviewEvaluationCreateNestedManyWithoutUserInput
   interviewTopicOutcomes?: Prisma.InterviewTopicOutcomeCreateNestedManyWithoutUserInput
+  studyRoadmaps?: Prisma.StudyRoadmapProgressCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutSessionQuotaEventsInput = {
@@ -1633,6 +1797,7 @@ export type UserUncheckedCreateWithoutSessionQuotaEventsInput = {
   tokenUsage?: Prisma.UserTokenUsageUncheckedCreateNestedManyWithoutUserInput
   interviewEvaluations?: Prisma.InterviewEvaluationUncheckedCreateNestedManyWithoutUserInput
   interviewTopicOutcomes?: Prisma.InterviewTopicOutcomeUncheckedCreateNestedManyWithoutUserInput
+  studyRoadmaps?: Prisma.StudyRoadmapProgressUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutSessionQuotaEventsInput = {
@@ -1670,6 +1835,7 @@ export type UserUpdateWithoutSessionQuotaEventsInput = {
   tokenUsage?: Prisma.UserTokenUsageUpdateManyWithoutUserNestedInput
   interviewEvaluations?: Prisma.InterviewEvaluationUpdateManyWithoutUserNestedInput
   interviewTopicOutcomes?: Prisma.InterviewTopicOutcomeUpdateManyWithoutUserNestedInput
+  studyRoadmaps?: Prisma.StudyRoadmapProgressUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutSessionQuotaEventsInput = {
@@ -1692,6 +1858,7 @@ export type UserUncheckedUpdateWithoutSessionQuotaEventsInput = {
   tokenUsage?: Prisma.UserTokenUsageUncheckedUpdateManyWithoutUserNestedInput
   interviewEvaluations?: Prisma.InterviewEvaluationUncheckedUpdateManyWithoutUserNestedInput
   interviewTopicOutcomes?: Prisma.InterviewTopicOutcomeUncheckedUpdateManyWithoutUserNestedInput
+  studyRoadmaps?: Prisma.StudyRoadmapProgressUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutTokenUsageInput = {
@@ -1713,6 +1880,7 @@ export type UserCreateWithoutTokenUsageInput = {
   sessionQuotaEvents?: Prisma.SessionQuotaEventCreateNestedManyWithoutUserInput
   interviewEvaluations?: Prisma.InterviewEvaluationCreateNestedManyWithoutUserInput
   interviewTopicOutcomes?: Prisma.InterviewTopicOutcomeCreateNestedManyWithoutUserInput
+  studyRoadmaps?: Prisma.StudyRoadmapProgressCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutTokenUsageInput = {
@@ -1735,6 +1903,7 @@ export type UserUncheckedCreateWithoutTokenUsageInput = {
   sessionQuotaEvents?: Prisma.SessionQuotaEventUncheckedCreateNestedManyWithoutUserInput
   interviewEvaluations?: Prisma.InterviewEvaluationUncheckedCreateNestedManyWithoutUserInput
   interviewTopicOutcomes?: Prisma.InterviewTopicOutcomeUncheckedCreateNestedManyWithoutUserInput
+  studyRoadmaps?: Prisma.StudyRoadmapProgressUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutTokenUsageInput = {
@@ -1772,6 +1941,7 @@ export type UserUpdateWithoutTokenUsageInput = {
   sessionQuotaEvents?: Prisma.SessionQuotaEventUpdateManyWithoutUserNestedInput
   interviewEvaluations?: Prisma.InterviewEvaluationUpdateManyWithoutUserNestedInput
   interviewTopicOutcomes?: Prisma.InterviewTopicOutcomeUpdateManyWithoutUserNestedInput
+  studyRoadmaps?: Prisma.StudyRoadmapProgressUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutTokenUsageInput = {
@@ -1794,6 +1964,7 @@ export type UserUncheckedUpdateWithoutTokenUsageInput = {
   sessionQuotaEvents?: Prisma.SessionQuotaEventUncheckedUpdateManyWithoutUserNestedInput
   interviewEvaluations?: Prisma.InterviewEvaluationUncheckedUpdateManyWithoutUserNestedInput
   interviewTopicOutcomes?: Prisma.InterviewTopicOutcomeUncheckedUpdateManyWithoutUserNestedInput
+  studyRoadmaps?: Prisma.StudyRoadmapProgressUncheckedUpdateManyWithoutUserNestedInput
 }
 
 
@@ -1813,6 +1984,7 @@ export type UserCountOutputType = {
   sessionQuotaEvents: number
   interviewEvaluations: number
   interviewTopicOutcomes: number
+  studyRoadmaps: number
 }
 
 export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1827,6 +1999,7 @@ export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.I
   sessionQuotaEvents?: boolean | UserCountOutputTypeCountSessionQuotaEventsArgs
   interviewEvaluations?: boolean | UserCountOutputTypeCountInterviewEvaluationsArgs
   interviewTopicOutcomes?: boolean | UserCountOutputTypeCountInterviewTopicOutcomesArgs
+  studyRoadmaps?: boolean | UserCountOutputTypeCountStudyRoadmapsArgs
 }
 
 /**
@@ -1916,6 +2089,13 @@ export type UserCountOutputTypeCountInterviewTopicOutcomesArgs<ExtArgs extends r
   where?: Prisma.InterviewTopicOutcomeWhereInput
 }
 
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountStudyRoadmapsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.StudyRoadmapProgressWhereInput
+}
+
 
 export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -1938,6 +2118,7 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   sessionQuotaEvents?: boolean | Prisma.User$sessionQuotaEventsArgs<ExtArgs>
   interviewEvaluations?: boolean | Prisma.User$interviewEvaluationsArgs<ExtArgs>
   interviewTopicOutcomes?: boolean | Prisma.User$interviewTopicOutcomesArgs<ExtArgs>
+  studyRoadmaps?: boolean | Prisma.User$studyRoadmapsArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["user"]>
 
@@ -1990,6 +2171,7 @@ export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   sessionQuotaEvents?: boolean | Prisma.User$sessionQuotaEventsArgs<ExtArgs>
   interviewEvaluations?: boolean | Prisma.User$interviewEvaluationsArgs<ExtArgs>
   interviewTopicOutcomes?: boolean | Prisma.User$interviewTopicOutcomesArgs<ExtArgs>
+  studyRoadmaps?: boolean | Prisma.User$studyRoadmapsArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type UserIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
@@ -2009,6 +2191,7 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     sessionQuotaEvents: Prisma.$SessionQuotaEventPayload<ExtArgs>[]
     interviewEvaluations: Prisma.$InterviewEvaluationPayload<ExtArgs>[]
     interviewTopicOutcomes: Prisma.$InterviewTopicOutcomePayload<ExtArgs>[]
+    studyRoadmaps: Prisma.$StudyRoadmapProgressPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: number
@@ -2425,6 +2608,7 @@ export interface Prisma__UserClient<T, Null = never, ExtArgs extends runtime.Typ
   sessionQuotaEvents<T extends Prisma.User$sessionQuotaEventsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$sessionQuotaEventsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SessionQuotaEventPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   interviewEvaluations<T extends Prisma.User$interviewEvaluationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$interviewEvaluationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$InterviewEvaluationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   interviewTopicOutcomes<T extends Prisma.User$interviewTopicOutcomesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$interviewTopicOutcomesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$InterviewTopicOutcomePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  studyRoadmaps<T extends Prisma.User$studyRoadmapsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$studyRoadmapsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$StudyRoadmapProgressPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -3117,6 +3301,30 @@ export type User$interviewTopicOutcomesArgs<ExtArgs extends runtime.Types.Extens
   take?: number
   skip?: number
   distinct?: Prisma.InterviewTopicOutcomeScalarFieldEnum | Prisma.InterviewTopicOutcomeScalarFieldEnum[]
+}
+
+/**
+ * User.studyRoadmaps
+ */
+export type User$studyRoadmapsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the StudyRoadmapProgress
+   */
+  select?: Prisma.StudyRoadmapProgressSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the StudyRoadmapProgress
+   */
+  omit?: Prisma.StudyRoadmapProgressOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.StudyRoadmapProgressInclude<ExtArgs> | null
+  where?: Prisma.StudyRoadmapProgressWhereInput
+  orderBy?: Prisma.StudyRoadmapProgressOrderByWithRelationInput | Prisma.StudyRoadmapProgressOrderByWithRelationInput[]
+  cursor?: Prisma.StudyRoadmapProgressWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.StudyRoadmapProgressScalarFieldEnum | Prisma.StudyRoadmapProgressScalarFieldEnum[]
 }
 
 /**

@@ -55,6 +55,7 @@ export const ModelName = {
   InterviewSession: 'InterviewSession',
   InterviewMessage: 'InterviewMessage',
   ReviewItem: 'ReviewItem',
+  StudyRoadmapProgress: 'StudyRoadmapProgress',
   ReviewSession: 'ReviewSession',
   ReviewSessionItem: 'ReviewSessionItem',
   WeakAnswer: 'WeakAnswer',
@@ -150,6 +151,25 @@ export const ReviewItemScalarFieldEnum = {
 } as const
 
 export type ReviewItemScalarFieldEnum = (typeof ReviewItemScalarFieldEnum)[keyof typeof ReviewItemScalarFieldEnum]
+
+
+export const StudyRoadmapProgressScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  reviewItemId: 'reviewItemId',
+  watchDone: 'watchDone',
+  understandDone: 'understandDone',
+  notesDone: 'notesDone',
+  aloneDone: 'aloneDone',
+  practiceDone: 'practiceDone',
+  definitionNote: 'definitionNote',
+  exampleNote: 'exampleNote',
+  tradeOffNote: 'tradeOffNote',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type StudyRoadmapProgressScalarFieldEnum = (typeof StudyRoadmapProgressScalarFieldEnum)[keyof typeof StudyRoadmapProgressScalarFieldEnum]
 
 
 export const ReviewSessionScalarFieldEnum = {

@@ -62,6 +62,12 @@ export type InterviewMessage = Prisma.InterviewMessageModel
  */
 export type ReviewItem = Prisma.ReviewItemModel
 /**
+ * Model StudyRoadmapProgress
+ * The study roadmap a user keeps for one review item: which of the five
+ * steps are done and their three notes (empty string when not written).
+ */
+export type StudyRoadmapProgress = Prisma.StudyRoadmapProgressModel
+/**
  * Model ReviewSession
  * 
  */

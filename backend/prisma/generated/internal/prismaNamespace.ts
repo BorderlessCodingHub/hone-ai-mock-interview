@@ -388,6 +388,7 @@ export const ModelName = {
   InterviewSession: 'InterviewSession',
   InterviewMessage: 'InterviewMessage',
   ReviewItem: 'ReviewItem',
+  StudyRoadmapProgress: 'StudyRoadmapProgress',
   ReviewSession: 'ReviewSession',
   ReviewSessionItem: 'ReviewSessionItem',
   WeakAnswer: 'WeakAnswer',
@@ -414,7 +415,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "resume" | "interviewSession" | "interviewMessage" | "reviewItem" | "reviewSession" | "reviewSessionItem" | "weakAnswer" | "topicCoverage" | "interviewFeedback" | "interviewEvaluation" | "interviewTopicOutcome" | "contentTranslation" | "user" | "sessionQuotaEvent" | "userTokenUsage"
+    modelProps: "resume" | "interviewSession" | "interviewMessage" | "reviewItem" | "studyRoadmapProgress" | "reviewSession" | "reviewSessionItem" | "weakAnswer" | "topicCoverage" | "interviewFeedback" | "interviewEvaluation" | "interviewTopicOutcome" | "contentTranslation" | "user" | "sessionQuotaEvent" | "userTokenUsage"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -711,6 +712,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         count: {
           args: Prisma.ReviewItemCountArgs<ExtArgs>
           result: runtime.Types.Utils.Optional<Prisma.ReviewItemCountAggregateOutputType> | number
+        }
+      }
+    }
+    StudyRoadmapProgress: {
+      payload: Prisma.$StudyRoadmapProgressPayload<ExtArgs>
+      fields: Prisma.StudyRoadmapProgressFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.StudyRoadmapProgressFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudyRoadmapProgressPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.StudyRoadmapProgressFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudyRoadmapProgressPayload>
+        }
+        findFirst: {
+          args: Prisma.StudyRoadmapProgressFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudyRoadmapProgressPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.StudyRoadmapProgressFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudyRoadmapProgressPayload>
+        }
+        findMany: {
+          args: Prisma.StudyRoadmapProgressFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudyRoadmapProgressPayload>[]
+        }
+        create: {
+          args: Prisma.StudyRoadmapProgressCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudyRoadmapProgressPayload>
+        }
+        createMany: {
+          args: Prisma.StudyRoadmapProgressCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.StudyRoadmapProgressCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudyRoadmapProgressPayload>[]
+        }
+        delete: {
+          args: Prisma.StudyRoadmapProgressDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudyRoadmapProgressPayload>
+        }
+        update: {
+          args: Prisma.StudyRoadmapProgressUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudyRoadmapProgressPayload>
+        }
+        deleteMany: {
+          args: Prisma.StudyRoadmapProgressDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.StudyRoadmapProgressUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.StudyRoadmapProgressUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudyRoadmapProgressPayload>[]
+        }
+        upsert: {
+          args: Prisma.StudyRoadmapProgressUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudyRoadmapProgressPayload>
+        }
+        aggregate: {
+          args: Prisma.StudyRoadmapProgressAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateStudyRoadmapProgress>
+        }
+        groupBy: {
+          args: Prisma.StudyRoadmapProgressGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.StudyRoadmapProgressGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.StudyRoadmapProgressCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.StudyRoadmapProgressCountAggregateOutputType> | number
         }
       }
     }
@@ -1635,6 +1710,25 @@ export const ReviewItemScalarFieldEnum = {
 export type ReviewItemScalarFieldEnum = (typeof ReviewItemScalarFieldEnum)[keyof typeof ReviewItemScalarFieldEnum]
 
 
+export const StudyRoadmapProgressScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  reviewItemId: 'reviewItemId',
+  watchDone: 'watchDone',
+  understandDone: 'understandDone',
+  notesDone: 'notesDone',
+  aloneDone: 'aloneDone',
+  practiceDone: 'practiceDone',
+  definitionNote: 'definitionNote',
+  exampleNote: 'exampleNote',
+  tradeOffNote: 'tradeOffNote',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type StudyRoadmapProgressScalarFieldEnum = (typeof StudyRoadmapProgressScalarFieldEnum)[keyof typeof StudyRoadmapProgressScalarFieldEnum]
+
+
 export const ReviewSessionScalarFieldEnum = {
   id: 'id',
   userId: 'userId',
@@ -2233,6 +2327,7 @@ export type GlobalOmitConfig = {
   interviewSession?: Prisma.InterviewSessionOmit
   interviewMessage?: Prisma.InterviewMessageOmit
   reviewItem?: Prisma.ReviewItemOmit
+  studyRoadmapProgress?: Prisma.StudyRoadmapProgressOmit
   reviewSession?: Prisma.ReviewSessionOmit
   reviewSessionItem?: Prisma.ReviewSessionItemOmit
   weakAnswer?: Prisma.WeakAnswerOmit

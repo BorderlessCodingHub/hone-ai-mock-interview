@@ -20,6 +20,7 @@ model User {
   sessionQuotaEvents SessionQuotaEvent[]
   interviewEvaluations   InterviewEvaluation[]
   interviewTopicOutcomes InterviewTopicOutcome[]
+  studyRoadmaps          StudyRoadmapProgress[]
 
   @@map("users")
 }

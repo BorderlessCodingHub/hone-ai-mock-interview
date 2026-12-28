@@ -275,6 +275,7 @@ export type ReviewItemWhereInput = {
   session?: Prisma.XOR<Prisma.InterviewSessionNullableScalarRelationFilter, Prisma.InterviewSessionWhereInput> | null
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
   sessionItems?: Prisma.ReviewSessionItemListRelationFilter
+  roadmaps?: Prisma.StudyRoadmapProgressListRelationFilter
 }
 
 export type ReviewItemOrderByWithRelationInput = {
@@ -293,6 +294,7 @@ export type ReviewItemOrderByWithRelationInput = {
   session?: Prisma.InterviewSessionOrderByWithRelationInput
   user?: Prisma.UserOrderByWithRelationInput
   sessionItems?: Prisma.ReviewSessionItemOrderByRelationAggregateInput
+  roadmaps?: Prisma.StudyRoadmapProgressOrderByRelationAggregateInput
 }
 
 export type ReviewItemWhereUniqueInput = Prisma.AtLeast<{
@@ -315,6 +317,7 @@ export type ReviewItemWhereUniqueInput = Prisma.AtLeast<{
   session?: Prisma.XOR<Prisma.InterviewSessionNullableScalarRelationFilter, Prisma.InterviewSessionWhereInput> | null
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
   sessionItems?: Prisma.ReviewSessionItemListRelationFilter
+  roadmaps?: Prisma.StudyRoadmapProgressListRelationFilter
 }, "id" | "userId_topic_angle">
 
 export type ReviewItemOrderByWithAggregationInput = {
@@ -369,6 +372,7 @@ export type ReviewItemCreateInput = {
   session?: Prisma.InterviewSessionCreateNestedOneWithoutReviewItemsInput
   user: Prisma.UserCreateNestedOneWithoutReviewItemsInput
   sessionItems?: Prisma.ReviewSessionItemCreateNestedManyWithoutReviewItemInput
+  roadmaps?: Prisma.StudyRoadmapProgressCreateNestedManyWithoutReviewItemInput
 }
 
 export type ReviewItemUncheckedCreateInput = {
@@ -385,6 +389,7 @@ export type ReviewItemUncheckedCreateInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   sessionItems?: Prisma.ReviewSessionItemUncheckedCreateNestedManyWithoutReviewItemInput
+  roadmaps?: Prisma.StudyRoadmapProgressUncheckedCreateNestedManyWithoutReviewItemInput
 }
 
 export type ReviewItemUpdateInput = {
@@ -401,6 +406,7 @@ export type ReviewItemUpdateInput = {
   session?: Prisma.InterviewSessionUpdateOneWithoutReviewItemsNestedInput
   user?: Prisma.UserUpdateOneRequiredWithoutReviewItemsNestedInput
   sessionItems?: Prisma.ReviewSessionItemUpdateManyWithoutReviewItemNestedInput
+  roadmaps?: Prisma.StudyRoadmapProgressUpdateManyWithoutReviewItemNestedInput
 }
 
 export type ReviewItemUncheckedUpdateInput = {
@@ -417,6 +423,7 @@ export type ReviewItemUncheckedUpdateInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   sessionItems?: Prisma.ReviewSessionItemUncheckedUpdateManyWithoutReviewItemNestedInput
+  roadmaps?: Prisma.StudyRoadmapProgressUncheckedUpdateManyWithoutReviewItemNestedInput
 }
 
 export type ReviewItemCreateManyInput = {
@@ -531,6 +538,11 @@ export type ReviewItemSumOrderByAggregateInput = {
   userId?: Prisma.SortOrder
 }
 
+export type ReviewItemScalarRelationFilter = {
+  is?: Prisma.ReviewItemWhereInput
+  isNot?: Prisma.ReviewItemWhereInput
+}
+
 export type ReviewItemNullableScalarRelationFilter = {
   is?: Prisma.ReviewItemWhereInput | null
   isNot?: Prisma.ReviewItemWhereInput | null
@@ -588,6 +600,20 @@ export type EnumReviewItemStatusFieldUpdateOperationsInput = {
 
 export type NullableDateTimeFieldUpdateOperationsInput = {
   set?: Date | string | null
+}
+
+export type ReviewItemCreateNestedOneWithoutRoadmapsInput = {
+  create?: Prisma.XOR<Prisma.ReviewItemCreateWithoutRoadmapsInput, Prisma.ReviewItemUncheckedCreateWithoutRoadmapsInput>
+  connectOrCreate?: Prisma.ReviewItemCreateOrConnectWithoutRoadmapsInput
+  connect?: Prisma.ReviewItemWhereUniqueInput
+}
+
+export type ReviewItemUpdateOneRequiredWithoutRoadmapsNestedInput = {
+  create?: Prisma.XOR<Prisma.ReviewItemCreateWithoutRoadmapsInput, Prisma.ReviewItemUncheckedCreateWithoutRoadmapsInput>
+  connectOrCreate?: Prisma.ReviewItemCreateOrConnectWithoutRoadmapsInput
+  upsert?: Prisma.ReviewItemUpsertWithoutRoadmapsInput
+  connect?: Prisma.ReviewItemWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.ReviewItemUpdateToOneWithWhereWithoutRoadmapsInput, Prisma.ReviewItemUpdateWithoutRoadmapsInput>, Prisma.ReviewItemUncheckedUpdateWithoutRoadmapsInput>
 }
 
 export type ReviewItemCreateNestedOneWithoutSessionItemsInput = {
@@ -661,6 +687,7 @@ export type ReviewItemCreateWithoutSessionInput = {
   updatedAt?: Date | string
   user: Prisma.UserCreateNestedOneWithoutReviewItemsInput
   sessionItems?: Prisma.ReviewSessionItemCreateNestedManyWithoutReviewItemInput
+  roadmaps?: Prisma.StudyRoadmapProgressCreateNestedManyWithoutReviewItemInput
 }
 
 export type ReviewItemUncheckedCreateWithoutSessionInput = {
@@ -676,6 +703,7 @@ export type ReviewItemUncheckedCreateWithoutSessionInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   sessionItems?: Prisma.ReviewSessionItemUncheckedCreateNestedManyWithoutReviewItemInput
+  roadmaps?: Prisma.StudyRoadmapProgressUncheckedCreateNestedManyWithoutReviewItemInput
 }
 
 export type ReviewItemCreateOrConnectWithoutSessionInput = {
@@ -722,6 +750,86 @@ export type ReviewItemScalarWhereInput = {
   updatedAt?: Prisma.DateTimeFilter<"ReviewItem"> | Date | string
 }
 
+export type ReviewItemCreateWithoutRoadmapsInput = {
+  id?: string
+  topic: string
+  angle: string
+  theme?: string | null
+  description: string
+  priority: $Enums.ReviewPriority
+  status?: $Enums.ReviewItemStatus
+  learnedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  session?: Prisma.InterviewSessionCreateNestedOneWithoutReviewItemsInput
+  user: Prisma.UserCreateNestedOneWithoutReviewItemsInput
+  sessionItems?: Prisma.ReviewSessionItemCreateNestedManyWithoutReviewItemInput
+}
+
+export type ReviewItemUncheckedCreateWithoutRoadmapsInput = {
+  id?: string
+  sessionId?: string | null
+  userId: number
+  topic: string
+  angle: string
+  theme?: string | null
+  description: string
+  priority: $Enums.ReviewPriority
+  status?: $Enums.ReviewItemStatus
+  learnedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  sessionItems?: Prisma.ReviewSessionItemUncheckedCreateNestedManyWithoutReviewItemInput
+}
+
+export type ReviewItemCreateOrConnectWithoutRoadmapsInput = {
+  where: Prisma.ReviewItemWhereUniqueInput
+  create: Prisma.XOR<Prisma.ReviewItemCreateWithoutRoadmapsInput, Prisma.ReviewItemUncheckedCreateWithoutRoadmapsInput>
+}
+
+export type ReviewItemUpsertWithoutRoadmapsInput = {
+  update: Prisma.XOR<Prisma.ReviewItemUpdateWithoutRoadmapsInput, Prisma.ReviewItemUncheckedUpdateWithoutRoadmapsInput>
+  create: Prisma.XOR<Prisma.ReviewItemCreateWithoutRoadmapsInput, Prisma.ReviewItemUncheckedCreateWithoutRoadmapsInput>
+  where?: Prisma.ReviewItemWhereInput
+}
+
+export type ReviewItemUpdateToOneWithWhereWithoutRoadmapsInput = {
+  where?: Prisma.ReviewItemWhereInput
+  data: Prisma.XOR<Prisma.ReviewItemUpdateWithoutRoadmapsInput, Prisma.ReviewItemUncheckedUpdateWithoutRoadmapsInput>
+}
+
+export type ReviewItemUpdateWithoutRoadmapsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  topic?: Prisma.StringFieldUpdateOperationsInput | string
+  angle?: Prisma.StringFieldUpdateOperationsInput | string
+  theme?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  description?: Prisma.StringFieldUpdateOperationsInput | string
+  priority?: Prisma.EnumReviewPriorityFieldUpdateOperationsInput | $Enums.ReviewPriority
+  status?: Prisma.EnumReviewItemStatusFieldUpdateOperationsInput | $Enums.ReviewItemStatus
+  learnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  session?: Prisma.InterviewSessionUpdateOneWithoutReviewItemsNestedInput
+  user?: Prisma.UserUpdateOneRequiredWithoutReviewItemsNestedInput
+  sessionItems?: Prisma.ReviewSessionItemUpdateManyWithoutReviewItemNestedInput
+}
+
+export type ReviewItemUncheckedUpdateWithoutRoadmapsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  sessionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  userId?: Prisma.IntFieldUpdateOperationsInput | number
+  topic?: Prisma.StringFieldUpdateOperationsInput | string
+  angle?: Prisma.StringFieldUpdateOperationsInput | string
+  theme?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  description?: Prisma.StringFieldUpdateOperationsInput | string
+  priority?: Prisma.EnumReviewPriorityFieldUpdateOperationsInput | $Enums.ReviewPriority
+  status?: Prisma.EnumReviewItemStatusFieldUpdateOperationsInput | $Enums.ReviewItemStatus
+  learnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sessionItems?: Prisma.ReviewSessionItemUncheckedUpdateManyWithoutReviewItemNestedInput
+}
+
 export type ReviewItemCreateWithoutSessionItemsInput = {
   id?: string
   topic: string
@@ -735,6 +843,7 @@ export type ReviewItemCreateWithoutSessionItemsInput = {
   updatedAt?: Date | string
   session?: Prisma.InterviewSessionCreateNestedOneWithoutReviewItemsInput
   user: Prisma.UserCreateNestedOneWithoutReviewItemsInput
+  roadmaps?: Prisma.StudyRoadmapProgressCreateNestedManyWithoutReviewItemInput
 }
 
 export type ReviewItemUncheckedCreateWithoutSessionItemsInput = {
@@ -750,6 +859,7 @@ export type ReviewItemUncheckedCreateWithoutSessionItemsInput = {
   learnedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  roadmaps?: Prisma.StudyRoadmapProgressUncheckedCreateNestedManyWithoutReviewItemInput
 }
 
 export type ReviewItemCreateOrConnectWithoutSessionItemsInput = {
@@ -781,6 +891,7 @@ export type ReviewItemUpdateWithoutSessionItemsInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   session?: Prisma.InterviewSessionUpdateOneWithoutReviewItemsNestedInput
   user?: Prisma.UserUpdateOneRequiredWithoutReviewItemsNestedInput
+  roadmaps?: Prisma.StudyRoadmapProgressUpdateManyWithoutReviewItemNestedInput
 }
 
 export type ReviewItemUncheckedUpdateWithoutSessionItemsInput = {
@@ -796,6 +907,7 @@ export type ReviewItemUncheckedUpdateWithoutSessionItemsInput = {
   learnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  roadmaps?: Prisma.StudyRoadmapProgressUncheckedUpdateManyWithoutReviewItemNestedInput
 }
 
 export type ReviewItemCreateWithoutUserInput = {
@@ -811,6 +923,7 @@ export type ReviewItemCreateWithoutUserInput = {
   updatedAt?: Date | string
   session?: Prisma.InterviewSessionCreateNestedOneWithoutReviewItemsInput
   sessionItems?: Prisma.ReviewSessionItemCreateNestedManyWithoutReviewItemInput
+  roadmaps?: Prisma.StudyRoadmapProgressCreateNestedManyWithoutReviewItemInput
 }
 
 export type ReviewItemUncheckedCreateWithoutUserInput = {
@@ -826,6 +939,7 @@ export type ReviewItemUncheckedCreateWithoutUserInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   sessionItems?: Prisma.ReviewSessionItemUncheckedCreateNestedManyWithoutReviewItemInput
+  roadmaps?: Prisma.StudyRoadmapProgressUncheckedCreateNestedManyWithoutReviewItemInput
 }
 
 export type ReviewItemCreateOrConnectWithoutUserInput = {
@@ -881,6 +995,7 @@ export type ReviewItemUpdateWithoutSessionInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   user?: Prisma.UserUpdateOneRequiredWithoutReviewItemsNestedInput
   sessionItems?: Prisma.ReviewSessionItemUpdateManyWithoutReviewItemNestedInput
+  roadmaps?: Prisma.StudyRoadmapProgressUpdateManyWithoutReviewItemNestedInput
 }
 
 export type ReviewItemUncheckedUpdateWithoutSessionInput = {
@@ -896,6 +1011,7 @@ export type ReviewItemUncheckedUpdateWithoutSessionInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   sessionItems?: Prisma.ReviewSessionItemUncheckedUpdateManyWithoutReviewItemNestedInput
+  roadmaps?: Prisma.StudyRoadmapProgressUncheckedUpdateManyWithoutReviewItemNestedInput
 }
 
 export type ReviewItemUncheckedUpdateManyWithoutSessionInput = {
@@ -939,6 +1055,7 @@ export type ReviewItemUpdateWithoutUserInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   session?: Prisma.InterviewSessionUpdateOneWithoutReviewItemsNestedInput
   sessionItems?: Prisma.ReviewSessionItemUpdateManyWithoutReviewItemNestedInput
+  roadmaps?: Prisma.StudyRoadmapProgressUpdateManyWithoutReviewItemNestedInput
 }
 
 export type ReviewItemUncheckedUpdateWithoutUserInput = {
@@ -954,6 +1071,7 @@ export type ReviewItemUncheckedUpdateWithoutUserInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   sessionItems?: Prisma.ReviewSessionItemUncheckedUpdateManyWithoutReviewItemNestedInput
+  roadmaps?: Prisma.StudyRoadmapProgressUncheckedUpdateManyWithoutReviewItemNestedInput
 }
 
 export type ReviewItemUncheckedUpdateManyWithoutUserInput = {
@@ -977,10 +1095,12 @@ export type ReviewItemUncheckedUpdateManyWithoutUserInput = {
 
 export type ReviewItemCountOutputType = {
   sessionItems: number
+  roadmaps: number
 }
 
 export type ReviewItemCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   sessionItems?: boolean | ReviewItemCountOutputTypeCountSessionItemsArgs
+  roadmaps?: boolean | ReviewItemCountOutputTypeCountRoadmapsArgs
 }
 
 /**
@@ -1000,6 +1120,13 @@ export type ReviewItemCountOutputTypeCountSessionItemsArgs<ExtArgs extends runti
   where?: Prisma.ReviewSessionItemWhereInput
 }
 
+/**
+ * ReviewItemCountOutputType without action
+ */
+export type ReviewItemCountOutputTypeCountRoadmapsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.StudyRoadmapProgressWhereInput
+}
+
 
 export type ReviewItemSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -1017,6 +1144,7 @@ export type ReviewItemSelect<ExtArgs extends runtime.Types.Extensions.InternalAr
   session?: boolean | Prisma.ReviewItem$sessionArgs<ExtArgs>
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   sessionItems?: boolean | Prisma.ReviewItem$sessionItemsArgs<ExtArgs>
+  roadmaps?: boolean | Prisma.ReviewItem$roadmapsArgs<ExtArgs>
   _count?: boolean | Prisma.ReviewItemCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["reviewItem"]>
 
@@ -1074,6 +1202,7 @@ export type ReviewItemInclude<ExtArgs extends runtime.Types.Extensions.InternalA
   session?: boolean | Prisma.ReviewItem$sessionArgs<ExtArgs>
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   sessionItems?: boolean | Prisma.ReviewItem$sessionItemsArgs<ExtArgs>
+  roadmaps?: boolean | Prisma.ReviewItem$roadmapsArgs<ExtArgs>
   _count?: boolean | Prisma.ReviewItemCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type ReviewItemIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1091,6 +1220,7 @@ export type $ReviewItemPayload<ExtArgs extends runtime.Types.Extensions.Internal
     session: Prisma.$InterviewSessionPayload<ExtArgs> | null
     user: Prisma.$UserPayload<ExtArgs>
     sessionItems: Prisma.$ReviewSessionItemPayload<ExtArgs>[]
+    roadmaps: Prisma.$StudyRoadmapProgressPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1506,6 +1636,7 @@ export interface Prisma__ReviewItemClient<T, Null = never, ExtArgs extends runti
   session<T extends Prisma.ReviewItem$sessionArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.ReviewItem$sessionArgs<ExtArgs>>): Prisma.Prisma__InterviewSessionClient<runtime.Types.Result.GetResult<Prisma.$InterviewSessionPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   user<T extends Prisma.UserDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.UserDefaultArgs<ExtArgs>>): Prisma.Prisma__UserClient<runtime.Types.Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   sessionItems<T extends Prisma.ReviewItem$sessionItemsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.ReviewItem$sessionItemsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ReviewSessionItemPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  roadmaps<T extends Prisma.ReviewItem$roadmapsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.ReviewItem$roadmapsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$StudyRoadmapProgressPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1988,6 +2119,30 @@ export type ReviewItem$sessionItemsArgs<ExtArgs extends runtime.Types.Extensions
   take?: number
   skip?: number
   distinct?: Prisma.ReviewSessionItemScalarFieldEnum | Prisma.ReviewSessionItemScalarFieldEnum[]
+}
+
+/**
+ * ReviewItem.roadmaps
+ */
+export type ReviewItem$roadmapsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the StudyRoadmapProgress
+   */
+  select?: Prisma.StudyRoadmapProgressSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the StudyRoadmapProgress
+   */
+  omit?: Prisma.StudyRoadmapProgressOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.StudyRoadmapProgressInclude<ExtArgs> | null
+  where?: Prisma.StudyRoadmapProgressWhereInput
+  orderBy?: Prisma.StudyRoadmapProgressOrderByWithRelationInput | Prisma.StudyRoadmapProgressOrderByWithRelationInput[]
+  cursor?: Prisma.StudyRoadmapProgressWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.StudyRoadmapProgressScalarFieldEnum | Prisma.StudyRoadmapProgressScalarFieldEnum[]
 }
 
 /**

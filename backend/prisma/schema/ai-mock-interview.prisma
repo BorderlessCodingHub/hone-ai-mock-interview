@@ -170,11 +170,37 @@ model ReviewItem {
   session      InterviewSession?   @relation(fields: [sessionId], references: [id], onDelete: SetNull)
   user         User                @relation(fields: [userId], references: [id], onDelete: Cascade)
   sessionItems ReviewSessionItem[]
+  roadmaps     StudyRoadmapProgress[]
 
   @@map("review_items")
   @@unique([userId, topic, angle])
   @@index([userId])
   @@index([userId, status])
+}
+
+/// The study roadmap a user keeps for one review item: which of the five
+/// steps are done and their three notes (empty string when not written).
+model StudyRoadmapProgress {
+  id             String   @id @default(uuid())
+  userId         Int      @map("user_id")
+  reviewItemId   String   @map("review_item_id")
+  watchDone      Boolean  @default(false) @map("watch_done")
+  understandDone Boolean  @default(false) @map("understand_done")
+  notesDone      Boolean  @default(false) @map("notes_done")
+  aloneDone      Boolean  @default(false) @map("alone_done")
+  practiceDone   Boolean  @default(false) @map("practice_done")
+  definitionNote String   @default("") @map("definition_note") @db.Text
+  exampleNote    String   @default("") @map("example_note") @db.Text
+  tradeOffNote   String   @default("") @map("trade_off_note") @db.Text
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  reviewItem ReviewItem @relation(fields: [reviewItemId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, reviewItemId])
+  @@index([reviewItemId])
+  @@map("study_roadmap_progress")
 }
 
 model ReviewSession {
