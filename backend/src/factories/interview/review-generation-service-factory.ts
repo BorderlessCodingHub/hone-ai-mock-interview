@@ -8,6 +8,7 @@ import { SessionRepository } from "@/modules/interview/repository/session-reposi
 import { ReviewGenerationService } from "@/modules/interview/service/review-generation-service";
 import { ResumeRepository } from "@/modules/resumes/repository/resume-repository";
 
+import { makeInterviewEvaluationService } from "./interview-evaluation-service-factory";
 import { makeReviewMergeService } from "./review-merge-service-factory";
 
 export function makeReviewGenerationService(): ReviewGenerationService {
@@ -24,5 +25,6 @@ export function makeReviewGenerationService(): ReviewGenerationService {
     makeReviewMergeService(),
     makeTokenUsageService(),
     reviewGenerationQueue,
+    makeInterviewEvaluationService(),
   );
 }

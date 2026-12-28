@@ -43,6 +43,25 @@ export function respondedQuestionCount(turnCount: number): number {
   return Math.max(0, turnCount - 1);
 }
 
+/**
+ * Interview questions the candidate answered and skipped, counted from the
+ * stored messages. The first candidate message is the automatic "ready"
+ * message, not an answer; repeat and end are actions, not responses.
+ */
+export function countQuestionResponses(
+  messages: readonly { role: "human" | "ai"; kind?: CandidateAction | null }[],
+): { answered: number; skipped: number } {
+  let answers = 0;
+  let skipped = 0;
+  for (const message of messages) {
+    if (message.role !== "human") continue;
+    const kind = message.kind ?? "answer";
+    if (kind === "answer") answers += 1;
+    if (kind === "skip") skipped += 1;
+  }
+  return { answered: Math.max(0, answers - 1), skipped };
+}
+
 export function describeEndedEarly(
   turnCount: number,
   maxTurns: number,

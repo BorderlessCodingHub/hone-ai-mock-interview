@@ -19,6 +19,7 @@ import type { StructuredSummary } from "@/modules/resumes/validations/resume-sch
 
 import {
   CANDIDATE_ACTION_MARKERS,
+  countQuestionResponses,
   countsAsTurn,
   describeEndedEarly,
   formatInterviewTranscript,
@@ -38,6 +39,31 @@ describe("countsAsTurn", () => {
     expect(countsAsTurn("skip")).toBe(true);
     expect(countsAsTurn("repeat")).toBe(false);
     expect(countsAsTurn("end")).toBe(false);
+  });
+});
+
+describe("countQuestionResponses", () => {
+  it("leaves out the automatic ready message, repeats and ends", () => {
+    expect(
+      countQuestionResponses([
+        { role: "human", kind: "answer" },
+        { role: "ai" },
+        { role: "human", kind: "answer" },
+        { role: "ai" },
+        { role: "human", kind: "repeat" },
+        { role: "ai" },
+        { role: "human", kind: "skip" },
+        { role: "ai" },
+        { role: "human" },
+        { role: "ai" },
+        { role: "human", kind: "end" },
+        { role: "ai" },
+      ]),
+    ).toEqual({ answered: 2, skipped: 1 });
+  });
+
+  it("never reports a negative count", () => {
+    expect(countQuestionResponses([])).toEqual({ answered: 0, skipped: 0 });
   });
 });
 

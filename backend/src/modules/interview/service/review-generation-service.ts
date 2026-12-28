@@ -5,6 +5,7 @@ import type { IReviewGenerationQueue } from "@/modules/interview/protocols/revie
 import type { IReviewItemsGenerator } from "@/modules/interview/protocols/review-items-generator";
 import type { MessageRepository } from "@/modules/interview/repository/message-repository";
 import type { SessionRepository } from "@/modules/interview/repository/session-repository";
+import type { InterviewEvaluationService } from "@/modules/interview/service/interview-evaluation-service";
 import type { ReviewMergeService } from "@/modules/interview/service/review-merge-service";
 import {
   toSessionSummary,
@@ -51,6 +52,7 @@ export class ReviewGenerationService {
     private readonly reviewMergeService: ReviewMergeService,
     private readonly tokenUsageService: TokenUsageService,
     private readonly reviewGenerationQueue: IReviewGenerationQueue,
+    private readonly interviewEvaluationService: InterviewEvaluationService,
   ) {}
 
   async process(sessionId: string): Promise<ReviewGenerationProcessResult> {
@@ -121,30 +123,46 @@ export class ReviewGenerationService {
     }
 
     const structuredSummary = resume.structuredSummary as StructuredSummary;
-    const usageCapture = createUsageCaptureCallback();
-    const review = await this.reviewItemsGenerator.generate(
-      {
-        userId: session.userId,
+
+    // The structured evaluation (rubric + topic outcomes) runs alongside the
+    // review items. It never throws and skips a session already evaluated.
+    const evaluation = this.interviewEvaluationService.evaluateSession({
+      session,
+      messages,
+      transcript,
+      structuredSummary,
+    });
+
+    try {
+      const usageCapture = createUsageCaptureCallback();
+      const review = await this.reviewItemsGenerator.generate(
+        {
+          userId: session.userId,
+          sessionId,
+          transcript,
+          structuredSummary,
+          interviewLocale: session.interviewLocale,
+          level: session.level,
+          jobDescription: session.jobDescription,
+        },
+        { callbacks: [usageCapture.callback] },
+      );
+
+      await this.tokenUsageService.recordUsage(
+        session.userId,
+        usageCapture.getUsage(),
+      );
+
+      await this.reviewMergeService.insertNewTopicsOnly(
+        session.userId,
         sessionId,
-        transcript,
-        structuredSummary,
-        interviewLocale: session.interviewLocale,
-        level: session.level,
-        jobDescription: session.jobDescription,
-      },
-      { callbacks: [usageCapture.callback] },
-    );
-
-    await this.tokenUsageService.recordUsage(
-      session.userId,
-      usageCapture.getUsage(),
-    );
-
-    await this.reviewMergeService.insertNewTopicsOnly(
-      session.userId,
-      sessionId,
-      review.items,
-    );
+        review.items,
+      );
+    } finally {
+      // Settle the evaluation before the job ends, even when the review
+      // items failed (it never rejects).
+      await evaluation;
+    }
 
     await this.sessionRepository.markReviewGenerationReady(sessionId);
 
@@ -184,10 +202,7 @@ export class ReviewGenerationService {
       throw new NotFoundError();
     }
 
-    if (
-      !session.isFinished ||
-      session.reviewGenerationStatus !== "failed"
-    ) {
+    if (!session.isFinished || session.reviewGenerationStatus !== "failed") {
       throw new ConflictError(
         "Review generation can only be retried when the session is finished and generation failed",
       );

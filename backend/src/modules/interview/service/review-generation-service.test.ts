@@ -4,6 +4,7 @@ import type { IReviewGenerationQueue } from "@/modules/interview/protocols/revie
 import type { IReviewItemsGenerator } from "@/modules/interview/protocols/review-items-generator";
 import type { MessageRepository } from "@/modules/interview/repository/message-repository";
 import type { SessionRepository } from "@/modules/interview/repository/session-repository";
+import type { InterviewEvaluationService } from "@/modules/interview/service/interview-evaluation-service";
 import type { ReviewMergeService } from "@/modules/interview/service/review-merge-service";
 import type { ResumeRepository } from "@/modules/resumes/repository/resume-repository";
 import type { TokenUsageService } from "@/modules/token-usage/service/token-usage-service";
@@ -73,6 +74,7 @@ describe("ReviewGenerationService", () => {
   let reviewMergeService: ReviewMergeService;
   let tokenUsageService: TokenUsageService;
   let reviewGenerationQueue: IReviewGenerationQueue;
+  let interviewEvaluationService: InterviewEvaluationService;
   let service: ReviewGenerationService;
 
   beforeEach(() => {
@@ -114,6 +116,10 @@ describe("ReviewGenerationService", () => {
       remove: vi.fn().mockResolvedValue(undefined),
     };
 
+    interviewEvaluationService = {
+      evaluateSession: vi.fn().mockResolvedValue("created"),
+    } as unknown as InterviewEvaluationService;
+
     service = new ReviewGenerationService(
       sessionRepository,
       messageRepository,
@@ -122,6 +128,7 @@ describe("ReviewGenerationService", () => {
       reviewMergeService,
       tokenUsageService,
       reviewGenerationQueue,
+      interviewEvaluationService,
     );
   });
 
@@ -253,6 +260,58 @@ describe("ReviewGenerationService", () => {
       );
     });
 
+    it("evaluates the interview with the same transcript and résumé", async () => {
+      mockHappyPathDeps();
+
+      await service.process(baseSession.id);
+
+      expect(interviewEvaluationService.evaluateSession).toHaveBeenCalledOnce();
+      const [input] = vi.mocked(interviewEvaluationService.evaluateSession).mock
+        .calls[0]!;
+      expect(input).toMatchObject({
+        session: baseSession,
+        transcript: "human: Hello\nai: Hi there",
+        structuredSummary,
+      });
+      expect(input.messages).toHaveLength(2);
+    });
+
+    it("still marks ready when the evaluation fails", async () => {
+      mockHappyPathDeps();
+      vi.mocked(interviewEvaluationService.evaluateSession).mockResolvedValue(
+        "failed",
+      );
+
+      const result = await service.process(baseSession.id);
+
+      expect(result).toEqual({ status: "ready", sessionId: baseSession.id });
+      expect(sessionRepository.markReviewGenerationReady).toHaveBeenCalledWith(
+        baseSession.id,
+      );
+    });
+
+    it("waits for the evaluation before rethrowing a review items error", async () => {
+      mockHappyPathDeps();
+      let settled = false;
+      vi.mocked(interviewEvaluationService.evaluateSession).mockImplementation(
+        () =>
+          new Promise((resolve) =>
+            setTimeout(() => {
+              settled = true;
+              resolve("created");
+            }, 5),
+          ),
+      );
+      vi.mocked(reviewItemsGenerator.generate).mockRejectedValue(
+        new Error("LLM timeout"),
+      );
+
+      await expect(service.process(baseSession.id)).rejects.toThrow(
+        "LLM timeout",
+      );
+      expect(settled).toBe(true);
+    });
+
     it("marks ready when generator returns empty items", async () => {
       mockHappyPathDeps([]);
 
@@ -297,7 +356,9 @@ describe("ReviewGenerationService", () => {
         quotaError.message,
       );
       expect(reviewItemsGenerator.generate).not.toHaveBeenCalled();
-      expect(sessionRepository.markReviewGenerationReady).not.toHaveBeenCalled();
+      expect(
+        sessionRepository.markReviewGenerationReady,
+      ).not.toHaveBeenCalled();
     });
 
     it("rethrows transient errors and leaves status pending", async () => {
@@ -307,8 +368,12 @@ describe("ReviewGenerationService", () => {
 
       await expect(service.process(baseSession.id)).rejects.toThrow(transient);
 
-      expect(sessionRepository.markReviewGenerationReady).not.toHaveBeenCalled();
-      expect(sessionRepository.markReviewGenerationFailed).not.toHaveBeenCalled();
+      expect(
+        sessionRepository.markReviewGenerationReady,
+      ).not.toHaveBeenCalled();
+      expect(
+        sessionRepository.markReviewGenerationFailed,
+      ).not.toHaveBeenCalled();
     });
 
     it("skips when session is missing", async () => {
@@ -348,12 +413,14 @@ describe("ReviewGenerationService", () => {
         resumeId: null,
       });
       vi.mocked(messageRepository.listBySessionId).mockResolvedValue([]);
-      vi.mocked(sessionRepository.markReviewGenerationFailed).mockResolvedValue({
-        ...baseSession,
-        resumeId: null,
-        reviewGenerationStatus: "failed",
-        reviewGenerationError: "Resume not found",
-      });
+      vi.mocked(sessionRepository.markReviewGenerationFailed).mockResolvedValue(
+        {
+          ...baseSession,
+          resumeId: null,
+          reviewGenerationStatus: "failed",
+          reviewGenerationError: "Resume not found",
+        },
+      );
 
       const result = await service.process(baseSession.id);
 
@@ -378,11 +445,13 @@ describe("ReviewGenerationService", () => {
         id: "resume-1",
         structuredSummary: null,
       } as unknown as Awaited<ReturnType<ResumeRepository["findById"]>>);
-      vi.mocked(sessionRepository.markReviewGenerationFailed).mockResolvedValue({
-        ...baseSession,
-        reviewGenerationStatus: "failed",
-        reviewGenerationError: "Resume structured summary not found",
-      });
+      vi.mocked(sessionRepository.markReviewGenerationFailed).mockResolvedValue(
+        {
+          ...baseSession,
+          reviewGenerationStatus: "failed",
+          reviewGenerationError: "Resume structured summary not found",
+        },
+      );
 
       const result = await service.process(baseSession.id);
 
@@ -409,24 +478,25 @@ describe("ReviewGenerationService", () => {
         reason: "already_ready",
       });
       expect(tokenUsageService.assertWithinLimit).not.toHaveBeenCalled();
+      expect(interviewEvaluationService.evaluateSession).not.toHaveBeenCalled();
     });
   });
 
   describe("enqueueForSession", () => {
     it("returns pending when queue add succeeds", async () => {
-      vi.mocked(sessionRepository.markReviewGenerationPending).mockResolvedValue(
-        {
-          ...baseSession,
-          reviewGenerationStatus: "pending",
-        },
-      );
+      vi.mocked(
+        sessionRepository.markReviewGenerationPending,
+      ).mockResolvedValue({
+        ...baseSession,
+        reviewGenerationStatus: "pending",
+      });
 
       const result = await service.enqueueForSession(baseSession.id);
 
       expect(result).toBe("pending");
-      expect(sessionRepository.markReviewGenerationPending).toHaveBeenCalledWith(
-        baseSession.id,
-      );
+      expect(
+        sessionRepository.markReviewGenerationPending,
+      ).toHaveBeenCalledWith(baseSession.id);
       expect(reviewGenerationQueue.add).toHaveBeenCalledWith({
         sessionId: baseSession.id,
       });
@@ -436,12 +506,12 @@ describe("ReviewGenerationService", () => {
     });
 
     it("returns failed when queue add fails", async () => {
-      vi.mocked(sessionRepository.markReviewGenerationPending).mockResolvedValue(
-        {
-          ...baseSession,
-          reviewGenerationStatus: "pending",
-        },
-      );
+      vi.mocked(
+        sessionRepository.markReviewGenerationPending,
+      ).mockResolvedValue({
+        ...baseSession,
+        reviewGenerationStatus: "pending",
+      });
       vi.mocked(reviewGenerationQueue.add).mockRejectedValue(
         new Error("Redis unavailable"),
       );
@@ -485,18 +555,20 @@ describe("ReviewGenerationService", () => {
         sessionRepository.findWithFeedbackByIdAndUserId,
       ).mockResolvedValueOnce({
         ...pendingSession,
-        interviewFeedbacks: [{ rating: "up", comment: null, updatedAt: ratedAt }],
+        interviewFeedbacks: [
+          { rating: "up", comment: null, updatedAt: ratedAt },
+        ],
       });
-      vi.mocked(sessionRepository.markReviewGenerationPending).mockResolvedValue(
-        pendingSession,
-      );
+      vi.mocked(
+        sessionRepository.markReviewGenerationPending,
+      ).mockResolvedValue(pendingSession);
 
       const result = await service.retry(1, baseSession.id);
 
       expect(reviewGenerationQueue.remove).toHaveBeenCalledWith(baseSession.id);
-      expect(sessionRepository.markReviewGenerationPending).toHaveBeenCalledWith(
-        baseSession.id,
-      );
+      expect(
+        sessionRepository.markReviewGenerationPending,
+      ).toHaveBeenCalledWith(baseSession.id);
       expect(reviewGenerationQueue.add).toHaveBeenCalledWith({
         sessionId: baseSession.id,
       });
@@ -532,7 +604,9 @@ describe("ReviewGenerationService", () => {
         code: "service_unavailable",
       });
       expect(reviewGenerationQueue.add).not.toHaveBeenCalled();
-      expect(sessionRepository.markReviewGenerationPending).not.toHaveBeenCalled();
+      expect(
+        sessionRepository.markReviewGenerationPending,
+      ).not.toHaveBeenCalled();
       logSpy.mockRestore();
     });
 
