@@ -744,6 +744,57 @@ describe("SessionService", () => {
     });
   });
 
+  it("strips the legacy generation notice from saved closing feedback", async () => {
+    const createdAt = new Date("2026-01-03T00:00:00.000Z");
+    sessionRepository.sessionById = {
+      id: sessionId,
+      userId,
+      resumeId,
+      resumeName: "resume.pdf",
+      level: "entry",
+      jobDescription: null,
+      interviewLocale: "pt",
+      turnCount: 5,
+      maxTurns: 5,
+      isFinished: true,
+      endedEarly: false,
+      reviewGenerationStatus: "ready" as const,
+      reviewGenerationError: null,
+      createdAt,
+    };
+    const notice =
+      "Seus itens estão sendo gerados, estarão disponíveis em breve";
+    messageRepository.messages = [
+      {
+        id: "message-1",
+        sessionId,
+        userId,
+        role: "human",
+        kind: "answer",
+        content: notice,
+        turnId: null,
+        createdAt,
+      },
+      {
+        id: "message-2",
+        sessionId,
+        userId,
+        role: "ai",
+        kind: "answer",
+        content: `## O que você fez bem\n\n- Boa estrutura.\n\n${notice}`,
+        turnId: null,
+        createdAt: new Date("2026-01-03T00:00:01.000Z"),
+      },
+    ];
+
+    const result = await service.getMessages(userId, sessionId, { limit: 20 });
+
+    expect(result.messages.map((message) => message.content)).toEqual([
+      notice,
+      "## O que você fez bem\n\n- Boa estrutura.",
+    ]);
+  });
+
   it("reports hasMore when there are more messages than the page limit", async () => {
     sessionRepository.sessionById = {
       id: sessionId,

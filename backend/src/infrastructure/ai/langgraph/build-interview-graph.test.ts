@@ -1,3 +1,4 @@
+import { AIMessage } from "@langchain/core/messages";
 import { MemorySaver } from "@langchain/langgraph";
 
 import { describe, expect, it, vi } from "vitest";
@@ -16,11 +17,12 @@ type SoftHintState = {
 };
 
 let capturedState: unknown;
+let nodeReply: AIMessage | undefined;
 
 vi.mock("./nodes/interviewer-node", () => ({
   createInterviewerNode: () => async (state: SoftHintState) => {
     capturedState = state;
-    return { messages: [] };
+    return { messages: nodeReply ? [nodeReply] : [] };
   },
 }));
 
@@ -102,4 +104,38 @@ describe("buildInterviewGraph", () => {
     expect(state?.recentCoverage).toEqual(recentCoverage);
     expect(state?.activeReviewTopics).toEqual(activeReviewTopics);
   });
+
+  it.each(["en", "pt"] as const)(
+    "streams and returns the %s closing feedback without a generation notice",
+    async (interviewLocale) => {
+      nodeReply = new AIMessage("Closing feedback body");
+      const adapter = buildInterviewGraph(new MemorySaver());
+
+      const stream = adapter.streamMessages(
+        {
+          messages: [{ role: "human", content: "Final answer" }],
+          turnCount: 5,
+          maxTurns: 5,
+          level: "entry",
+          userId: 1,
+          resumeSummary: minimalResume,
+          interviewLocale,
+          isFinished: true,
+          runReview: true,
+        },
+        { threadId: crypto.randomUUID() },
+      );
+
+      const chunks: string[] = [];
+      let next = await stream.next();
+      while (!next.done) {
+        chunks.push(next.value.content);
+        next = await stream.next();
+      }
+      nodeReply = undefined;
+
+      expect(chunks.join("")).not.toMatch(/being generated|sendo gerados/);
+      expect(next.value?.content).toBe("Closing feedback body");
+    },
+  );
 });

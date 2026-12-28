@@ -16,11 +16,6 @@ import { InterviewGraphStateAnnotation } from "./interview-state";
 import { createInterviewerNode } from "./nodes/interviewer-node";
 
 import {
-  appendClosingFeedbackCta,
-  closingFeedbackCtaStreamSuffix,
-} from "@/modules/interview/prompts/closing-feedback-prompt";
-
-import {
   extractStreamTokenFromChunk,
   resolveCompletedAiMessage,
 } from "./stream-message-tokens";
@@ -112,19 +107,7 @@ export function buildInterviewGraph(
         snapshot.values.messages,
       );
 
-      if (!input.runReview || !completedAiMessage) {
-        return completedAiMessage;
-      }
-
-      yield { content: closingFeedbackCtaStreamSuffix(input.interviewLocale) };
-
-      return {
-        ...completedAiMessage,
-        content: appendClosingFeedbackCta(
-          completedAiMessage.content,
-          input.interviewLocale,
-        ),
-      };
+      return completedAiMessage;
     },
   };
 }

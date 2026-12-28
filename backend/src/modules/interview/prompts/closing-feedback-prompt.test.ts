@@ -1,13 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  appendClosingFeedbackCta,
   buildClosingFeedbackPrompt,
-  CLOSING_FEEDBACK_CTA,
   CLOSING_FEEDBACK_WORD_BUDGET,
   CLOSING_FORMAT_HEADER,
   CLOSING_SECURITY_HEADER,
-  closingFeedbackCtaStreamSuffix,
   resolveClosingFeedbackLengthBand,
   toCandidateTurnBudget,
 } from "@/modules/interview/prompts/closing-feedback-prompt";
@@ -15,6 +12,7 @@ import {
   buildInterviewLocalePromptBlock,
   getClosingFeedbackCopy,
   LANGUAGE_SECTION_HEADER,
+  LEGACY_CLOSING_FEEDBACK_NOTICES,
 } from "@/shared/interview-locale/interview-locale";
 
 const sampleResumeSummary = {
@@ -62,7 +60,6 @@ describe("buildClosingFeedbackPrompt interviewLocale", () => {
     expect(prompt).toContain(copy.wentWellHeader);
     expect(prompt).toContain(copy.workOnHeader);
     expect(prompt).toContain(copy.replyInstruction);
-    expect(copy.cta).toBe(CLOSING_FEEDBACK_CTA);
     expect(prompt).not.toContain(getClosingFeedbackCopy("en").wentWellHeader);
     expect(prompt).not.toContain("Reply in English.");
   });
@@ -158,30 +155,24 @@ describe("closing feedback length band", () => {
     expect(prompt).toContain(
       "one bullet per distinct genuine technical strength",
     );
-    expect(prompt).toContain(
-      "one bullet per distinct, actionable improvement",
-    );
+    expect(prompt).toContain("one bullet per distinct, actionable improvement");
   });
 });
 
-describe("closing feedback CTA helpers", () => {
-  it("appendClosingFeedbackCta uses localized CTA", () => {
-    const enCta = getClosingFeedbackCopy("en").cta;
-    const ptCta = getClosingFeedbackCopy("pt").cta;
+describe("closing feedback without the generation notice", () => {
+  it.each(["en", "pt"] as const)(
+    "never asks for the %s review-items notice",
+    (interviewLocale) => {
+      const prompt = buildClosingFeedbackPrompt({
+        level: "mid",
+        resumeSummary: sampleResumeSummary,
+        maxTurns: 8,
+        interviewLocale,
+      });
 
-    expect(appendClosingFeedbackCta("body", "en")).toBe(`body\n\n${enCta}`);
-    expect(appendClosingFeedbackCta("body", "pt")).toBe(`body\n\n${ptCta}`);
-    expect(appendClosingFeedbackCta(`body\n\n${enCta}`, "en")).toBe(
-      `body\n\n${enCta}`,
-    );
-  });
-
-  it("closingFeedbackCtaStreamSuffix uses localized CTA", () => {
-    expect(closingFeedbackCtaStreamSuffix("en")).toBe(
-      `\n\n${getClosingFeedbackCopy("en").cta}`,
-    );
-    expect(closingFeedbackCtaStreamSuffix("pt")).toBe(
-      `\n\n${getClosingFeedbackCopy("pt").cta}`,
-    );
-  });
+      for (const notice of Object.values(LEGACY_CLOSING_FEEDBACK_NOTICES)) {
+        expect(prompt).not.toContain(notice);
+      }
+    },
+  );
 });

@@ -31,10 +31,7 @@ export { toStreamErrorPayload } from "./utils/stream-error";
 export type { StreamErrorPayload } from "./utils/stream-error";
 export { isDatabaseUnavailableError } from "./errors/infrastructure-errors";
 export type { ITurnLock, TurnLockHandle } from "./turn-lock/turn-lock";
-export {
-  acquireTurnLockOrThrow,
-  turnLockKeys,
-} from "./turn-lock/turn-lock";
+export { acquireTurnLockOrThrow, turnLockKeys } from "./turn-lock/turn-lock";
 export { setupProcessErrorHandlers } from "./setup-process-error-handlers";
 export { logger } from "./logger";
 export { errorHandler } from "./middlewares/error-handler-middleware";
@@ -49,6 +46,7 @@ export {
   buildInterviewLocalePromptBlock,
   getClosingFeedbackCopy,
   LANGUAGE_SECTION_HEADER,
+  stripLegacyClosingFeedbackNotice,
 } from "./interview-locale/interview-locale";
 export type {
   InterviewLocale,

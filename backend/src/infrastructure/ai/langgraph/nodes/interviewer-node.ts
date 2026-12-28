@@ -4,10 +4,7 @@ import type { RunnableConfig } from "@langchain/core/runnables";
 import type { ChatOpenAI } from "@langchain/openai";
 
 import { createInterviewModel } from "@/infrastructure/ai/openai-models";
-import {
-  appendClosingFeedbackCta,
-  buildClosingFeedbackChatPromptTemplate,
-} from "@/modules/interview/prompts/closing-feedback-prompt";
+import { buildClosingFeedbackChatPromptTemplate } from "@/modules/interview/prompts/closing-feedback-prompt";
 import { buildInterviewerChatPromptTemplate } from "@/modules/interview/prompts/interviewer-system-prompt";
 
 import type { InterviewGraphState } from "../interview-state";
@@ -16,9 +13,7 @@ export type InterviewerNodeDeps = {
   model?: ChatOpenAI;
 };
 
-function interviewPromptCacheKey(
-  config?: RunnableConfig,
-): string | undefined {
+function interviewPromptCacheKey(config?: RunnableConfig): string | undefined {
   const threadId = config?.configurable?.thread_id;
   if (typeof threadId !== "string" || threadId.length === 0) {
     return undefined;
@@ -61,15 +56,9 @@ export function createInterviewerNode(deps: InterviewerNodeDeps = {}) {
     const promptCacheKey = state.runReview
       ? undefined
       : interviewPromptCacheKey(config);
-    const llm = promptCacheKey
-      ? model.withConfig({ promptCacheKey })
-      : model;
+    const llm = promptCacheKey ? model.withConfig({ promptCacheKey }) : model;
     const chain = promptTemplate.pipe(llm).pipe(outputParser);
-    const rawContent = await chain.invoke({ history: state.messages }, config);
-
-    const content = state.runReview
-      ? appendClosingFeedbackCta(rawContent, state.interviewLocale)
-      : rawContent;
+    const content = await chain.invoke({ history: state.messages }, config);
 
     return { messages: [new AIMessage({ content })] };
   };

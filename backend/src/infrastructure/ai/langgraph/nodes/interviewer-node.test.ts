@@ -8,7 +8,6 @@ import {
   buildClosingFeedbackPrompt,
   CLOSING_ENDED_EARLY_HEADER,
   CLOSING_EVALUATE_HEADER,
-  CLOSING_FEEDBACK_CTA,
   CLOSING_FORMAT_HEADER,
 } from "@/modules/interview/prompts/closing-feedback-prompt";
 import {
@@ -133,7 +132,9 @@ describe("createInterviewerNode", () => {
   });
 
   it("omits soft coverage section on closing path even when state has hints", async () => {
-    const { invoke, model } = createMockModel("## What you did well\n\n- Good depth");
+    const { invoke, model } = createMockModel(
+      "## What you did well\n\n- Good depth",
+    );
     const node = createInterviewerNode({ model });
     const state = {
       ...baseState,
@@ -209,7 +210,7 @@ describe("createInterviewerNode", () => {
     expect(systemContent).not.toContain(CONDUCT_SECTION_HEADER);
   });
 
-  it("appends closing CTA to AI message when runReview is true", async () => {
+  it("saves the closing feedback exactly as generated (no notice appended)", async () => {
     const { model } = createMockModel("Session feedback body");
     const node = createInterviewerNode({ model });
 
@@ -219,11 +220,10 @@ describe("createInterviewerNode", () => {
       interviewLocale: "pt",
     });
 
-    expect(result.messages[0]?.content).toContain("Session feedback body");
-    expect(result.messages[0]?.content).toContain(CLOSING_FEEDBACK_CTA);
+    expect(result.messages[0]?.content).toBe("Session feedback body");
   });
 
-  it("does not append closing CTA when runReview is false", async () => {
+  it("returns the interviewer reply as is when runReview is false", async () => {
     const { model } = createMockModel("What trade-offs did you consider?");
     const node = createInterviewerNode({ model });
 
@@ -232,7 +232,6 @@ describe("createInterviewerNode", () => {
     expect(result.messages[0]?.content).toBe(
       "What trade-offs did you consider?",
     );
-    expect(result.messages[0]?.content).not.toContain(CLOSING_FEEDBACK_CTA);
   });
 
   it("propagates rejected model.invoke errors with the original message", async () => {

@@ -541,6 +541,35 @@ describe("Interview API E2E", () => {
       });
     });
 
+    it("serves older closing feedback without the saved generation notice", async () => {
+      const { token, userId } = await authenticate();
+      const resume = await seedReadyResume(userId);
+      const createResponse = await request(app)
+        .post("/api/interview/sessions")
+        .set(authHeader(token))
+        .send(buildCreateSessionPayload({ resumeId: resume.id }));
+      const sessionId = createResponse.body.id as string;
+
+      await prisma.interviewMessage.create({
+        data: {
+          sessionId,
+          userId,
+          role: MessageRole.ai,
+          content:
+            "## What went well\n\n- Clear answers.\n\nYour review items are being generated and will be available shortly",
+        },
+      });
+
+      const response = await request(app)
+        .get(`/api/interview/sessions/${sessionId}/messages`)
+        .set(authHeader(token));
+
+      expect(response.status).toBe(200);
+      expect(response.body.messages[0].content).toBe(
+        "## What went well\n\n- Clear answers.",
+      );
+    });
+
     it("returns 404 for a session that does not belong to the user", async () => {
       const { token, userId } = await authenticate();
       const resume = await seedReadyResume(userId);

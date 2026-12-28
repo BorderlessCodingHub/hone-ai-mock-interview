@@ -5,7 +5,11 @@ import { sanitizeJobDescription } from "@/modules/interview/security/sanitize-jo
 import type { CreateSessionInput } from "@/modules/interview/validations/interview-schemas";
 import type { ResumeRepository } from "@/modules/resumes/repository/resume-repository";
 import type { SessionQuotaService } from "@/modules/session-quota/service/session-quota-service";
-import { BadRequestError, NotFoundError } from "@/shared";
+import {
+  BadRequestError,
+  NotFoundError,
+  stripLegacyClosingFeedbackNotice,
+} from "@/shared";
 import type { SessionSummary } from "./session-summary";
 import type { SessionSummaryService } from "./session-summary-service";
 
@@ -144,7 +148,12 @@ export class SessionService {
       id: message.id,
       role: message.role,
       kind: message.kind,
-      content: message.content,
+      // Older closing feedback was saved with an "items are being generated"
+      // notice; the session's reviewGenerationStatus says that now.
+      content:
+        message.role === "ai"
+          ? stripLegacyClosingFeedbackNotice(message.content)
+          : message.content,
       createdAt: message.createdAt,
       ...(message.turnId ? { turnId: message.turnId } : {}),
     }));
