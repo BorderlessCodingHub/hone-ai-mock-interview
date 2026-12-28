@@ -18,6 +18,32 @@ export type AnalyticsEvent =
   | { name: "review_session_started"; properties: { items: number } }
   | { name: "review_session_finished"; properties?: undefined }
   | { name: "onboarding_completed"; properties: { status: "finished" | "skipped" } }
+  // Flashcards: counts and enums only, never card text or topic names.
+  | {
+      name: "flashcards_opened";
+      properties: {
+        due_count: number;
+        total_cards: number;
+        source: "study_hub" | "dashboard" | "other";
+      };
+    }
+  | {
+      name: "flashcard_answered";
+      properties: {
+        result: "remembered" | "forgot";
+        card_type: "auto" | "definition" | "example" | "trade_off";
+        interval_days_after: number;
+      };
+    }
+  | {
+      name: "flashcards_session_completed";
+      properties: {
+        cards_reviewed: number;
+        remembered_count: number;
+        forgot_count: number;
+        duration_seconds: number;
+      };
+    }
   // Never the note text: only which field and whether it is the item's first.
   | {
       name: "study_note_saved";
