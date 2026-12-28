@@ -44,6 +44,13 @@ export type ReviewItem = Prisma.ReviewItemModel
  */
 export type StudyRoadmapProgress = Prisma.StudyRoadmapProgressModel
 /**
+ * Model FlashcardReview
+ * Spaced repetition of one flashcard: a review item's automatic card
+ * ("auto") or one built from a roadmap note ("definition", "example",
+ * "trade_off"). No row yet means the card is new and due now.
+ */
+export type FlashcardReview = Prisma.FlashcardReviewModel
+/**
  * Model ReviewSession
  * 
  */

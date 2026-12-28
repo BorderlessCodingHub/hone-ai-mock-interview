@@ -171,6 +171,7 @@ model ReviewItem {
   user         User                @relation(fields: [userId], references: [id], onDelete: Cascade)
   sessionItems ReviewSessionItem[]
   roadmaps     StudyRoadmapProgress[]
+  flashcards   FlashcardReview[]
 
   @@map("review_items")
   @@unique([userId, topic, angle])
@@ -201,6 +202,29 @@ model StudyRoadmapProgress {
   @@unique([userId, reviewItemId])
   @@index([reviewItemId])
   @@map("study_roadmap_progress")
+}
+
+/// Spaced repetition of one flashcard: a review item's automatic card
+/// ("auto") or one built from a roadmap note ("definition", "example",
+/// "trade_off"). No row yet means the card is new and due now.
+model FlashcardReview {
+  id             String    @id @default(uuid())
+  userId         Int       @map("user_id")
+  reviewItemId   String    @map("review_item_id")
+  field          String
+  intervalDays   Int       @map("interval_days")
+  dueAt          DateTime  @map("due_at")
+  lastReviewedAt DateTime  @map("last_reviewed_at")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  reviewItem ReviewItem @relation(fields: [reviewItemId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, reviewItemId, field])
+  @@index([reviewItemId])
+  @@index([userId, dueAt])
+  @@map("flashcard_reviews")
 }
 
 model ReviewSession {

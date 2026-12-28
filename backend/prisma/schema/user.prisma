@@ -21,6 +21,7 @@ model User {
   interviewEvaluations   InterviewEvaluation[]
   interviewTopicOutcomes InterviewTopicOutcome[]
   studyRoadmaps          StudyRoadmapProgress[]
+  flashcardReviews       FlashcardReview[]
 
   @@map("users")
 }

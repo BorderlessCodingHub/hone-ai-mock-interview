@@ -389,6 +389,7 @@ export const ModelName = {
   InterviewMessage: 'InterviewMessage',
   ReviewItem: 'ReviewItem',
   StudyRoadmapProgress: 'StudyRoadmapProgress',
+  FlashcardReview: 'FlashcardReview',
   ReviewSession: 'ReviewSession',
   ReviewSessionItem: 'ReviewSessionItem',
   WeakAnswer: 'WeakAnswer',
@@ -415,7 +416,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "resume" | "interviewSession" | "interviewMessage" | "reviewItem" | "studyRoadmapProgress" | "reviewSession" | "reviewSessionItem" | "weakAnswer" | "topicCoverage" | "interviewFeedback" | "interviewEvaluation" | "interviewTopicOutcome" | "contentTranslation" | "user" | "sessionQuotaEvent" | "userTokenUsage"
+    modelProps: "resume" | "interviewSession" | "interviewMessage" | "reviewItem" | "studyRoadmapProgress" | "flashcardReview" | "reviewSession" | "reviewSessionItem" | "weakAnswer" | "topicCoverage" | "interviewFeedback" | "interviewEvaluation" | "interviewTopicOutcome" | "contentTranslation" | "user" | "sessionQuotaEvent" | "userTokenUsage"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -786,6 +787,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         count: {
           args: Prisma.StudyRoadmapProgressCountArgs<ExtArgs>
           result: runtime.Types.Utils.Optional<Prisma.StudyRoadmapProgressCountAggregateOutputType> | number
+        }
+      }
+    }
+    FlashcardReview: {
+      payload: Prisma.$FlashcardReviewPayload<ExtArgs>
+      fields: Prisma.FlashcardReviewFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.FlashcardReviewFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FlashcardReviewPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.FlashcardReviewFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FlashcardReviewPayload>
+        }
+        findFirst: {
+          args: Prisma.FlashcardReviewFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FlashcardReviewPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.FlashcardReviewFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FlashcardReviewPayload>
+        }
+        findMany: {
+          args: Prisma.FlashcardReviewFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FlashcardReviewPayload>[]
+        }
+        create: {
+          args: Prisma.FlashcardReviewCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FlashcardReviewPayload>
+        }
+        createMany: {
+          args: Prisma.FlashcardReviewCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.FlashcardReviewCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FlashcardReviewPayload>[]
+        }
+        delete: {
+          args: Prisma.FlashcardReviewDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FlashcardReviewPayload>
+        }
+        update: {
+          args: Prisma.FlashcardReviewUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FlashcardReviewPayload>
+        }
+        deleteMany: {
+          args: Prisma.FlashcardReviewDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.FlashcardReviewUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.FlashcardReviewUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FlashcardReviewPayload>[]
+        }
+        upsert: {
+          args: Prisma.FlashcardReviewUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FlashcardReviewPayload>
+        }
+        aggregate: {
+          args: Prisma.FlashcardReviewAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateFlashcardReview>
+        }
+        groupBy: {
+          args: Prisma.FlashcardReviewGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.FlashcardReviewGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.FlashcardReviewCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.FlashcardReviewCountAggregateOutputType> | number
         }
       }
     }
@@ -1729,6 +1804,21 @@ export const StudyRoadmapProgressScalarFieldEnum = {
 export type StudyRoadmapProgressScalarFieldEnum = (typeof StudyRoadmapProgressScalarFieldEnum)[keyof typeof StudyRoadmapProgressScalarFieldEnum]
 
 
+export const FlashcardReviewScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  reviewItemId: 'reviewItemId',
+  field: 'field',
+  intervalDays: 'intervalDays',
+  dueAt: 'dueAt',
+  lastReviewedAt: 'lastReviewedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type FlashcardReviewScalarFieldEnum = (typeof FlashcardReviewScalarFieldEnum)[keyof typeof FlashcardReviewScalarFieldEnum]
+
+
 export const ReviewSessionScalarFieldEnum = {
   id: 'id',
   userId: 'userId',
@@ -2328,6 +2418,7 @@ export type GlobalOmitConfig = {
   interviewMessage?: Prisma.InterviewMessageOmit
   reviewItem?: Prisma.ReviewItemOmit
   studyRoadmapProgress?: Prisma.StudyRoadmapProgressOmit
+  flashcardReview?: Prisma.FlashcardReviewOmit
   reviewSession?: Prisma.ReviewSessionOmit
   reviewSessionItem?: Prisma.ReviewSessionItemOmit
   weakAnswer?: Prisma.WeakAnswerOmit
