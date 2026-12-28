@@ -93,6 +93,7 @@ const REVIEW_ITEMS = [
 export type DashboardScenario =
   | "noResume"
   | "newUser"
+  | "twoFinished"
   | "progress"
   | "unfinished"
   | "nothingPending";
@@ -111,6 +112,12 @@ function data(scenario: DashboardScenario) {
       return { resumes: [], sessions: [], items: [] };
     case "newUser":
       return { resumes: readyResume, sessions: [], items: [] };
+    case "twoFinished":
+      return {
+        resumes: readyResume,
+        sessions: FINISHED.slice(0, 2),
+        items: REVIEW_ITEMS.filter((entry) => entry.priority !== "high"),
+      };
     case "progress":
       return { resumes: readyResume, sessions: FINISHED, items: REVIEW_ITEMS };
     case "unfinished":
