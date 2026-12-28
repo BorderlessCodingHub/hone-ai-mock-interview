@@ -93,6 +93,7 @@ const REVIEW_ITEMS = [
 export type DashboardScenario =
   | "noResume"
   | "newUser"
+  | "unfinishedOnly"
   | "twoFinished"
   | "progress"
   | "unfinished"
@@ -112,6 +113,8 @@ function data(scenario: DashboardScenario) {
       return { resumes: [], sessions: [], items: [] };
     case "newUser":
       return { resumes: readyResume, sessions: [], items: [] };
+    case "unfinishedOnly":
+      return { resumes: readyResume, sessions: [UNFINISHED], items: [] };
     case "twoFinished":
       return {
         resumes: readyResume,
@@ -135,7 +138,10 @@ function data(scenario: DashboardScenario) {
   }
 }
 
-/** The API calls the dashboard makes, for one scenario. */
+/**
+ * The API calls the dashboard makes, for one scenario. Also answers the
+ * feedback, study and résumé pages, which read the same lists.
+ */
 export function dashboardBackend(
   scenario: DashboardScenario,
   locale: "en" | "pt" = "en",
@@ -143,7 +149,17 @@ export function dashboardBackend(
   const { resumes, sessions, items } = data(scenario);
   const quota = { used: 1, limit: 5, remaining: 4, retryAfterSeconds: null };
   return ({ method, path, searchParams }) => {
+    if (
+      method === "GET" &&
+      /^\/api\/interview\/sessions\/[^/]+\/messages$/.test(path)
+    ) {
+      return { json: { messages: [], hasMore: false } };
+    }
     switch (`${method} ${path}`) {
+      case "GET /api/weak-answers":
+        return { json: { weakAnswers: [] } };
+      case "GET /api/review-sessions":
+        return { json: { sessions: [], page: 1, limit: 20, hasMore: false } };
       case "GET /api/users/me":
         return {
           json: { interviewLocale: locale, hasCompletedTutorial: true },
