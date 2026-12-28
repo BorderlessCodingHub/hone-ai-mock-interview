@@ -9,6 +9,7 @@ import { useAppLocale } from "@/features/app-locale/app-locale-provider";
 import { useOfflineLock } from "@/lib/use-offline-lock";
 import { InterviewLocaleSelector } from "@/features/interview-locale/interview-locale-selector";
 import { SessionQuotaNotice } from "@/features/session-quota/session-quota-notice";
+import { FlashcardsEntry } from "@/features/study/flashcards/flashcards-entry";
 import { StudyItemCard } from "@/features/study/study-item-card";
 import { StudyResumeBanner } from "@/features/study/study-resume-banner";
 import { StudySelectionBar } from "@/features/study/study-selection-bar";
@@ -182,6 +183,8 @@ export function StudyHubContent() {
       />
 
       <StudyResumeBanner />
+
+      <FlashcardsEntry />
 
       <StudyTabs activeTab={activeTab} onTabChange={handleTabChange} />
 
