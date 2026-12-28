@@ -142,6 +142,12 @@ export const study: StudyMessages = {
       "Talvez ele tenha sido excluído. Volte para Estudar e escolha outro.",
     loadError: "Não conseguimos carregar este tópico",
     learnedBadge: "Aprendido",
+    card: {
+      progress: (done: number, total: number) => `Roteiro ${done}/${total}`,
+      progressLabel: (done: number, total: number) =>
+        `Roteiro de estudo: ${done} de ${total} etapas feitas`,
+      notes: "Suas anotações",
+    },
     steps: {
       watch: {
         title: "Assista",
@@ -161,12 +167,17 @@ export const study: StudyMessages = {
       },
       notes: {
         title: "Anote",
-        description: "Com as suas palavras. Fica salvo neste aparelho enquanto você digita.",
+        description: "Com as suas palavras. Fica salvo na sua conta enquanto você digita.",
         definition: "Definição em 1 frase",
         example: "Um exemplo do seu trabalho",
         tradeOff: "O trade-off principal",
-        saved: "Salvo neste aparelho",
-        saveFailed: "Não deu para salvar neste aparelho. Copie suas anotações para outro lugar.",
+        saving: "Salvando…",
+        saved: "Salvo",
+        notSaved: "Não salvo",
+        saveFailed: "Ainda não foi salvo. Suas anotações estão guardadas neste aparelho.",
+        saveFailedNoBackup: "Não deu para salvar. Copie suas anotações para outro lugar.",
+        saveFailedFallback: "Tente de novo.",
+        retry: "Tentar de novo",
       },
       alone: {
         title: "Faça sozinho",

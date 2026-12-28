@@ -1,8 +1,9 @@
 /**
  * The study roadmap of one topic: which of the five steps are done and the
- * user's notes. Kept per browser in localStorage; any storage problem
- * (private mode, quota, blocked storage, a corrupt value) falls back to an
- * empty roadmap instead of breaking the page.
+ * user's notes. Saved to the account (see roadmap-sync.ts) and also kept per
+ * browser in localStorage as an offline copy; any storage problem (private
+ * mode, quota, blocked storage, a corrupt value) falls back to an empty
+ * roadmap instead of breaking the page.
  */
 
 export const ROADMAP_STEPS = [
@@ -102,7 +103,7 @@ export function parseRoadmapState(raw: string | null): RoadmapState {
 
 type RoadmapStorage = Pick<Storage, "getItem" | "setItem">;
 
-function defaultStorage(): RoadmapStorage | null {
+function defaultStorage(): Storage | null {
   if (typeof window === "undefined") return null;
   try {
     return window.localStorage;
@@ -137,6 +138,112 @@ export function saveRoadmapState(
   } catch {
     return false;
   }
+}
+
+/** True when nothing is checked and every note is blank. */
+export function isRoadmapEmpty(state: RoadmapState): boolean {
+  return (
+    countDoneSteps(state) === 0 &&
+    ROADMAP_NOTE_FIELDS.every((field) => state.notes[field].trim() === "")
+  );
+}
+
+/** A roadmap from the API, keeping only the fields it understands. */
+export function fromServerRoadmap(
+  roadmap: { done?: unknown; notes?: unknown } | null | undefined,
+): RoadmapState | null {
+  return roadmap ? parseRoadmapState(JSON.stringify(roadmap)) : null;
+}
+
+export function roadmapPendingKey(itemId: string): string {
+  return `hone:study-roadmap-pending:${itemId}`;
+}
+
+/**
+ * Marks the local copy as not yet on the server (or confirmed, with false),
+ * so edits made offline or just before leaving are uploaded on the next
+ * visit instead of being replaced by the older server copy.
+ */
+export function setRoadmapPending(
+  itemId: string,
+  pending: boolean,
+  storage:
+    | (RoadmapStorage & Pick<Storage, "removeItem">)
+    | null = defaultStorage(),
+): void {
+  try {
+    if (pending) storage?.setItem(roadmapPendingKey(itemId), "1");
+    else storage?.removeItem(roadmapPendingKey(itemId));
+  } catch {
+    // The flag is a best effort; the server copy still wins without it.
+  }
+}
+
+export function isRoadmapPending(
+  itemId: string,
+  storage: RoadmapStorage | null = defaultStorage(),
+): boolean {
+  try {
+    return storage?.getItem(roadmapPendingKey(itemId)) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export type InitialRoadmap = {
+  state: RoadmapState;
+  /** The local copy must be uploaded (first visit since sync, or offline edits). */
+  upload: boolean;
+};
+
+/**
+ * Which copy the page starts from. The server copy wins, unless the local
+ * one has edits the server never confirmed. A local copy with content and
+ * nothing on the server is uploaded once (roadmaps from before sync).
+ * Without a server answer (offline), the local copy is used as is.
+ */
+export function resolveInitialRoadmap(params: {
+  server: RoadmapState | null | undefined;
+  local: RoadmapState;
+  localPending: boolean;
+}): InitialRoadmap {
+  const { server, local, localPending } = params;
+  if (server === undefined) return { state: local, upload: false };
+  if (localPending && !isRoadmapEmpty(local)) {
+    return { state: local, upload: true };
+  }
+  if (server) return { state: server, upload: false };
+  if (!isRoadmapEmpty(local)) return { state: local, upload: true };
+  return { state: emptyRoadmapState(), upload: false };
+}
+
+export type AnalyticsNoteField = "definition" | "example" | "trade_off";
+
+const ANALYTICS_FIELD: Record<RoadmapNoteField, AnalyticsNoteField> = {
+  definition: "definition",
+  example: "example",
+  tradeOff: "trade_off",
+};
+
+/**
+ * The notes a save wrote, for analytics: fields that changed and are not
+ * blank, each once, and whether the item had no note before this save.
+ */
+export function savedNoteEvents(
+  previous: RoadmapState,
+  next: RoadmapState,
+): { field: AnalyticsNoteField; is_first_note_for_item: boolean }[] {
+  const hadNotes = ROADMAP_NOTE_FIELDS.some(
+    (field) => previous.notes[field].trim() !== "",
+  );
+  return ROADMAP_NOTE_FIELDS.filter(
+    (field) =>
+      next.notes[field].trim() !== "" &&
+      next.notes[field] !== previous.notes[field],
+  ).map((field) => ({
+    field: ANALYTICS_FIELD[field],
+    is_first_note_for_item: !hadNotes,
+  }));
 }
 
 /** The roadmap page of one study topic. */

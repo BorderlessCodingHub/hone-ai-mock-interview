@@ -140,6 +140,12 @@ export const study = {
       "It may have been deleted. Go back to Study to pick another one.",
     loadError: "We couldn't load this topic",
     learnedBadge: "Learned",
+    card: {
+      progress: (done: number, total: number) => `Roadmap ${done}/${total}`,
+      progressLabel: (done: number, total: number) =>
+        `Study roadmap: ${done} of ${total} steps done`,
+      notes: "Your notes",
+    },
     steps: {
       watch: {
         title: "Watch",
@@ -159,13 +165,18 @@ export const study = {
       },
       notes: {
         title: "Take notes",
-        description: "In your own words. Saved on this device as you type.",
+        description: "In your own words. Saved to your account as you type.",
         definition: "Definition in one sentence",
         example: "An example from your work",
         tradeOff: "The main trade-off",
-        saved: "Saved on this device",
-        saveFailed:
-          "Couldn't save on this device. Copy your notes somewhere safe.",
+        saving: "Saving…",
+        saved: "Saved",
+        notSaved: "Not saved",
+        saveFailed: "Not saved yet. Your notes are kept on this device.",
+        saveFailedNoBackup:
+          "Couldn't save your notes. Copy them somewhere safe.",
+        saveFailedFallback: "Please try again.",
+        retry: "Try again",
       },
       alone: {
         title: "Do it on your own",

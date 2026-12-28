@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
   ArrowLeft,
   Check,
+  CloudOff,
   ExternalLink,
   Loader2,
   Play,
@@ -13,7 +14,10 @@ import {
 } from "lucide-react";
 
 import { AppCard } from "@/components/app/app-card";
-import { AppErrorState } from "@/components/app/app-error-state";
+import {
+  AppErrorState,
+  getErrorMessage,
+} from "@/components/app/app-error-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAppLocale } from "@/features/app-locale/app-locale-provider";
 import {
@@ -42,16 +46,20 @@ import type { ReviewItem } from "@/types/review-items";
 
 import {
   countDoneSteps,
-  loadRoadmapState,
   MAX_NOTE_LENGTH,
   ROADMAP_NOTE_FIELDS,
   ROADMAP_STEPS,
-  saveRoadmapState,
   setNote,
   toggleStep,
   type RoadmapState,
   type RoadmapStep,
 } from "./roadmap-state";
+import type { RoadmapSaveStatus } from "./roadmap-sync";
+import {
+  initialRoadmapFor,
+  useStudyRoadmapQuery,
+  useStudyRoadmapSync,
+} from "./use-study-roadmap";
 import {
   buildSearchQuery,
   googleSearchUrl,
@@ -67,8 +75,9 @@ export function StudyRoadmapPage({ itemId }: { itemId: string }) {
   const query = useReviewItems("all");
   // After a language switch the topic is re-fetched in the new language.
   const translation = useContentTranslation(query);
+  const roadmapQuery = useStudyRoadmapQuery(itemId);
 
-  if (query.isLoading) {
+  if (query.isLoading || roadmapQuery.isLoading) {
     return (
       <div className="mx-auto max-w-3xl space-y-4" aria-hidden="true">
         <Skeleton className="h-5 w-32 rounded-full" />
@@ -110,33 +119,43 @@ export function StudyRoadmapPage({ itemId }: { itemId: string }) {
     );
   }
 
+  // Without an answer from the server (offline), the device copy is used.
+  const initial = initialRoadmapFor(
+    item.id,
+    roadmapQuery.isError ? undefined : (roadmapQuery.data?.roadmap ?? null),
+  );
+
   // Keyed by item so the stored state is read again for another topic.
-  return <StudyRoadmap key={item.id} item={item} translation={translation} />;
+  return (
+    <StudyRoadmap
+      key={item.id}
+      item={item}
+      translation={translation}
+      initial={initial}
+    />
+  );
 }
 
 function StudyRoadmap({
   item,
   translation,
+  initial,
 }: {
   item: ReviewItem;
   translation: ContentTranslation;
+  initial: ReturnType<typeof initialRoadmapFor>;
 }) {
   const { translating } = translation;
   const { t, locale } = useAppLocale();
   const copy = t.study.roadmap;
   const { eyebrow, title } = getTopicCardLabels(item.topic, item.angle);
-  // Mounted only on the client, after the item has loaded.
-  const [state, setState] = useState<RoadmapState>(() =>
-    loadRoadmapState(item.id),
+  // Mounted only on the client, after the item and its roadmap have loaded.
+  const { state, update, status, localSaveFailed, retry } = useStudyRoadmapSync(
+    item.id,
+    initial,
   );
-  const [saveFailed, setSaveFailed] = useState(false);
   const done = countDoneSteps(state);
   const total = ROADMAP_STEPS.length;
-
-  function update(next: RoadmapState) {
-    setState(next);
-    setSaveFailed(!saveRoadmapState(item.id, next));
-  }
 
   // From the item as shown, so it follows the translated topic and angle.
   const query = buildSearchQuery(
@@ -160,7 +179,9 @@ function StudyRoadmap({
     notes: (
       <NotesStep
         notes={state.notes}
-        saveFailed={saveFailed}
+        status={status}
+        localSaveFailed={localSaveFailed}
+        onRetry={retry}
         onChange={(field, value) => update(setNote(state, field, value))}
       />
     ),
@@ -217,8 +238,10 @@ function StudyRoadmap({
             <span className="font-semibold text-ink-black">
               {copy.progress(done, total)}
             </span>
-            {done === total && (
+            {done === total ? (
               <span className="text-jade-deep">{copy.allDone}</span>
+            ) : (
+              <SaveIndicator status={status} />
             )}
           </div>
           <div
@@ -374,16 +397,50 @@ function UnderstandStep({
   );
 }
 
+/** A quiet "Saving…" / "Saved" next to the progress (visual only). */
+function SaveIndicator({ status }: { status: RoadmapSaveStatus }) {
+  const { t } = useAppLocale();
+  const copy = t.study.roadmap.steps.notes;
+  const label =
+    status.kind === "pending" || status.kind === "saving"
+      ? copy.saving
+      : status.kind === "saved"
+        ? copy.saved
+        : status.kind === "error"
+          ? copy.notSaved
+          : null;
+  if (!label) return null;
+  return (
+    <span
+      aria-hidden="true"
+      data-testid="roadmap-save-indicator"
+      className={cn(
+        "text-xs",
+        status.kind === "error"
+          ? "text-(--status-critical-foreground)"
+          : "text-text-base",
+      )}
+    >
+      {label}
+    </span>
+  );
+}
+
 function NotesStep({
   notes,
-  saveFailed,
+  status,
+  localSaveFailed,
+  onRetry,
   onChange,
 }: {
   notes: RoadmapState["notes"];
-  saveFailed: boolean;
+  status: RoadmapSaveStatus;
+  /** The device copy could not be written either. */
+  localSaveFailed: boolean;
+  onRetry: () => void;
   onChange: (field: keyof RoadmapState["notes"], value: string) => void;
 }) {
-  const { t } = useAppLocale();
+  const { t, locale } = useAppLocale();
   const copy = t.study.roadmap.steps.notes;
   const baseId = useId();
   const hasNotes = ROADMAP_NOTE_FIELDS.some((field) => notes[field]);
@@ -409,15 +466,47 @@ function NotesStep({
           />
         </div>
       ))}
-      <p
-        role="status"
-        className={cn(
-          "min-h-5 text-xs",
-          saveFailed ? "text-(--status-critical-foreground)" : "text-text-base",
+      <div role="status" className="min-h-5 text-xs">
+        {status.kind === "error" ? (
+          <div
+            data-testid="roadmap-save-error"
+            className="flex flex-col gap-1 rounded-2xl bg-mist-gray px-3 py-2.5 text-ink-black sm:flex-row sm:items-center sm:gap-3"
+          >
+            <p className="flex min-w-0 flex-1 items-start gap-2 leading-relaxed">
+              <CloudOff
+                aria-hidden="true"
+                className="mt-0.5 h-4 w-4 shrink-0 text-(--status-critical-foreground)"
+              />
+              <span className="min-w-0">
+                {localSaveFailed ? copy.saveFailedNoBackup : copy.saveFailed}{" "}
+                <span className="text-text-base">
+                  {getErrorMessage(
+                    status.error,
+                    copy.saveFailedFallback,
+                    locale,
+                  )}
+                </span>
+              </span>
+            </p>
+            <button
+              type="button"
+              onClick={onRetry}
+              className="inline-flex min-h-11 self-start sm:min-h-9 sm:self-auto cursor-pointer items-center gap-1.5 rounded-full px-3 text-xs font-semibold text-jade-deep transition-colors hover:bg-paper-white hover:text-ink-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jade"
+            >
+              <RotateCcw aria-hidden="true" className="h-3.5 w-3.5" />
+              {copy.retry}
+            </button>
+          </div>
+        ) : (
+          <span className="text-text-base">
+            {status.kind === "pending" || status.kind === "saving"
+              ? copy.saving
+              : status.kind === "saved" || hasNotes
+                ? copy.saved
+                : null}
+          </span>
         )}
-      >
-        {saveFailed ? copy.saveFailed : hasNotes ? copy.saved : null}
-      </p>
+      </div>
     </div>
   );
 }
