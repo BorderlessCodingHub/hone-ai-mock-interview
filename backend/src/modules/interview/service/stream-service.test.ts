@@ -402,6 +402,7 @@ describe("InterviewStreamService", () => {
         sessionId: "old",
         topic: "caching",
         angle: "write-path invalidation",
+        theme: null,
         description: "Practice invalidation",
         priority: "high",
         status: "active",

@@ -7,6 +7,8 @@ export type ReviewItemRecord = {
   sessionId: string | null;
   topic: string;
   angle: string;
+  /** One of THEMES, or null for items created before themes existed. */
+  theme: string | null;
   description: string;
   priority: ReviewPriority;
   status: ReviewItemStatus;

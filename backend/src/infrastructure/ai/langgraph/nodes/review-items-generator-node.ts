@@ -14,6 +14,7 @@ import {
 } from "@/modules/interview/validations/interview-schemas";
 import type { StructuredSummary } from "@/modules/resumes/validations/resume-schemas";
 import type { InterviewLocale } from "@/shared/interview-locale/interview-locale";
+import { isTheme } from "@/shared/interview-themes/interview-themes";
 
 export type ReviewItemsGeneratorInput = {
   transcript: string;
@@ -65,6 +66,12 @@ export function createReviewItemsGeneratorNode(
     const raw = config
       ? await chain.invoke(invokeInput, config)
       : await chain.invoke(invokeInput);
-    return reviewItemsGeneratorOutputSchema.parse(raw);
+    const output = reviewItemsGeneratorOutputSchema.parse(raw);
+    return {
+      items: output.items.map((item) => ({
+        ...item,
+        theme: isTheme(item.theme) ? item.theme : null,
+      })),
+    };
   };
 }

@@ -40,6 +40,27 @@ describe("ReviewRepository (integration)", () => {
   afterEach(() => resetDatabase());
   afterAll(() => disconnectDatabase());
 
+  it("upsert stores the theme and keeps it when a later upsert has none", async () => {
+    const { user, session } = await seedSession();
+    const base = {
+      userId: user.id,
+      sessionId: session.id,
+      topic: "Caching",
+      angle: "write-path invalidation",
+      description: "Practice invalidation",
+      priority: ReviewPriority.medium,
+    };
+
+    const created = await repository.upsert({ ...base, theme: "caching" });
+    expect(created.theme).toBe("caching");
+
+    const updated = await repository.upsert({ ...base, theme: null });
+    expect(updated.theme).toBe("caching");
+
+    const legacy = await repository.upsert({ ...base, angle: "hot keys" });
+    expect(legacy.theme).toBeNull();
+  });
+
   it("upsert creates a review item with normalized topic", async () => {
     const { user, session } = await seedSession();
 

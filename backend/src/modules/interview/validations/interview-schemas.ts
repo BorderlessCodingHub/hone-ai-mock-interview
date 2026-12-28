@@ -75,6 +75,9 @@ export const reviewPrioritySchema = z.enum(["low", "medium", "high"]);
 const reviewItemSchema = z.object({
   topic: z.string().trim().min(1, "Topic is required"),
   angle: z.string().trim().min(1, "Angle is required"),
+  // A plain string, not the THEMES enum: an unknown theme becomes null in the
+  // generator node instead of failing the whole review.
+  theme: z.string().trim().nullish(),
   description: z.string().trim().min(1, "Description is required"),
   priority: reviewPrioritySchema,
 });

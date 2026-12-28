@@ -157,6 +157,9 @@ model ReviewItem {
   userId      Int              @map("user_id")
   topic       String
   angle       String
+  /// One of the fixed THEMES (shared/interview-themes); null for items
+  /// created before themes existed.
+  theme       String?
   description String           @db.Text
   priority    ReviewPriority
   status      ReviewItemStatus @default(active)

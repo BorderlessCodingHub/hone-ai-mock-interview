@@ -35,6 +35,7 @@ function reviewItem(index: number): ReviewItemRecord {
     sessionId: "old-session",
     topic: `topic ${index}`,
     angle: `angle ${index}`,
+    theme: null,
     description: `Description ${index}`,
     priority: "medium",
     status: "active",

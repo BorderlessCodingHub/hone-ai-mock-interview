@@ -14,6 +14,7 @@ function existingItem(
     sessionId: "old-session",
     topic: "communication",
     angle: "conciseness under pressure",
+    theme: null,
     description: "Old",
     priority: "low",
     status: "active",
@@ -51,6 +52,7 @@ describe("ReviewMergeService", () => {
       {
         topic: "Communication",
         angle: "conciseness under pressure",
+        theme: "collaboration-leadership",
         description: "Be concise",
         priority: "medium",
       },
@@ -61,6 +63,7 @@ describe("ReviewMergeService", () => {
       sessionId: "session-1",
       topic: "Communication",
       angle: "conciseness under pressure",
+      theme: "collaboration-leadership",
       description: "Be concise",
       priority: "medium",
     });
@@ -229,6 +232,7 @@ describe("ReviewMergeService", () => {
         sessionId: "session-1",
         topic: "Communication",
         angle: "conciseness under pressure",
+        theme: null,
         description: "Be concise",
         priority: "medium",
       });

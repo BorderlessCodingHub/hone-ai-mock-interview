@@ -35,6 +35,7 @@ function createReviewItem(
     sessionId: "interview-session-id",
     topic: overrides.topic ?? "system design",
     angle: overrides.angle ?? "sharding strategies",
+    theme: null,
     description: overrides.description ?? "Need to study sharding",
     priority: overrides.priority ?? "high",
     status: "active",

@@ -1623,6 +1623,7 @@ export const ReviewItemScalarFieldEnum = {
   userId: 'userId',
   topic: 'topic',
   angle: 'angle',
+  theme: 'theme',
   description: 'description',
   priority: 'priority',
   status: 'status',

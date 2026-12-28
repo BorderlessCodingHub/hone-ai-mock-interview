@@ -7,6 +7,8 @@ export const reviewItemResponseSchema = z.object({
   sessionId: z.uuid().nullable(),
   topic: z.string(),
   angle: z.string(),
+  /** One of the fixed interview themes; null for older items. */
+  theme: z.string().nullable(),
   description: z.string(),
   priority: reviewPrioritySchema,
   status: reviewItemStatusSchema,

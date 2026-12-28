@@ -75,7 +75,39 @@ describe("createReviewItemsGeneratorNode", () => {
     expect(content).toContain(baseInput.transcript);
     expect(content).toContain(PERSONA_SECTION_HEADER);
     expect(content).toContain("Tech Lead reviewing an interview");
-    expect(result).toEqual(generated);
+    expect(result).toEqual({
+      items: generated.items.map((item) => ({ ...item, theme: null })),
+    });
+  });
+
+  it("keeps a listed theme and turns an unknown one into null", async () => {
+    const item = {
+      topic: "Caching",
+      angle: "write-path invalidation",
+      description: "Practice invalidation",
+      priority: "medium" as const,
+    };
+    const invoke = vi.fn().mockResolvedValue({
+      items: [
+        { ...item, theme: "caching" },
+        { ...item, angle: "hot keys", theme: "made-up-theme" },
+      ],
+    });
+    const node = createReviewItemsGeneratorNode({
+      structuredModel: RunnableLambda.from(
+        invoke,
+      ) as unknown as StructuredReviewModel,
+    });
+
+    const result = await node(baseInput);
+
+    expect(result.items.map((generatedItem) => generatedItem.theme)).toEqual([
+      "caching",
+      null,
+    ]);
+    expect(
+      humanMessageContentFromInvokeArg(invoke.mock.calls[0]?.[0]),
+    ).toContain("- theme: exactly one value from this list");
   });
 
   it("renders existing review items JSON without LangChain template variable errors", async () => {

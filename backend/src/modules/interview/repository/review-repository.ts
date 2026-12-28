@@ -17,6 +17,8 @@ export type UpsertReviewItemParams = {
   sessionId: string;
   topic: string;
   angle: string;
+  /** One of THEMES; null/absent leaves a stored theme as it is. */
+  theme?: string | null;
   description: string;
   priority: ReviewPriority;
 };
@@ -32,6 +34,7 @@ function toReviewItemRecord(row: PrismaReviewItem): ReviewItemRecord {
     sessionId: row.sessionId,
     topic: row.topic,
     angle: row.angle,
+    theme: row.theme,
     description: row.description,
     priority: row.priority as ReviewPriority,
     status: row.status,
@@ -123,6 +126,7 @@ export class ReviewRepository {
         "session_id" AS "sessionId",
         "topic",
         "angle",
+        "theme",
         "description",
         "priority"::text AS "priority",
         "status"::text AS "status",
@@ -280,6 +284,7 @@ export class ReviewRepository {
         sessionId,
         topic,
         angle,
+        theme: params.theme ?? null,
         description,
         priority,
       },
@@ -287,6 +292,7 @@ export class ReviewRepository {
         sessionId,
         description,
         priority,
+        ...(params.theme ? { theme: params.theme } : {}),
       },
     });
     return toReviewItemRecord(row);

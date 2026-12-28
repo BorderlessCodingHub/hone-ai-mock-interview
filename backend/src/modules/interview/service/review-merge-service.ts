@@ -9,6 +9,8 @@ export type ReviewSessionConfirmation =
 export type ReviewItemInput = {
   topic: string;
   angle: string;
+  /** One of THEMES, or null when the model gave none (or an unknown one). */
+  theme?: string | null;
   description: string;
   priority: ReviewPriority;
 };
@@ -68,6 +70,7 @@ export class ReviewMergeService {
           sessionId,
           topic: item.topic,
           angle: item.angle,
+          theme: item.theme ?? null,
           description: item.description,
           priority: item.priority,
         });
@@ -88,6 +91,7 @@ export class ReviewMergeService {
         sessionId,
         topic: item.topic,
         angle: item.angle,
+        theme: item.theme ?? null,
         description: item.description,
         priority,
       });
@@ -121,6 +125,7 @@ export class ReviewMergeService {
         sessionId,
         topic: item.topic,
         angle: item.angle,
+        theme: item.theme ?? null,
         description: item.description,
         priority: item.priority,
       });

@@ -15,6 +15,7 @@ const validReviewItem = {
   sessionId: validSessionId,
   topic: "System design trade-offs",
   angle: "caching strategy comparison",
+  theme: "caching",
   description: "Candidate struggled to compare caching strategies.",
   priority: "high" as const,
   status: "active" as const,

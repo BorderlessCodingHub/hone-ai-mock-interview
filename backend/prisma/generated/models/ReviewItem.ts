@@ -40,6 +40,7 @@ export type ReviewItemMinAggregateOutputType = {
   userId: number | null
   topic: string | null
   angle: string | null
+  theme: string | null
   description: string | null
   priority: $Enums.ReviewPriority | null
   status: $Enums.ReviewItemStatus | null
@@ -54,6 +55,7 @@ export type ReviewItemMaxAggregateOutputType = {
   userId: number | null
   topic: string | null
   angle: string | null
+  theme: string | null
   description: string | null
   priority: $Enums.ReviewPriority | null
   status: $Enums.ReviewItemStatus | null
@@ -68,6 +70,7 @@ export type ReviewItemCountAggregateOutputType = {
   userId: number
   topic: number
   angle: number
+  theme: number
   description: number
   priority: number
   status: number
@@ -92,6 +95,7 @@ export type ReviewItemMinAggregateInputType = {
   userId?: true
   topic?: true
   angle?: true
+  theme?: true
   description?: true
   priority?: true
   status?: true
@@ -106,6 +110,7 @@ export type ReviewItemMaxAggregateInputType = {
   userId?: true
   topic?: true
   angle?: true
+  theme?: true
   description?: true
   priority?: true
   status?: true
@@ -120,6 +125,7 @@ export type ReviewItemCountAggregateInputType = {
   userId?: true
   topic?: true
   angle?: true
+  theme?: true
   description?: true
   priority?: true
   status?: true
@@ -221,6 +227,7 @@ export type ReviewItemGroupByOutputType = {
   userId: number
   topic: string
   angle: string
+  theme: string | null
   description: string
   priority: $Enums.ReviewPriority
   status: $Enums.ReviewItemStatus
@@ -258,6 +265,7 @@ export type ReviewItemWhereInput = {
   userId?: Prisma.IntFilter<"ReviewItem"> | number
   topic?: Prisma.StringFilter<"ReviewItem"> | string
   angle?: Prisma.StringFilter<"ReviewItem"> | string
+  theme?: Prisma.StringNullableFilter<"ReviewItem"> | string | null
   description?: Prisma.StringFilter<"ReviewItem"> | string
   priority?: Prisma.EnumReviewPriorityFilter<"ReviewItem"> | $Enums.ReviewPriority
   status?: Prisma.EnumReviewItemStatusFilter<"ReviewItem"> | $Enums.ReviewItemStatus
@@ -275,6 +283,7 @@ export type ReviewItemOrderByWithRelationInput = {
   userId?: Prisma.SortOrder
   topic?: Prisma.SortOrder
   angle?: Prisma.SortOrder
+  theme?: Prisma.SortOrderInput | Prisma.SortOrder
   description?: Prisma.SortOrder
   priority?: Prisma.SortOrder
   status?: Prisma.SortOrder
@@ -296,6 +305,7 @@ export type ReviewItemWhereUniqueInput = Prisma.AtLeast<{
   userId?: Prisma.IntFilter<"ReviewItem"> | number
   topic?: Prisma.StringFilter<"ReviewItem"> | string
   angle?: Prisma.StringFilter<"ReviewItem"> | string
+  theme?: Prisma.StringNullableFilter<"ReviewItem"> | string | null
   description?: Prisma.StringFilter<"ReviewItem"> | string
   priority?: Prisma.EnumReviewPriorityFilter<"ReviewItem"> | $Enums.ReviewPriority
   status?: Prisma.EnumReviewItemStatusFilter<"ReviewItem"> | $Enums.ReviewItemStatus
@@ -313,6 +323,7 @@ export type ReviewItemOrderByWithAggregationInput = {
   userId?: Prisma.SortOrder
   topic?: Prisma.SortOrder
   angle?: Prisma.SortOrder
+  theme?: Prisma.SortOrderInput | Prisma.SortOrder
   description?: Prisma.SortOrder
   priority?: Prisma.SortOrder
   status?: Prisma.SortOrder
@@ -335,6 +346,7 @@ export type ReviewItemScalarWhereWithAggregatesInput = {
   userId?: Prisma.IntWithAggregatesFilter<"ReviewItem"> | number
   topic?: Prisma.StringWithAggregatesFilter<"ReviewItem"> | string
   angle?: Prisma.StringWithAggregatesFilter<"ReviewItem"> | string
+  theme?: Prisma.StringNullableWithAggregatesFilter<"ReviewItem"> | string | null
   description?: Prisma.StringWithAggregatesFilter<"ReviewItem"> | string
   priority?: Prisma.EnumReviewPriorityWithAggregatesFilter<"ReviewItem"> | $Enums.ReviewPriority
   status?: Prisma.EnumReviewItemStatusWithAggregatesFilter<"ReviewItem"> | $Enums.ReviewItemStatus
@@ -347,6 +359,7 @@ export type ReviewItemCreateInput = {
   id?: string
   topic: string
   angle: string
+  theme?: string | null
   description: string
   priority: $Enums.ReviewPriority
   status?: $Enums.ReviewItemStatus
@@ -364,6 +377,7 @@ export type ReviewItemUncheckedCreateInput = {
   userId: number
   topic: string
   angle: string
+  theme?: string | null
   description: string
   priority: $Enums.ReviewPriority
   status?: $Enums.ReviewItemStatus
@@ -377,6 +391,7 @@ export type ReviewItemUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   topic?: Prisma.StringFieldUpdateOperationsInput | string
   angle?: Prisma.StringFieldUpdateOperationsInput | string
+  theme?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.StringFieldUpdateOperationsInput | string
   priority?: Prisma.EnumReviewPriorityFieldUpdateOperationsInput | $Enums.ReviewPriority
   status?: Prisma.EnumReviewItemStatusFieldUpdateOperationsInput | $Enums.ReviewItemStatus
@@ -394,6 +409,7 @@ export type ReviewItemUncheckedUpdateInput = {
   userId?: Prisma.IntFieldUpdateOperationsInput | number
   topic?: Prisma.StringFieldUpdateOperationsInput | string
   angle?: Prisma.StringFieldUpdateOperationsInput | string
+  theme?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.StringFieldUpdateOperationsInput | string
   priority?: Prisma.EnumReviewPriorityFieldUpdateOperationsInput | $Enums.ReviewPriority
   status?: Prisma.EnumReviewItemStatusFieldUpdateOperationsInput | $Enums.ReviewItemStatus
@@ -409,6 +425,7 @@ export type ReviewItemCreateManyInput = {
   userId: number
   topic: string
   angle: string
+  theme?: string | null
   description: string
   priority: $Enums.ReviewPriority
   status?: $Enums.ReviewItemStatus
@@ -421,6 +438,7 @@ export type ReviewItemUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   topic?: Prisma.StringFieldUpdateOperationsInput | string
   angle?: Prisma.StringFieldUpdateOperationsInput | string
+  theme?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.StringFieldUpdateOperationsInput | string
   priority?: Prisma.EnumReviewPriorityFieldUpdateOperationsInput | $Enums.ReviewPriority
   status?: Prisma.EnumReviewItemStatusFieldUpdateOperationsInput | $Enums.ReviewItemStatus
@@ -435,6 +453,7 @@ export type ReviewItemUncheckedUpdateManyInput = {
   userId?: Prisma.IntFieldUpdateOperationsInput | number
   topic?: Prisma.StringFieldUpdateOperationsInput | string
   angle?: Prisma.StringFieldUpdateOperationsInput | string
+  theme?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.StringFieldUpdateOperationsInput | string
   priority?: Prisma.EnumReviewPriorityFieldUpdateOperationsInput | $Enums.ReviewPriority
   status?: Prisma.EnumReviewItemStatusFieldUpdateOperationsInput | $Enums.ReviewItemStatus
@@ -465,6 +484,7 @@ export type ReviewItemCountOrderByAggregateInput = {
   userId?: Prisma.SortOrder
   topic?: Prisma.SortOrder
   angle?: Prisma.SortOrder
+  theme?: Prisma.SortOrder
   description?: Prisma.SortOrder
   priority?: Prisma.SortOrder
   status?: Prisma.SortOrder
@@ -483,6 +503,7 @@ export type ReviewItemMaxOrderByAggregateInput = {
   userId?: Prisma.SortOrder
   topic?: Prisma.SortOrder
   angle?: Prisma.SortOrder
+  theme?: Prisma.SortOrder
   description?: Prisma.SortOrder
   priority?: Prisma.SortOrder
   status?: Prisma.SortOrder
@@ -497,6 +518,7 @@ export type ReviewItemMinOrderByAggregateInput = {
   userId?: Prisma.SortOrder
   topic?: Prisma.SortOrder
   angle?: Prisma.SortOrder
+  theme?: Prisma.SortOrder
   description?: Prisma.SortOrder
   priority?: Prisma.SortOrder
   status?: Prisma.SortOrder
@@ -630,6 +652,7 @@ export type ReviewItemCreateWithoutSessionInput = {
   id?: string
   topic: string
   angle: string
+  theme?: string | null
   description: string
   priority: $Enums.ReviewPriority
   status?: $Enums.ReviewItemStatus
@@ -645,6 +668,7 @@ export type ReviewItemUncheckedCreateWithoutSessionInput = {
   userId: number
   topic: string
   angle: string
+  theme?: string | null
   description: string
   priority: $Enums.ReviewPriority
   status?: $Enums.ReviewItemStatus
@@ -689,6 +713,7 @@ export type ReviewItemScalarWhereInput = {
   userId?: Prisma.IntFilter<"ReviewItem"> | number
   topic?: Prisma.StringFilter<"ReviewItem"> | string
   angle?: Prisma.StringFilter<"ReviewItem"> | string
+  theme?: Prisma.StringNullableFilter<"ReviewItem"> | string | null
   description?: Prisma.StringFilter<"ReviewItem"> | string
   priority?: Prisma.EnumReviewPriorityFilter<"ReviewItem"> | $Enums.ReviewPriority
   status?: Prisma.EnumReviewItemStatusFilter<"ReviewItem"> | $Enums.ReviewItemStatus
@@ -701,6 +726,7 @@ export type ReviewItemCreateWithoutSessionItemsInput = {
   id?: string
   topic: string
   angle: string
+  theme?: string | null
   description: string
   priority: $Enums.ReviewPriority
   status?: $Enums.ReviewItemStatus
@@ -717,6 +743,7 @@ export type ReviewItemUncheckedCreateWithoutSessionItemsInput = {
   userId: number
   topic: string
   angle: string
+  theme?: string | null
   description: string
   priority: $Enums.ReviewPriority
   status?: $Enums.ReviewItemStatus
@@ -745,6 +772,7 @@ export type ReviewItemUpdateWithoutSessionItemsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   topic?: Prisma.StringFieldUpdateOperationsInput | string
   angle?: Prisma.StringFieldUpdateOperationsInput | string
+  theme?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.StringFieldUpdateOperationsInput | string
   priority?: Prisma.EnumReviewPriorityFieldUpdateOperationsInput | $Enums.ReviewPriority
   status?: Prisma.EnumReviewItemStatusFieldUpdateOperationsInput | $Enums.ReviewItemStatus
@@ -761,6 +789,7 @@ export type ReviewItemUncheckedUpdateWithoutSessionItemsInput = {
   userId?: Prisma.IntFieldUpdateOperationsInput | number
   topic?: Prisma.StringFieldUpdateOperationsInput | string
   angle?: Prisma.StringFieldUpdateOperationsInput | string
+  theme?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.StringFieldUpdateOperationsInput | string
   priority?: Prisma.EnumReviewPriorityFieldUpdateOperationsInput | $Enums.ReviewPriority
   status?: Prisma.EnumReviewItemStatusFieldUpdateOperationsInput | $Enums.ReviewItemStatus
@@ -773,6 +802,7 @@ export type ReviewItemCreateWithoutUserInput = {
   id?: string
   topic: string
   angle: string
+  theme?: string | null
   description: string
   priority: $Enums.ReviewPriority
   status?: $Enums.ReviewItemStatus
@@ -788,6 +818,7 @@ export type ReviewItemUncheckedCreateWithoutUserInput = {
   sessionId?: string | null
   topic: string
   angle: string
+  theme?: string | null
   description: string
   priority: $Enums.ReviewPriority
   status?: $Enums.ReviewItemStatus
@@ -828,6 +859,7 @@ export type ReviewItemCreateManySessionInput = {
   userId: number
   topic: string
   angle: string
+  theme?: string | null
   description: string
   priority: $Enums.ReviewPriority
   status?: $Enums.ReviewItemStatus
@@ -840,6 +872,7 @@ export type ReviewItemUpdateWithoutSessionInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   topic?: Prisma.StringFieldUpdateOperationsInput | string
   angle?: Prisma.StringFieldUpdateOperationsInput | string
+  theme?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.StringFieldUpdateOperationsInput | string
   priority?: Prisma.EnumReviewPriorityFieldUpdateOperationsInput | $Enums.ReviewPriority
   status?: Prisma.EnumReviewItemStatusFieldUpdateOperationsInput | $Enums.ReviewItemStatus
@@ -855,6 +888,7 @@ export type ReviewItemUncheckedUpdateWithoutSessionInput = {
   userId?: Prisma.IntFieldUpdateOperationsInput | number
   topic?: Prisma.StringFieldUpdateOperationsInput | string
   angle?: Prisma.StringFieldUpdateOperationsInput | string
+  theme?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.StringFieldUpdateOperationsInput | string
   priority?: Prisma.EnumReviewPriorityFieldUpdateOperationsInput | $Enums.ReviewPriority
   status?: Prisma.EnumReviewItemStatusFieldUpdateOperationsInput | $Enums.ReviewItemStatus
@@ -869,6 +903,7 @@ export type ReviewItemUncheckedUpdateManyWithoutSessionInput = {
   userId?: Prisma.IntFieldUpdateOperationsInput | number
   topic?: Prisma.StringFieldUpdateOperationsInput | string
   angle?: Prisma.StringFieldUpdateOperationsInput | string
+  theme?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.StringFieldUpdateOperationsInput | string
   priority?: Prisma.EnumReviewPriorityFieldUpdateOperationsInput | $Enums.ReviewPriority
   status?: Prisma.EnumReviewItemStatusFieldUpdateOperationsInput | $Enums.ReviewItemStatus
@@ -882,6 +917,7 @@ export type ReviewItemCreateManyUserInput = {
   sessionId?: string | null
   topic: string
   angle: string
+  theme?: string | null
   description: string
   priority: $Enums.ReviewPriority
   status?: $Enums.ReviewItemStatus
@@ -894,6 +930,7 @@ export type ReviewItemUpdateWithoutUserInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   topic?: Prisma.StringFieldUpdateOperationsInput | string
   angle?: Prisma.StringFieldUpdateOperationsInput | string
+  theme?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.StringFieldUpdateOperationsInput | string
   priority?: Prisma.EnumReviewPriorityFieldUpdateOperationsInput | $Enums.ReviewPriority
   status?: Prisma.EnumReviewItemStatusFieldUpdateOperationsInput | $Enums.ReviewItemStatus
@@ -909,6 +946,7 @@ export type ReviewItemUncheckedUpdateWithoutUserInput = {
   sessionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   topic?: Prisma.StringFieldUpdateOperationsInput | string
   angle?: Prisma.StringFieldUpdateOperationsInput | string
+  theme?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.StringFieldUpdateOperationsInput | string
   priority?: Prisma.EnumReviewPriorityFieldUpdateOperationsInput | $Enums.ReviewPriority
   status?: Prisma.EnumReviewItemStatusFieldUpdateOperationsInput | $Enums.ReviewItemStatus
@@ -923,6 +961,7 @@ export type ReviewItemUncheckedUpdateManyWithoutUserInput = {
   sessionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   topic?: Prisma.StringFieldUpdateOperationsInput | string
   angle?: Prisma.StringFieldUpdateOperationsInput | string
+  theme?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.StringFieldUpdateOperationsInput | string
   priority?: Prisma.EnumReviewPriorityFieldUpdateOperationsInput | $Enums.ReviewPriority
   status?: Prisma.EnumReviewItemStatusFieldUpdateOperationsInput | $Enums.ReviewItemStatus
@@ -968,6 +1007,7 @@ export type ReviewItemSelect<ExtArgs extends runtime.Types.Extensions.InternalAr
   userId?: boolean
   topic?: boolean
   angle?: boolean
+  theme?: boolean
   description?: boolean
   priority?: boolean
   status?: boolean
@@ -986,6 +1026,7 @@ export type ReviewItemSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Ex
   userId?: boolean
   topic?: boolean
   angle?: boolean
+  theme?: boolean
   description?: boolean
   priority?: boolean
   status?: boolean
@@ -1002,6 +1043,7 @@ export type ReviewItemSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Ex
   userId?: boolean
   topic?: boolean
   angle?: boolean
+  theme?: boolean
   description?: boolean
   priority?: boolean
   status?: boolean
@@ -1018,6 +1060,7 @@ export type ReviewItemSelectScalar = {
   userId?: boolean
   topic?: boolean
   angle?: boolean
+  theme?: boolean
   description?: boolean
   priority?: boolean
   status?: boolean
@@ -1026,7 +1069,7 @@ export type ReviewItemSelectScalar = {
   updatedAt?: boolean
 }
 
-export type ReviewItemOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "sessionId" | "userId" | "topic" | "angle" | "description" | "priority" | "status" | "learnedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["reviewItem"]>
+export type ReviewItemOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "sessionId" | "userId" | "topic" | "angle" | "theme" | "description" | "priority" | "status" | "learnedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["reviewItem"]>
 export type ReviewItemInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   session?: boolean | Prisma.ReviewItem$sessionArgs<ExtArgs>
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
@@ -1055,6 +1098,11 @@ export type $ReviewItemPayload<ExtArgs extends runtime.Types.Extensions.Internal
     userId: number
     topic: string
     angle: string
+    /**
+     * One of the fixed THEMES (shared/interview-themes); null for items
+     * created before themes existed.
+     */
+    theme: string | null
     description: string
     priority: $Enums.ReviewPriority
     status: $Enums.ReviewItemStatus
@@ -1492,6 +1540,7 @@ export interface ReviewItemFieldRefs {
   readonly userId: Prisma.FieldRef<"ReviewItem", 'Int'>
   readonly topic: Prisma.FieldRef<"ReviewItem", 'String'>
   readonly angle: Prisma.FieldRef<"ReviewItem", 'String'>
+  readonly theme: Prisma.FieldRef<"ReviewItem", 'String'>
   readonly description: Prisma.FieldRef<"ReviewItem", 'String'>
   readonly priority: Prisma.FieldRef<"ReviewItem", 'ReviewPriority'>
   readonly status: Prisma.FieldRef<"ReviewItem", 'ReviewItemStatus'>

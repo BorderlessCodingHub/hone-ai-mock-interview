@@ -12,6 +12,7 @@ function item(overrides: Partial<ReviewItemResponse> = {}): ReviewItemResponse {
     sessionId: "22222222-2222-4222-8222-222222222222",
     topic: "ai feedback",
     angle: "evaluating usefulness",
+    theme: "caching",
     description: "Explain how you measure it.",
     priority: "high",
     status: "active",

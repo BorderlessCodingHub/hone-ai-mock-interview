@@ -19,6 +19,7 @@ function toResponse(item: ReviewItemRecord): ReviewItemResponse {
     sessionId: item.sessionId,
     topic: item.topic,
     angle: item.angle,
+    theme: item.theme,
     description: item.description,
     priority: item.priority,
     status: item.status,

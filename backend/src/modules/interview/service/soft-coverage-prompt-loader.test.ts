@@ -40,6 +40,7 @@ function createReviewItem(
     sessionId: "session-id",
     topic: overrides.topic ?? "topic",
     angle: overrides.angle ?? "general",
+    theme: null,
     description: overrides.description ?? "description",
     priority: overrides.priority ?? "medium",
     status: overrides.status ?? "active",
