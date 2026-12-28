@@ -70,13 +70,18 @@ export const dashboard: DashboardMessages = {
       },
       study: {
         title: "Estude o que apareceu",
-        description:
-          "Cada entrevista deixa tópicos para revisar, e o seu progresso aparece aqui.",
+        description: "Cada entrevista deixa tópicos que valem uma revisão.",
       },
     },
   },
   progress: {
     ariaLabel: "Seu progresso",
+    preview: {
+      title: "Seu progresso aparece aqui",
+      description:
+        "Comece sua primeira entrevista e seus dados vão aparecer aqui: os tópicos que você aprender e seu ritmo de prática por semana.",
+      action: "Começar a primeira entrevista",
+    },
     study: {
       eyebrow: "Estudos",
       title: "Progresso nos estudos",
@@ -106,6 +111,8 @@ export const dashboard: DashboardMessages = {
       keepStreak: "Pratique hoje para manter a sequência.",
       startStreak: "Pratique hoje para começar uma.",
       practicedToday: "Você praticou hoje.",
+      empty:
+        "Seu ritmo de prática aparece aqui depois da primeira entrevista concluída.",
       chartLabel: "Entrevistas concluídas por semana",
       thisWeek: "Esta semana",
       weekOf: (date: string, count: number) =>
@@ -123,16 +130,19 @@ export const dashboard: DashboardMessages = {
     description: "Tópicos identificados nas suas entrevistas simuladas.",
     emptyTitle: "Sua lista de estudos está em dia",
     emptyDescription:
-      "Conclua uma entrevista para descobrir tópicos que valem uma revisão.",
-    startPractice: "Começar a praticar",
+      "Nada para revisar agora. A próxima entrevista pode trazer tópicos novos.",
+    newTitle: "Os tópicos para estudar aparecem aqui",
+    newDescription:
+      "Termine sua primeira entrevista e o Hone separa aqui os pontos que valem uma revisão.",
+    startPractice: "Começar entrevista",
   },
   sessions: {
     eyebrow: "Histórico de prática",
     title: "Sessões recentes",
-    emptyTitle: "Nenhuma sessão ainda",
+    emptyTitle: "Suas entrevistas aparecem aqui",
     emptyDescription:
-      "Comece uma entrevista simulada para montar seu histórico de prática.",
-    startPractice: "Começar a praticar",
+      "Comece sua primeira entrevista e seu histórico vai aparecer aqui.",
+    startPractice: "Começar entrevista",
     listLabel: "Sessões de entrevista recentes e seu progresso",
     columns: {
       date: "Data",

@@ -66,13 +66,19 @@ export const dashboard = {
       },
       study: {
         title: "Study what came up",
-        description:
-          "Each interview leaves topics to review, and your progress shows here.",
+        description: "Each interview leaves topics worth reviewing.",
       },
     },
   },
   progress: {
     ariaLabel: "Your progress",
+    /** New user: one sketch of both cards instead of empty charts. */
+    preview: {
+      title: "Your progress shows up here",
+      description:
+        "Start your first interview and your data will appear here: the topics you learn and your weekly practice rhythm.",
+      action: "Start your first interview",
+    },
     study: {
       eyebrow: "Study",
       title: "Study progress",
@@ -98,6 +104,8 @@ export const dashboard = {
       keepStreak: "Practice today to keep it going.",
       startStreak: "Practice today to start one.",
       practicedToday: "You practiced today.",
+      empty:
+        "Your practice rhythm shows up here after your first finished interview.",
       chartLabel: "Interviews finished per week",
       thisWeek: "This week",
       weekOf: (date: string, count: number) =>
@@ -116,15 +124,20 @@ export const dashboard = {
     description: "Topics identified after your mock interviews.",
     emptyTitle: "Your review backlog is clear",
     emptyDescription:
-      "Complete an interview to reveal topics worth revisiting.",
-    startPractice: "Start practice",
+      "Nothing to review right now. Your next interview may bring new topics.",
+    /** No finished interview yet. */
+    newTitle: "Topics to study show up here",
+    newDescription:
+      "Finish your first interview and Hone lists the points worth reviewing here.",
+    startPractice: "Start interview",
   },
   sessions: {
     eyebrow: "Practice history",
     title: "Recent sessions",
-    emptyTitle: "No sessions yet",
-    emptyDescription: "Start a mock interview to build your practice history.",
-    startPractice: "Start practice",
+    emptyTitle: "Your interviews show up here",
+    emptyDescription:
+      "Start your first interview and your history will fill in here.",
+    startPractice: "Start interview",
     listLabel: "Recent interview sessions and their progress",
     columns: {
       date: "Date",

@@ -9,6 +9,7 @@ import { useAuth } from "@/features/auth/session-provider";
 import { AppShell } from "@/features/dashboard/app-shell";
 import { DashboardExplainer } from "@/features/dashboard/dashboard-explainer";
 import { DashboardProgress } from "@/features/dashboard/dashboard-progress";
+import { DashboardProgressPreview } from "@/features/dashboard/dashboard-progress-preview";
 import { GetStartedTips } from "@/features/dashboard/get-started-tips";
 import { shouldShowGetStartedTips } from "@/features/dashboard/lib/get-started";
 import {
@@ -62,6 +63,7 @@ export default function DashboardPage() {
   const sessions = sessionsQuery.data?.sessions ?? [];
   const reviewItems = reviewQuery.data?.reviewItems ?? [];
   const hasSessions = sessions.length > 0;
+  const hasFinished = sessions.some((session) => session.isFinished);
   // A failed résumé list skips that rule instead of blocking the page.
   const resumes = resumesQuery.data?.resumes ?? null;
   const nextStep = deriveNextStep({ resumes, sessions, reviewItems });
@@ -182,13 +184,19 @@ export default function DashboardPage() {
             {shouldShowGetStartedTips(sessions) && <GetStartedTips />}
 
             {!hasSessions ? (
-              <DashboardExplainer />
+              // First visit: how it works, then a sketch of what will fill
+              // the page. The next step card holds the one main action.
+              <>
+                <DashboardExplainer />
+                <DashboardProgressPreview />
+              </>
             ) : (
               <>
                 <div data-tour="tour-stats">
                   <DashboardProgress
                     study={studyProgress}
                     rhythm={practiceRhythm}
+                    hasFinished={hasFinished}
                   />
                 </div>
 
@@ -198,6 +206,7 @@ export default function DashboardPage() {
                     items={reviewItems}
                     limit={3}
                     translation={reviewTranslation}
+                    isNewUser={!hasFinished}
                   />
                 </div>
 
@@ -249,6 +258,7 @@ export default function DashboardPage() {
             <ReviewItemsGrid
               items={reviewItems}
               translation={reviewTranslation}
+              isNewUser={!hasFinished}
             />
           </>
         )}

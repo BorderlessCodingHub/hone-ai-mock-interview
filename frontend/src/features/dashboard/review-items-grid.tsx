@@ -17,7 +17,14 @@ import { useSessionQuota } from "@/lib/query/hooks/use-session-quota";
 import { useUpdateReviewItemStatus } from "@/lib/query/hooks/use-update-review-item-status";
 import type { ReviewItem } from "@/types/review-items";
 import { AppCard } from "@/components/app/app-card";
-import { AppEmptyState } from "@/components/app/app-empty-state";
+import {
+  AppEmptyState,
+  appEmptyStateActionClass,
+} from "@/components/app/app-empty-state";
+import {
+  EmptyStatePreview,
+  GhostCards,
+} from "@/components/app/empty-state-preview";
 import { useAppLocale } from "@/features/app-locale/app-locale-provider";
 import { useOfflineLock } from "@/lib/use-offline-lock";
 import {
@@ -32,6 +39,7 @@ export function ReviewItemsGrid({
   headingLevel = 3,
   showDate = true,
   translation,
+  isNewUser = false,
 }: {
   items: ReviewItem[];
   limit?: number;
@@ -41,6 +49,8 @@ export function ReviewItemsGrid({
   showDate?: boolean;
   /** Translation state of the list after a language switch. */
   translation?: ContentTranslation;
+  /** No finished interview yet: the empty list says what will appear. */
+  isNewUser?: boolean;
 }) {
   const { t, locale } = useAppLocale();
   const { offline, hint: offlineHint } = useOfflineLock();
@@ -58,13 +68,17 @@ export function ReviewItemsGrid({
       <AppCard>
         <AppEmptyState
           headingLevel={3}
-          title={copy.emptyTitle}
-          description={copy.emptyDescription}
+          title={isNewUser ? copy.newTitle : copy.emptyTitle}
+          description={isNewUser ? copy.newDescription : copy.emptyDescription}
+          preview={
+            isNewUser ? (
+              <EmptyStatePreview label={t.common.emptyPreview}>
+                <GhostCards />
+              </EmptyStatePreview>
+            ) : undefined
+          }
           action={
-            <Link
-              href="/practice"
-              className="manrope inline-flex h-10 items-center justify-center rounded-full border border-jade-deep bg-jade-deep px-4 text-sm font-medium text-paper-white transition-colors hover:border-ink-black hover:bg-ink-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-jade-deep"
-            >
+            <Link href="/practice" className={appEmptyStateActionClass}>
               {copy.startPractice}
             </Link>
           }

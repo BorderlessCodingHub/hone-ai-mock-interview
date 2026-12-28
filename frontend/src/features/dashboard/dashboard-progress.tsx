@@ -3,6 +3,11 @@
 import Link from "next/link";
 import { ArrowRight, Flame } from "lucide-react";
 
+import {
+  EmptyStatePreview,
+  GhostBars,
+  GhostProgress,
+} from "@/components/app/empty-state-preview";
 import { useAppLocale } from "@/features/app-locale/app-locale-provider";
 import { formatDate, formatNumber } from "@/features/app-locale/lib/format";
 import { cn } from "@/lib/utils";
@@ -25,10 +30,13 @@ const cardClass = "landing-mist-card flex min-w-0 flex-col gap-4 p-5! sm:p-6!";
 export function DashboardProgress({
   study,
   rhythm,
+  hasFinished,
 }: {
   /** Null when the learned topics could not be loaded. */
   study: StudyProgress | null;
   rhythm: PracticeRhythm;
+  /** Without a finished interview the chart is a labeled sketch. */
+  hasFinished: boolean;
 }) {
   const { t } = useAppLocale();
   return (
@@ -37,7 +45,7 @@ export function DashboardProgress({
       className={cn("grid gap-4", study && "lg:grid-cols-2")}
     >
       {study && <StudyProgressCard progress={study} />}
-      <PracticeRhythmCard rhythm={rhythm} />
+      <PracticeRhythmCard rhythm={rhythm} hasFinished={hasFinished} />
     </section>
   );
 }
@@ -72,9 +80,14 @@ export function StudyProgressCard({ progress }: { progress: StudyProgress }) {
       </div>
 
       {progress.total === 0 ? (
-        <p className="manrope text-sm leading-relaxed text-text-base">
-          {copy.empty}
-        </p>
+        <div className="space-y-3" data-testid="dashboard-study-progress-empty">
+          <EmptyStatePreview label={t.common.emptyPreview}>
+            <GhostProgress />
+          </EmptyStatePreview>
+          <p className="manrope text-sm leading-relaxed text-text-base">
+            {copy.empty}
+          </p>
+        </div>
       ) : (
         <>
           <div className="space-y-2">
@@ -148,7 +161,13 @@ export function StudyProgressCard({ progress }: { progress: StudyProgress }) {
   );
 }
 
-export function PracticeRhythmCard({ rhythm }: { rhythm: PracticeRhythm }) {
+export function PracticeRhythmCard({
+  rhythm,
+  hasFinished = true,
+}: {
+  rhythm: PracticeRhythm;
+  hasFinished?: boolean;
+}) {
   const { t, locale } = useAppLocale();
   const copy = t.dashboard.progress.rhythm;
   const max = Math.max(1, ...rhythm.weeks.map((week) => week.count));
@@ -196,68 +215,82 @@ export function PracticeRhythmCard({ rhythm }: { rhythm: PracticeRhythm }) {
         </div>
       </div>
 
-      <figure className="mt-auto space-y-2">
-        <figcaption className="manrope text-xs text-text-base">
-          {copy.finishedInRange(rhythm.finishedInRange)}
-        </figcaption>
-        <ol
-          aria-label={copy.chartLabel}
-          className="grid h-28 grid-cols-6 items-end gap-0.5 border-b border-border-hairline"
+      {!hasFinished ? (
+        <div
+          className="mt-auto space-y-3"
+          data-testid="dashboard-practice-rhythm-empty"
         >
-          {rhythm.weeks.map((week) => {
-            const label = copy.weekOf(weekDate(week.start), week.count);
-            return (
-              <li
-                key={week.start}
-                title={label}
-                aria-label={label}
-                className="flex h-full flex-col items-center justify-end gap-1 px-1"
-              >
-                {week.count > 0 && (
+          <EmptyStatePreview label={t.common.emptyPreview}>
+            <GhostBars />
+          </EmptyStatePreview>
+          <p className="manrope text-sm leading-relaxed text-text-base">
+            {copy.empty}
+          </p>
+        </div>
+      ) : (
+        <figure className="mt-auto space-y-2">
+          <figcaption className="manrope text-xs text-text-base">
+            {copy.finishedInRange(rhythm.finishedInRange)}
+          </figcaption>
+          <ol
+            aria-label={copy.chartLabel}
+            className="grid h-28 grid-cols-6 items-end gap-0.5 border-b border-border-hairline"
+          >
+            {rhythm.weeks.map((week) => {
+              const label = copy.weekOf(weekDate(week.start), week.count);
+              return (
+                <li
+                  key={week.start}
+                  title={label}
+                  aria-label={label}
+                  className="flex h-full flex-col items-center justify-end gap-1 px-1"
+                >
+                  {week.count > 0 && (
+                    <span
+                      aria-hidden="true"
+                      className="manrope text-[11px] font-medium text-ink-black"
+                    >
+                      {formatNumber(locale, week.count)}
+                    </span>
+                  )}
                   <span
                     aria-hidden="true"
-                    className="manrope text-[11px] font-medium text-ink-black"
-                  >
-                    {formatNumber(locale, week.count)}
-                  </span>
+                    className={cn(
+                      "block w-full max-w-10 rounded-t-[4px] transition-[height] duration-500 ease-out motion-reduce:transition-none",
+                      week.count === 0
+                        ? "h-0.5 bg-border-hairline"
+                        : week.isCurrent
+                          ? "bg-jade-deep"
+                          : "bg-jade",
+                    )}
+                    style={
+                      week.count > 0
+                        ? { height: `${(week.count / max) * 80}%` }
+                        : undefined
+                    }
+                  />
+                </li>
+              );
+            })}
+          </ol>
+          <div
+            aria-hidden="true"
+            className="manrope grid grid-cols-6 gap-0.5 text-center text-[10px] leading-tight text-text-base"
+          >
+            {rhythm.weeks.map((week) => (
+              <span
+                key={week.start}
+                className={cn(
+                  "min-w-0 break-words",
+                  week.isCurrent && "font-semibold text-ink-black",
                 )}
-                <span
-                  aria-hidden="true"
-                  className={cn(
-                    "block w-full max-w-10 rounded-t-[4px] transition-[height] duration-500 ease-out motion-reduce:transition-none",
-                    week.count === 0
-                      ? "h-0.5 bg-border-hairline"
-                      : week.isCurrent
-                        ? "bg-jade-deep"
-                        : "bg-jade",
-                  )}
-                  style={
-                    week.count > 0
-                      ? { height: `${(week.count / max) * 80}%` }
-                      : undefined
-                  }
-                />
-              </li>
-            );
-          })}
-        </ol>
-        <div
-          aria-hidden="true"
-          className="manrope grid grid-cols-6 gap-0.5 text-center text-[10px] leading-tight text-text-base"
-        >
-          {rhythm.weeks.map((week) => (
-            <span
-              key={week.start}
-              className={cn(
-                "min-w-0 break-words",
-                week.isCurrent && "font-semibold text-ink-black",
-              )}
-            >
-              {week.isCurrent ? copy.thisWeek : weekDate(week.start)}
-            </span>
-          ))}
-        </div>
-      </figure>
+              >
+                {week.isCurrent ? copy.thisWeek : weekDate(week.start)}
+              </span>
+            ))}
+          </div>
+        </figure>
+      )}
     </article>
   );
 }

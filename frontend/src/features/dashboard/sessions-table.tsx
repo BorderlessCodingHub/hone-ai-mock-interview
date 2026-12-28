@@ -6,7 +6,14 @@ import { EndedEarlyBadge } from "@/features/interview/ended-early-badge";
 import { toDisplayTurns } from "@/features/interview/lib/display-turns";
 import type { SessionSummary } from "@/types/interview";
 import { AppCard } from "@/components/app/app-card";
-import { AppEmptyState } from "@/components/app/app-empty-state";
+import {
+  AppEmptyState,
+  appEmptyStateActionClass,
+} from "@/components/app/app-empty-state";
+import {
+  EmptyStatePreview,
+  GhostRows,
+} from "@/components/app/empty-state-preview";
 
 const DATE_OPTIONS: Intl.DateTimeFormatOptions = {
   month: "short",
@@ -18,7 +25,13 @@ const DATE_OPTIONS: Intl.DateTimeFormatOptions = {
 function SessionStatus({ session }: { session: SessionSummary }) {
   const { t } = useAppLocale();
   if (session.isFinished && session.endedEarly) return <EndedEarlyBadge />;
-  return <>{session.isFinished ? t.dashboard.sessions.finished : t.dashboard.sessions.active}</>;
+  return (
+    <>
+      {session.isFinished
+        ? t.dashboard.sessions.finished
+        : t.dashboard.sessions.active}
+    </>
+  );
 }
 
 export function SessionsTable({ sessions }: { sessions: SessionSummary[] }) {
@@ -31,11 +44,13 @@ export function SessionsTable({ sessions }: { sessions: SessionSummary[] }) {
           headingLevel={3}
           title={copy.emptyTitle}
           description={copy.emptyDescription}
+          preview={
+            <EmptyStatePreview label={t.common.emptyPreview}>
+              <GhostRows />
+            </EmptyStatePreview>
+          }
           action={
-            <Link
-              href="/practice"
-              className="manrope inline-flex h-10 items-center justify-center rounded-full border border-jade-deep bg-jade-deep px-4 text-sm font-medium text-paper-white transition-colors hover:border-ink-black hover:bg-ink-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-jade-deep"
-            >
+            <Link href="/practice" className={appEmptyStateActionClass}>
               {copy.startPractice}
             </Link>
           }
@@ -55,7 +70,10 @@ export function SessionsTable({ sessions }: { sessions: SessionSummary[] }) {
           const display = toDisplayTurns(session.turnCount, session.maxTurns);
 
           return (
-            <li key={session.id} className="manrope flex items-center gap-3 px-4 py-3">
+            <li
+              key={session.id}
+              className="manrope flex items-center gap-3 px-4 py-3"
+            >
               <div className="min-w-0 flex-1 space-y-1.5">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="rounded-full bg-jade-pale px-2.5 py-1 text-[11px] font-medium text-jade-deep">
@@ -88,9 +106,7 @@ export function SessionsTable({ sessions }: { sessions: SessionSummary[] }) {
       <div className="landing-artifact hidden overflow-hidden p-0! md:block">
         <div className="overflow-x-auto">
           <table className="manrope w-full min-w-[680px] text-sm">
-            <caption className="sr-only">
-              {copy.listLabel}
-            </caption>
+            <caption className="sr-only">{copy.listLabel}</caption>
             <thead>
               <tr className="border-b border-border-hairline bg-fog-white">
                 {(
