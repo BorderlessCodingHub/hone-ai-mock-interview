@@ -7,13 +7,66 @@ export const dashboard = {
   sectionsLabel: "Dashboard sections",
   loadError: "We couldn't load your dashboard",
   hero: {
-    eyebrow: "Your interview practice",
     greeting: (name: string) => `Welcome back, ${name}.`,
     greetingNoName: "Welcome back.",
-    description:
-      "Upload your resume and run AI mock interviews. Review items appear after you finish a session.",
-    startPractice: "Start practice",
+  },
+  nextStep: {
+    eyebrow: "Your next step",
+    uploadResume: {
+      title: "Upload your resume",
+      reason: "Every interview is built from your resume, so it comes first.",
+      action: "Upload resume",
+    },
+    resumeProcessing: {
+      title: "Your resume is almost ready",
+      reason:
+        "We're reading it now. You can start an interview once it's ready.",
+      action: "View resumes",
+    },
+    continueInterview: {
+      title: "Pick up where you left off",
+      reason: (answered: number, total: number, level: string) =>
+        `${answered} of ${total} ${total === 1 ? "question" : "questions"} answered · ${level} level.`,
+      action: "Continue interview",
+    },
+    studyTopic: {
+      title: (topic: string) => `Practice “${topic}”`,
+      reason:
+        "A high-priority topic from your interviews. A short review session helps it stick.",
+      action: "Practice this topic",
+      quotaExhausted: "See your study plan",
+    },
+    startInterview: {
+      title: "Start a new interview",
+      reason: "A few interviews a week is enough to see real progress.",
+      action: "Start interview",
+    },
+    firstInterview: {
+      title: "Run your first mock interview",
+      reason: "Pick a level and how many questions you want to answer.",
+      action: "Start interview",
+    },
+    newInterview: "New interview",
+    continueInterviewShort: "Continue interview",
     viewFeedback: "View feedback",
+  },
+  explainer: {
+    title: "How Hone works",
+    steps: {
+      resume: {
+        title: "Upload your resume",
+        description: "The interviewer asks about your real experience.",
+      },
+      interview: {
+        title: "Do a mock interview",
+        description: "Answer by text or voice, at the level you're aiming for.",
+      },
+      study: {
+        title: "Study what came up",
+        description:
+          "Each interview leaves topics to review, and your progress shows here.",
+      },
+    },
   },
   stats: {
     ariaLabel: "Interview activity summary",
@@ -45,7 +98,8 @@ export const dashboard = {
     title: "Review backlog",
     description: "Topics identified after your mock interviews.",
     emptyTitle: "Your review backlog is clear",
-    emptyDescription: "Complete an interview to reveal topics worth revisiting.",
+    emptyDescription:
+      "Complete an interview to reveal topics worth revisiting.",
     startPractice: "Start practice",
   },
   sessions: {

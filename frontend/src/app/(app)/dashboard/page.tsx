@@ -1,25 +1,31 @@
 "use client";
 
 import { Suspense, useState, type KeyboardEvent } from "react";
-import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { AppErrorState } from "@/components/app/app-error-state";
 
 import { useAppLocale } from "@/features/app-locale/app-locale-provider";
 import { useAuth } from "@/features/auth/session-provider";
 import { AppShell } from "@/features/dashboard/app-shell";
+import { DashboardExplainer } from "@/features/dashboard/dashboard-explainer";
 import { DashboardStats } from "@/features/dashboard/dashboard-stats";
 import {
   DashboardFeedbackSkeleton,
   DashboardOverviewSkeleton,
 } from "@/features/dashboard/dashboard-skeleton";
+import {
+  deriveNextStep,
+  findUnfinishedInterview,
+} from "@/features/dashboard/lib/next-step";
 import { deriveDashboardStats } from "@/features/dashboard/lib/stats";
+import { NextStepCard } from "@/features/dashboard/next-step-card";
 import { FirstRunGate } from "@/features/onboarding/first-run-gate";
 import {
   ReviewItemsGrid,
   ReviewItemsSectionHeader,
 } from "@/features/dashboard/review-items-grid";
 import { SessionsTable } from "@/features/dashboard/sessions-table";
+import { useResumes } from "@/lib/query/hooks/use-resumes";
 import { useReviewItems } from "@/lib/query/hooks/use-review-items";
 import { useContentTranslation } from "@/lib/query/hooks/use-content-translation";
 import { useSessions } from "@/lib/query/hooks/use-sessions";
@@ -33,12 +39,19 @@ export default function DashboardPage() {
   const sessionsQuery = useSessions();
   const reviewQuery = useReviewItems();
   const reviewTranslation = useContentTranslation(reviewQuery);
+  const resumesQuery = useResumes();
 
   const sessions = sessionsQuery.data?.sessions ?? [];
   const reviewItems = reviewQuery.data?.reviewItems ?? [];
+  const hasSessions = sessions.length > 0;
+  // A failed résumé list skips that rule instead of blocking the page.
+  const resumes = resumesQuery.data?.resumes ?? null;
+  const nextStep = deriveNextStep({ resumes, sessions, reviewItems });
+  const unfinished = findUnfinishedInterview(sessions);
   const stats = deriveDashboardStats(sessions);
 
-  const isLoading = sessionsQuery.isLoading || reviewQuery.isLoading;
+  const isLoading =
+    sessionsQuery.isLoading || reviewQuery.isLoading || resumesQuery.isLoading;
   // A failed translation keeps the original list on screen with a note.
   const error =
     sessionsQuery.error ??
@@ -130,78 +143,52 @@ export default function DashboardPage() {
 
         {!isLoading && !error && (
           <>
-            <section className="landing-artifact landing-jade-wash relative overflow-hidden p-5! sm:p-8!">
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute -right-12 -top-16 h-52 w-52 rounded-full bg-jade-mist/80 blur-2xl"
-              />
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute right-8 top-1/2 hidden w-28 -translate-y-1/2 space-y-2 sm:block"
-              >
-                <span className="block h-2 w-full rounded-full bg-jade-light/70" />
-                <span className="ml-auto block h-2 w-4/5 rounded-full bg-jade/45" />
-                <span className="ml-auto block h-2 w-3/5 rounded-full bg-jade-mist" />
-              </div>
-              <div className="relative z-10 max-w-lg space-y-3">
-                <p className="landing-tag text-text-base!">
-                  {t.dashboard.hero.eyebrow}
-                </p>
-                <h1 className="instrument-serif text-[1.75rem] leading-tight tracking-[-0.02em] text-ink-black sm:text-4xl">
-                  {user?.name
-                    ? t.dashboard.hero.greeting(user.name)
-                    : t.dashboard.hero.greetingNoName}
-                </h1>
-                <p className="manrope max-w-[58ch] text-sm leading-relaxed text-text-base">
-                  {t.dashboard.hero.description}
-                </p>
-                <div className="flex flex-wrap gap-3 pt-2">
-                  <Link
-                    href="/practice"
-                    data-tour="tour-start-practice"
-                    className="manrope inline-flex h-11 items-center justify-center rounded-full border border-jade-deep bg-jade-deep px-5 text-sm font-medium text-paper-white transition-colors hover:border-ink-black hover:bg-ink-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-jade-deep"
-                  >
-                    {t.dashboard.hero.startPractice}
-                  </Link>
-                  <Link
-                    href="/feedback"
-                    className="manrope inline-flex h-11 items-center justify-center rounded-full border border-jade-deep bg-transparent px-5 text-sm font-medium text-jade-deep transition-colors hover:bg-jade-pale focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-jade-deep"
-                  >
-                    {t.dashboard.hero.viewFeedback}
-                  </Link>
+            <NextStepCard
+              step={nextStep}
+              unfinished={unfinished}
+              hasSessions={hasSessions}
+              greeting={
+                user?.name
+                  ? t.dashboard.hero.greeting(user.name)
+                  : t.dashboard.hero.greetingNoName
+              }
+            />
+
+            {!hasSessions ? (
+              <DashboardExplainer />
+            ) : (
+              <>
+                <div data-tour="tour-stats">
+                  <DashboardStats
+                    completedCount={stats.completedCount}
+                    activeCount={stats.activeCount}
+                    reviewItemsCount={reviewItems.length}
+                    highestLevel={stats.highestLevel}
+                  />
                 </div>
-              </div>
-            </section>
 
-            <div data-tour="tour-stats">
-              <DashboardStats
-                completedCount={stats.completedCount}
-                activeCount={stats.activeCount}
-                reviewItemsCount={reviewItems.length}
-                highestLevel={stats.highestLevel}
-              />
-            </div>
+                <div data-tour="tour-review-items" className="space-y-4">
+                  <ReviewItemsSectionHeader />
+                  <ReviewItemsGrid
+                    items={reviewItems}
+                    limit={3}
+                    translation={reviewTranslation}
+                  />
+                </div>
 
-            <div data-tour="tour-review-items" className="space-y-4">
-              <ReviewItemsSectionHeader />
-              <ReviewItemsGrid
-                items={reviewItems}
-                limit={3}
-                translation={reviewTranslation}
-              />
-            </div>
-
-            <div data-tour="tour-sessions" className="space-y-4">
-              <div>
-                <p className="landing-tag mb-1 text-text-base!">
-                  {t.dashboard.sessions.eyebrow}
-                </p>
-                <h2 className="instrument-serif text-2xl leading-tight text-ink-black">
-                  {t.dashboard.sessions.title}
-                </h2>
-              </div>
-              <SessionsTable sessions={sessions} />
-            </div>
+                <div data-tour="tour-sessions" className="space-y-4">
+                  <div>
+                    <p className="landing-tag mb-1 text-text-base!">
+                      {t.dashboard.sessions.eyebrow}
+                    </p>
+                    <h2 className="instrument-serif text-2xl leading-tight text-ink-black">
+                      {t.dashboard.sessions.title}
+                    </h2>
+                  </div>
+                  <SessionsTable sessions={sessions} />
+                </div>
+              </>
+            )}
           </>
         )}
       </div>

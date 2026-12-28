@@ -9,13 +9,69 @@ export const dashboard: DashboardMessages = {
   sectionsLabel: "Seções do painel",
   loadError: "Não conseguimos carregar seu painel",
   hero: {
-    eyebrow: "Sua prática de entrevistas",
     greeting: (name: string) => `Que bom te ver de novo, ${name}.`,
     greetingNoName: "Que bom te ver de novo.",
-    description:
-      "Envie seu currículo e faça entrevistas simuladas com IA. Os itens de revisão aparecem quando você conclui uma sessão.",
-    startPractice: "Começar a praticar",
+  },
+  nextStep: {
+    eyebrow: "Seu próximo passo",
+    uploadResume: {
+      title: "Envie seu currículo",
+      reason:
+        "Toda entrevista é montada a partir do seu currículo, então ele vem primeiro.",
+      action: "Enviar currículo",
+    },
+    resumeProcessing: {
+      title: "Seu currículo está quase pronto",
+      reason:
+        "Estamos lendo agora. Você pode começar uma entrevista assim que ele ficar pronto.",
+      action: "Ver currículos",
+    },
+    continueInterview: {
+      title: "Continue de onde parou",
+      reason: (answered: number, total: number, level: string) =>
+        `${answered} de ${total} ${total === 1 ? "pergunta respondida" : "perguntas respondidas"} · nível ${level}.`,
+      action: "Continuar entrevista",
+    },
+    studyTopic: {
+      title: (topic: string) => `Pratique “${topic}”`,
+      reason:
+        "Um tópico de alta prioridade das suas entrevistas. Uma sessão de revisão curta ajuda a fixar.",
+      action: "Praticar este tópico",
+      quotaExhausted: "Ver seu plano de estudos",
+    },
+    startInterview: {
+      title: "Comece uma nova entrevista",
+      reason:
+        "Algumas entrevistas por semana já bastam para ver progresso de verdade.",
+      action: "Começar entrevista",
+    },
+    firstInterview: {
+      title: "Faça sua primeira entrevista simulada",
+      reason: "Escolha o nível e quantas perguntas você quer responder.",
+      action: "Começar entrevista",
+    },
+    newInterview: "Nova entrevista",
+    continueInterviewShort: "Continuar entrevista",
     viewFeedback: "Ver feedback",
+  },
+  explainer: {
+    title: "Como o Hone funciona",
+    steps: {
+      resume: {
+        title: "Envie seu currículo",
+        description: "O entrevistador pergunta sobre a sua experiência real.",
+      },
+      interview: {
+        title: "Faça uma entrevista simulada",
+        description:
+          "Responda por texto ou voz, no nível que você quer alcançar.",
+      },
+      study: {
+        title: "Estude o que apareceu",
+        description:
+          "Cada entrevista deixa tópicos para revisar, e o seu progresso aparece aqui.",
+      },
+    },
   },
   stats: {
     ariaLabel: "Resumo da sua atividade de entrevistas",
