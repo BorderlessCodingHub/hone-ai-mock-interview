@@ -182,6 +182,16 @@ export function dashboardBackend(
           },
         };
       }
+      case "GET /api/review-items/flashcards":
+        return {
+          json: {
+            cards: [],
+            dueCount: 0,
+            totalCards: 0,
+            noteCards: 0,
+            nextDueAt: null,
+          },
+        };
       default:
         return undefined;
     }

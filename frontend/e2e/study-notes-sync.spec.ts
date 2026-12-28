@@ -30,7 +30,7 @@ async function open(
   } = {},
 ) {
   const locale = options.locale ?? "en";
-  const calls: Required<RoadmapCalls> = {
+  const calls: Required<Omit<RoadmapCalls, "flashcardAnswers">> = {
     reviewSessions: [],
     statusChanges: [],
     roadmapSaves: [],

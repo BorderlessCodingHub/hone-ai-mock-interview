@@ -66,6 +66,8 @@ export type RoadmapCalls = {
   statusChanges: { id: string; body: unknown }[];
   /** Bodies of PUT /api/review-items/:id/roadmap, in order. */
   roadmapSaves?: { id: string; body: unknown }[];
+  /** Bodies of POST /api/review-items/flashcards/answers, in order. */
+  flashcardAnswers?: unknown[];
 };
 
 export type StoredRoadmap = {
@@ -79,6 +81,10 @@ export type RoadmapBackendOptions = {
   roadmaps?: Record<string, StoredRoadmap>;
   /** Answer the next N roadmap saves with this status (e.g. 500). */
   failSaves?: { status: number; count: number };
+  /** No review items at all (a new user). */
+  noItems?: boolean;
+  /** Every card was already reviewed today; the next ones are due then. */
+  flashcardsNextDueAt?: string;
 };
 
 export function studyRoadmapBackend(
@@ -89,8 +95,64 @@ export function studyRoadmapBackend(
   const quota = { used: 0, limit: 5, remaining: 5, retryAfterSeconds: null };
   const roadmaps: Record<string, StoredRoadmap> = { ...options.roadmaps };
   const failSaves = options.failSaves ? { ...options.failSaves } : null;
-  const items = ITEMS[locale].map((entry) => ({ ...entry }));
+  const items = options.noItems
+    ? []
+    : ITEMS[locale].map((entry) => ({ ...entry }));
+  const answered = new Set<string>();
+  const cardFields = (id: string) => {
+    const notes = roadmaps[id]?.notes ?? {};
+    return [
+      "auto",
+      ...(["definition", "example", "trade_off"] as const).filter(
+        (field) =>
+          (notes[field === "trade_off" ? "tradeOff" : field] ?? "").trim() !==
+          "",
+      ),
+    ];
+  };
   return ({ method, path, searchParams, request }) => {
+    if (method === "GET" && path === "/api/review-items/flashcards") {
+      const all = items.flatMap((entry) =>
+        cardFields(entry.id).map((field) => ({
+          reviewItemId: entry.id,
+          field,
+          intervalDays: 0,
+          dueAt: null,
+        })),
+      );
+      const due = options.flashcardsNextDueAt
+        ? []
+        : all.filter(
+            (card) => !answered.has(`${card.reviewItemId}:${card.field}`),
+          );
+      return {
+        json: {
+          cards: due,
+          dueCount: due.length,
+          totalCards: all.length,
+          noteCards: all.filter((card) => card.field !== "auto").length,
+          nextDueAt: options.flashcardsNextDueAt ?? null,
+        },
+      };
+    }
+    if (method === "POST" && path === "/api/review-items/flashcards/answers") {
+      const body = request.postDataJSON();
+      calls.flashcardAnswers?.push(body);
+      answered.add(`${body.reviewItemId}:${body.field}`);
+      const intervalDays = 1;
+      return {
+        json: {
+          card: {
+            reviewItemId: body.reviewItemId,
+            field: body.field,
+            intervalDays,
+            dueAt: new Date(
+              Date.now() + intervalDays * 86_400_000,
+            ).toISOString(),
+          },
+        },
+      };
+    }
     const roadmap = path.match(/^\/api\/review-items\/([^/]+)\/roadmap$/);
     if (roadmap) {
       const id = decodeURIComponent(roadmap[1]);

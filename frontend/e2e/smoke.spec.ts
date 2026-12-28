@@ -184,6 +184,16 @@ function createFakeBackend(): StubHandler {
         return { sse: interviewTurn(request.postDataJSON()) };
       case "GET /api/review-items":
         return { json: { reviewItems } };
+      case "GET /api/review-items/flashcards":
+        return {
+          json: {
+            cards: [],
+            dueCount: 0,
+            totalCards: 0,
+            noteCards: 0,
+            nextDueAt: null,
+          },
+        };
       case "GET /api/weak-answers":
         return { json: { weakAnswers: [] } };
       case "GET /api/review-sessions":
