@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ReviewRepository } from "@/modules/interview/repository/review-repository";
 import type { ReviewItemRecord } from "@/modules/interview/types/review-item-record";
+import type { StudyRoadmapRepository } from "@/modules/review-items/repository/study-roadmap-repository";
 import { NotFoundError } from "@/shared";
 
 import { ReviewItemsService } from "./review-items-service";
@@ -12,7 +13,13 @@ function createReviewItem(
   overrides: Partial<
     Pick<
       ReviewItemRecord,
-      "id" | "topic" | "angle" | "priority" | "status" | "learnedAt" | "updatedAt"
+      | "id"
+      | "topic"
+      | "angle"
+      | "priority"
+      | "status"
+      | "learnedAt"
+      | "updatedAt"
     >
   > = {},
 ): ReviewItemRecord {
@@ -34,6 +41,7 @@ function createReviewItem(
 
 describe("ReviewItemsService", () => {
   let reviewRepository: ReviewRepository;
+  let studyRoadmapRepository: StudyRoadmapRepository;
   let service: ReviewItemsService;
 
   beforeEach(() => {
@@ -42,7 +50,10 @@ describe("ReviewItemsService", () => {
       updateByIdAndUserId: vi.fn(),
       deleteByIdAndUserId: vi.fn(),
     } as unknown as ReviewRepository;
-    service = new ReviewItemsService(reviewRepository);
+    studyRoadmapRepository = {
+      listByUserId: vi.fn().mockResolvedValue([]),
+    } as unknown as StudyRoadmapRepository;
+    service = new ReviewItemsService(reviewRepository, studyRoadmapRepository);
   });
 
   describe("listForUser", () => {
@@ -161,6 +172,52 @@ describe("ReviewItemsService", () => {
       const result = await service.listForUser(42);
 
       expect(result).toEqual([]);
+    });
+
+    it("attaches each item's saved roadmap and null for items without one", async () => {
+      vi.mocked(reviewRepository.listByUserId).mockResolvedValue([
+        createReviewItem({ id: "with-roadmap" }),
+        createReviewItem({ id: "without-roadmap" }),
+      ]);
+      vi.mocked(studyRoadmapRepository.listByUserId).mockResolvedValue([
+        {
+          reviewItemId: "with-roadmap",
+          done: {
+            watch: true,
+            understand: true,
+            notes: false,
+            alone: false,
+            practice: false,
+          },
+          notes: {
+            definition: "A cache keeps hot data close.",
+            example: "",
+            tradeOff: "",
+          },
+          updatedAt: new Date("2026-02-01T10:00:00.000Z"),
+        },
+      ]);
+
+      const result = await service.listForUser(42);
+
+      expect(studyRoadmapRepository.listByUserId).toHaveBeenCalledWith(42);
+      const byId = Object.fromEntries(result.map((item) => [item.id, item]));
+      expect(byId["with-roadmap"]?.roadmap).toEqual({
+        done: {
+          watch: true,
+          understand: true,
+          notes: false,
+          alone: false,
+          practice: false,
+        },
+        notes: {
+          definition: "A cache keeps hot data close.",
+          example: "",
+          tradeOff: "",
+        },
+        updatedAt: "2026-02-01T10:00:00.000Z",
+      });
+      expect(byId["without-roadmap"]?.roadmap).toBeNull();
     });
   });
 
