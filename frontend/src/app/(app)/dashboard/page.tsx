@@ -8,16 +8,18 @@ import { useAppLocale } from "@/features/app-locale/app-locale-provider";
 import { useAuth } from "@/features/auth/session-provider";
 import { AppShell } from "@/features/dashboard/app-shell";
 import { DashboardExplainer } from "@/features/dashboard/dashboard-explainer";
-import { DashboardStats } from "@/features/dashboard/dashboard-stats";
+import { DashboardProgress } from "@/features/dashboard/dashboard-progress";
 import {
   DashboardFeedbackSkeleton,
   DashboardOverviewSkeleton,
 } from "@/features/dashboard/dashboard-skeleton";
+import { defaultTimeZone } from "@/features/dashboard/lib/local-date";
 import {
   deriveNextStep,
   findUnfinishedInterview,
 } from "@/features/dashboard/lib/next-step";
-import { deriveDashboardStats } from "@/features/dashboard/lib/stats";
+import { derivePracticeRhythm } from "@/features/dashboard/lib/practice-rhythm";
+import { deriveStudyProgress } from "@/features/dashboard/lib/study-progress";
 import { NextStepCard } from "@/features/dashboard/next-step-card";
 import { FirstRunGate } from "@/features/onboarding/first-run-gate";
 import {
@@ -39,6 +41,8 @@ export default function DashboardPage() {
   const sessionsQuery = useSessions();
   const reviewQuery = useReviewItems();
   const reviewTranslation = useContentTranslation(reviewQuery);
+  // Learned topics too, only counted for the progress card.
+  const allReviewQuery = useReviewItems("all");
   const resumesQuery = useResumes();
 
   const sessions = sessionsQuery.data?.sessions ?? [];
@@ -48,10 +52,18 @@ export default function DashboardPage() {
   const resumes = resumesQuery.data?.resumes ?? null;
   const nextStep = deriveNextStep({ resumes, sessions, reviewItems });
   const unfinished = findUnfinishedInterview(sessions);
-  const stats = deriveDashboardStats(sessions);
+  const clock = { now: new Date(), timeZone: defaultTimeZone() };
+  const studyProgress = deriveStudyProgress(
+    allReviewQuery.data?.reviewItems ?? reviewItems,
+    clock,
+  );
+  const practiceRhythm = derivePracticeRhythm(sessions, clock);
 
   const isLoading =
-    sessionsQuery.isLoading || reviewQuery.isLoading || resumesQuery.isLoading;
+    sessionsQuery.isLoading ||
+    reviewQuery.isLoading ||
+    allReviewQuery.isLoading ||
+    resumesQuery.isLoading;
   // A failed translation keeps the original list on screen with a note.
   const error =
     sessionsQuery.error ??
@@ -159,11 +171,9 @@ export default function DashboardPage() {
             ) : (
               <>
                 <div data-tour="tour-stats">
-                  <DashboardStats
-                    completedCount={stats.completedCount}
-                    activeCount={stats.activeCount}
-                    reviewItemsCount={reviewItems.length}
-                    highestLevel={stats.highestLevel}
+                  <DashboardProgress
+                    study={studyProgress}
+                    rhythm={practiceRhythm}
                   />
                 </div>
 

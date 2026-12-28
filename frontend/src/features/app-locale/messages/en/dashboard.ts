@@ -68,23 +68,37 @@ export const dashboard = {
       },
     },
   },
-  stats: {
-    ariaLabel: "Interview activity summary",
-    completed: {
-      label: "Sessions completed",
-      sub: "Finished mock interviews",
+  progress: {
+    ariaLabel: "Your progress",
+    study: {
+      eyebrow: "Study",
+      title: "Study progress",
+      percentLabel: (percent: number) => `${percent}% of your topics learned`,
+      learned: (count: number) => `${count} learned`,
+      open: (count: number) => `${count} to study`,
+      learnedThisMonth: (count: number) =>
+        count === 0
+          ? "None learned this month yet"
+          : `${count} learned this month`,
+      openByPriority: "Still to study, by priority",
+      allLearned: "You've learned every topic so far. Nice work.",
+      empty: "Topics to study show up here after each finished interview.",
+      goToStudy: "Go to study",
     },
-    active: {
-      label: "Active sessions",
-      sub: "In progress",
-    },
-    review: {
-      label: "Review items",
-      sub: "Topics in your backlog",
-    },
-    level: {
-      label: "Highest level",
-      sub: "Among completed sessions",
+    rhythm: {
+      eyebrow: "Practice",
+      title: "Practice rhythm",
+      finishedInRange: (count: number) =>
+        `${count} ${count === 1 ? "interview" : "interviews"} finished in the last 6 weeks`,
+      streak: (days: number) => `${days}-day streak`,
+      noStreak: "No streak yet",
+      keepStreak: "Practice today to keep it going.",
+      startStreak: "Practice today to start one.",
+      practicedToday: "You practiced today.",
+      chartLabel: "Interviews finished per week",
+      thisWeek: "This week",
+      weekOf: (date: string, count: number) =>
+        `Week of ${date}: ${count} ${count === 1 ? "interview" : "interviews"}`,
     },
   },
   /** Display labels for the interview level values sent by the API. */

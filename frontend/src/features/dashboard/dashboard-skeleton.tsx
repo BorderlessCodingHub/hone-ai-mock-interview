@@ -5,9 +5,9 @@ export function DashboardOverviewSkeleton() {
     <div className="space-y-7" aria-hidden="true">
       <Skeleton className="h-44 w-full rounded-3xl sm:h-40" />
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        {Array.from({ length: 4 }).map((_, index) => (
-          <Skeleton key={index} className="h-24 rounded-2xl" />
+      <div className="grid gap-4 lg:grid-cols-2">
+        {Array.from({ length: 2 }).map((_, index) => (
+          <Skeleton key={index} className="h-56 rounded-2xl" />
         ))}
       </div>
 

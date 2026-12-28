@@ -73,23 +73,41 @@ export const dashboard: DashboardMessages = {
       },
     },
   },
-  stats: {
-    ariaLabel: "Resumo da sua atividade de entrevistas",
-    completed: {
-      label: "Sessões concluídas",
-      sub: "Entrevistas simuladas finalizadas",
+  progress: {
+    ariaLabel: "Seu progresso",
+    study: {
+      eyebrow: "Estudos",
+      title: "Progresso nos estudos",
+      percentLabel: (percent: number) =>
+        `${percent}% dos seus tópicos aprendidos`,
+      learned: (count: number) =>
+        `${count} ${count === 1 ? "aprendido" : "aprendidos"}`,
+      open: (count: number) => `${count} para estudar`,
+      learnedThisMonth: (count: number) =>
+        count === 0
+          ? "Nenhum aprendido neste mês ainda"
+          : `${count} ${count === 1 ? "aprendido" : "aprendidos"} neste mês`,
+      openByPriority: "Ainda para estudar, por prioridade",
+      allLearned: "Você aprendeu todos os tópicos até agora. Mandou bem.",
+      empty:
+        "Os tópicos para estudar aparecem aqui depois de cada entrevista concluída.",
+      goToStudy: "Ir para estudos",
     },
-    active: {
-      label: "Sessões ativas",
-      sub: "Em andamento",
-    },
-    review: {
-      label: "Itens de revisão",
-      sub: "Tópicos na sua lista de estudos",
-    },
-    level: {
-      label: "Nível mais alto",
-      sub: "Entre as sessões concluídas",
+    rhythm: {
+      eyebrow: "Prática",
+      title: "Ritmo de prática",
+      finishedInRange: (count: number) =>
+        `${count} ${count === 1 ? "entrevista concluída" : "entrevistas concluídas"} nas últimas 6 semanas`,
+      streak: (days: number) =>
+        `${days} ${days === 1 ? "dia seguido" : "dias seguidos"}`,
+      noStreak: "Nenhuma sequência ainda",
+      keepStreak: "Pratique hoje para manter a sequência.",
+      startStreak: "Pratique hoje para começar uma.",
+      practicedToday: "Você praticou hoje.",
+      chartLabel: "Entrevistas concluídas por semana",
+      thisWeek: "Esta semana",
+      weekOf: (date: string, count: number) =>
+        `Semana de ${date}: ${count} ${count === 1 ? "entrevista" : "entrevistas"}`,
     },
   },
   levels: {
