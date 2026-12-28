@@ -1,0 +1,181 @@
+import { getTopicCardLabels } from "../lib/format-topic-angle";
+import type {
+  FlashcardField,
+  FlashcardResult,
+  FlashcardSchedule,
+} from "@/types/flashcards";
+import type { ReviewItem } from "@/types/review-items";
+
+/** The copy that turns a topic into a card's question. */
+export type FlashcardFrontCopy = Record<
+  FlashcardField,
+  (topic: string) => string
+>;
+
+export type Flashcard = {
+  key: string;
+  reviewItemId: string;
+  field: FlashcardField;
+  /** The topic (the item's angle, as shown on the study cards). */
+  topic: string;
+  /** Its broader subject (the item's topic), shown above the question. */
+  eyebrow: string | null;
+  front: string;
+  back: string;
+  intervalDays: number;
+};
+
+export function flashcardKey(reviewItemId: string, field: FlashcardField) {
+  return `${reviewItemId}:${field}`;
+}
+
+const NOTE_BY_FIELD = {
+  definition: "definition",
+  example: "example",
+  trade_off: "tradeOff",
+} as const;
+
+/**
+ * The due cards with their text, in the order the server sent them. The
+ * text comes from the (translated) review items: the automatic card's
+ * answer is what the interview found missing, a note card's answer is the
+ * user's own note. A card whose item or note is gone is left out.
+ */
+export function buildDeck(
+  schedules: FlashcardSchedule[],
+  items: ReviewItem[],
+  front: FlashcardFrontCopy,
+): Flashcard[] {
+  const byId = new Map(items.map((item) => [item.id, item]));
+  const deck: Flashcard[] = [];
+  for (const schedule of schedules) {
+    const item = byId.get(schedule.reviewItemId);
+    if (!item) continue;
+    const back =
+      schedule.field === "auto"
+        ? item.description
+        : (item.roadmap?.notes[NOTE_BY_FIELD[schedule.field]] ?? "");
+    if (back.trim() === "") continue;
+    const { title: topic, eyebrow } = getTopicCardLabels(
+      item.topic,
+      item.angle,
+    );
+    deck.push({
+      key: flashcardKey(item.id, schedule.field),
+      reviewItemId: item.id,
+      field: schedule.field,
+      topic,
+      eyebrow: eyebrow || null,
+      front: front[schedule.field](topic),
+      back,
+      intervalDays: schedule.intervalDays,
+    });
+  }
+  return deck;
+}
+
+/** The last millisecond of `now`'s local day. */
+export function endOfLocalDay(now: Date): Date {
+  const end = new Date(now);
+  end.setHours(23, 59, 59, 999);
+  return end;
+}
+
+export type SessionAnswer = {
+  key: string;
+  field: FlashcardField;
+  result: FlashcardResult;
+};
+
+export type SessionState = {
+  index: number;
+  flipped: boolean;
+  answers: SessionAnswer[];
+  /** Where the last card left: 1 right (remembered), -1 left (forgot). */
+  direction: 1 | -1;
+};
+
+export type SessionAction =
+  | { type: "flip" }
+  | { type: "answer"; result: FlashcardResult };
+
+export function initialSession(): SessionState {
+  return { index: 0, flipped: false, answers: [], direction: 1 };
+}
+
+/** One review session over a fixed deck: flip, then answer, card by card. */
+export function sessionReducer(
+  deck: Flashcard[],
+  state: SessionState,
+  action: SessionAction,
+): SessionState {
+  const card = deck[state.index];
+  if (!card) return state;
+  if (action.type === "flip") {
+    return state.flipped ? state : { ...state, flipped: true };
+  }
+  // An answer only counts once the user has seen the back.
+  if (!state.flipped) return state;
+  return {
+    index: state.index + 1,
+    flipped: false,
+    answers: [
+      ...state.answers,
+      { key: card.key, field: card.field, result: action.result },
+    ],
+    direction: action.result === "remembered" ? 1 : -1,
+  };
+}
+
+export function sessionCounts(answers: SessionAnswer[]) {
+  const remembered = answers.filter((a) => a.result === "remembered").length;
+  return {
+    reviewed: answers.length,
+    remembered,
+    forgot: answers.length - remembered,
+  };
+}
+
+/** The earliest of the given due dates (ISO), or null. */
+export function earliestDue(
+  dates: (string | null | undefined)[],
+): string | null {
+  let best: string | null = null;
+  for (const date of dates) {
+    if (date && (best === null || Date.parse(date) < Date.parse(best))) {
+      best = date;
+    }
+  }
+  return best;
+}
+
+export type NextReviewCopy = {
+  today: string;
+  tomorrow: string;
+  inDays: (days: number) => string;
+};
+
+/** "tomorrow", "in 3 days"…, counted in local calendar days. */
+export function formatNextReview(
+  dueAt: string,
+  now: Date,
+  copy: NextReviewCopy,
+): string {
+  const startOf = (date: Date) =>
+    new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+  const days = Math.round(
+    (startOf(new Date(dueAt)) - startOf(now)) / (24 * 60 * 60 * 1000),
+  );
+  if (days <= 0) return copy.today;
+  if (days === 1) return copy.tomorrow;
+  return copy.inDays(days);
+}
+
+export type FlashcardsSource = "study_hub" | "dashboard" | "other";
+
+/** The `?from=` of the review page, for analytics. */
+export function parseFlashcardsSource(from: string | null): FlashcardsSource {
+  if (from === "study") return "study_hub";
+  if (from === "dashboard") return "dashboard";
+  return "other";
+}
