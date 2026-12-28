@@ -48,6 +48,7 @@ import { InterviewChat } from "@/features/interview/interview-chat";
 import { OpenInterviewDialog } from "@/features/interview/open-interview-dialog";
 import { JobDescriptionField } from "@/features/practice/job-description-field";
 import { EvaluationGuideLink } from "@/features/guide/evaluation-guide-link";
+import { LevelExpectationCard } from "@/features/guide/level-expectation";
 import { PracticePanelRail } from "@/features/practice/practice-panel-rail";
 import {
   getStoredPracticePanelCollapsed,
@@ -265,7 +266,6 @@ function PracticeContent() {
     collapseButtonRef.current?.focus();
   }
 
-
   // Collapsed row on phones. With a conversation on screen it describes that
   // session (otherwise "10 turns" sat next to "Turn 4 / 6"); with none, the
   // setup the next practice will use.
@@ -366,9 +366,7 @@ function PracticeContent() {
   async function handleLoadMore() {
     const result = await fetchNextPage();
     if (result.isError) {
-      toast.error(
-        getErrorMessage(result.error, copy.panel.loadMoreFailed),
-      );
+      toast.error(getErrorMessage(result.error, copy.panel.loadMoreFailed));
     }
   }
 
@@ -512,7 +510,10 @@ function PracticeContent() {
                     className="rounded-2xl bg-(--status-critical-surface) p-3 text-xs text-text-base"
                     role="alert"
                   >
-                    {getErrorMessage(resumesError, copy.panel.resumesLoadFailed)}
+                    {getErrorMessage(
+                      resumesError,
+                      copy.panel.resumesLoadFailed,
+                    )}
                   </p>
                 ) : readyResumes.length === 0 ? (
                   <div className="flex items-start gap-2 rounded-2xl bg-jade-pale p-3">
@@ -578,6 +579,7 @@ function PracticeContent() {
                     </button>
                   ))}
                 </div>
+                <LevelExpectationCard level={level} className="mt-2" />
               </fieldset>
 
               {/* Choose turns */}
@@ -637,7 +639,10 @@ function PracticeContent() {
                 dataUpdatedAt={quotaUpdatedAt}
                 continueAction={
                   unfinishedSession
-                    ? { onClick: () => handleSelectSession(unfinishedSession.id) }
+                    ? {
+                        onClick: () =>
+                          handleSelectSession(unfinishedSession.id),
+                      }
                     : null
                 }
               />
@@ -698,10 +703,7 @@ function PracticeContent() {
                   className="px-4 py-8 text-center text-xs text-(--status-critical-foreground)"
                   role="alert"
                 >
-                  {getErrorMessage(
-                    sessionsError,
-                    copy.history.loadFailed,
-                  )}
+                  {getErrorMessage(sessionsError, copy.history.loadFailed)}
                 </p>
               ) : sessions.length === 0 ? (
                 <AppEmptyState

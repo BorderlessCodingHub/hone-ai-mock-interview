@@ -9,6 +9,7 @@ import { useAppLocale } from "@/features/app-locale/app-locale-provider";
 import { useOfflineLock } from "@/lib/use-offline-lock";
 import { AppShell } from "@/features/dashboard/app-shell";
 import { EvaluationGuideLink } from "@/features/guide/evaluation-guide-link";
+import { LevelExpectationCard } from "@/features/guide/level-expectation";
 import { useAuth } from "@/features/auth/session-provider";
 import { getStoredResumeId } from "@/features/auth/session-storage";
 import { useInterviewLocale } from "@/features/interview-locale/use-interview-locale";
@@ -233,6 +234,7 @@ function NewSessionContent() {
             </button>
           ))}
         </AppCard>
+        <LevelExpectationCard level={level} className="mt-3" />
       </fieldset>
 
       <fieldset>
