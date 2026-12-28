@@ -16,6 +16,12 @@ import { AppCard } from "@/components/app/app-card";
 import { AppErrorState } from "@/components/app/app-error-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAppLocale } from "@/features/app-locale/app-locale-provider";
+import {
+  ContentTranslationAnnouncer,
+  ContentTranslationNotice,
+  TranslatingBadge,
+  TranslatingText,
+} from "@/features/study/content-translation-ui";
 import { getTopicCardLabels } from "@/features/study/lib/format-topic-angle";
 import { ReviewPriorityIndicator } from "@/features/study/review-priority-indicator";
 import {
@@ -23,6 +29,10 @@ import {
   topicCardSecondaryActionClass,
 } from "@/features/study/study-topic-card";
 import { useStartReviewSession } from "@/features/study/use-start-review-session";
+import {
+  useContentTranslation,
+  type ContentTranslation,
+} from "@/lib/query/hooks/use-content-translation";
 import { useReviewItems } from "@/lib/query/hooks/use-review-items";
 import { useSessionQuota } from "@/lib/query/hooks/use-session-quota";
 import { useUpdateReviewItemStatus } from "@/lib/query/hooks/use-update-review-item-status";
@@ -55,6 +65,8 @@ export function StudyRoadmapPage({ itemId }: { itemId: string }) {
   const { t } = useAppLocale();
   const copy = t.study.roadmap;
   const query = useReviewItems("all");
+  // After a language switch the topic is re-fetched in the new language.
+  const translation = useContentTranslation(query);
 
   if (query.isLoading) {
     return (
@@ -67,7 +79,8 @@ export function StudyRoadmapPage({ itemId }: { itemId: string }) {
     );
   }
 
-  if (query.error) {
+  // A failed translation keeps the original text on screen with a note.
+  if (query.error && !translation.failed) {
     return (
       <AppErrorState
         title={copy.loadError}
@@ -98,10 +111,17 @@ export function StudyRoadmapPage({ itemId }: { itemId: string }) {
   }
 
   // Keyed by item so the stored state is read again for another topic.
-  return <StudyRoadmap key={item.id} item={item} />;
+  return <StudyRoadmap key={item.id} item={item} translation={translation} />;
 }
 
-function StudyRoadmap({ item }: { item: ReviewItem }) {
+function StudyRoadmap({
+  item,
+  translation,
+}: {
+  item: ReviewItem;
+  translation: ContentTranslation;
+}) {
+  const { translating } = translation;
   const { t, locale } = useAppLocale();
   const copy = t.study.roadmap;
   const { eyebrow, title } = getTopicCardLabels(item.topic, item.angle);
@@ -118,6 +138,7 @@ function StudyRoadmap({ item }: { item: ReviewItem }) {
     setSaveFailed(!saveRoadmapState(item.id, next));
   }
 
+  // From the item as shown, so it follows the translated topic and angle.
   const query = buildSearchQuery(
     getTopicCardLabels(item.topic).title,
     item.angle ? getTopicCardLabels(item.angle).title : null,
@@ -125,8 +146,17 @@ function StudyRoadmap({ item }: { item: ReviewItem }) {
   );
 
   const steps: Record<RoadmapStep, ReactNode> = {
-    watch: <WatchStep query={query} />,
-    understand: <UnderstandStep description={item.description} />,
+    watch: (
+      <TranslatingText translating={translating}>
+        <WatchStep query={query} />
+      </TranslatingText>
+    ),
+    understand: (
+      <UnderstandStep
+        description={item.description}
+        translating={translating}
+      />
+    ),
     notes: (
       <NotesStep
         notes={state.notes}
@@ -139,6 +169,7 @@ function StudyRoadmap({ item }: { item: ReviewItem }) {
       <PracticeStep
         item={item}
         title={title}
+        translating={translating}
         onPractice={() => update(toggleStep(state, "practice", true))}
       />
     ),
@@ -154,11 +185,18 @@ function StudyRoadmap({ item }: { item: ReviewItem }) {
         {copy.back}
       </Link>
 
-      <header className="space-y-3">
+      <ContentTranslationAnnouncer translation={translation} />
+      <ContentTranslationNotice translation={translation} />
+
+      <header className="space-y-3" aria-busy={translating || undefined}>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <p className="landing-tag text-text-base!">
-            {eyebrow ? `${copy.eyebrow} · ${eyebrow}` : copy.eyebrow}
-          </p>
+          {translating ? (
+            <TranslatingBadge />
+          ) : (
+            <p className="landing-tag text-text-base!">
+              {eyebrow ? `${copy.eyebrow} · ${eyebrow}` : copy.eyebrow}
+            </p>
+          )}
           <ReviewPriorityIndicator priority={item.priority} />
           {item.status === "learned" && (
             <span className="manrope rounded-full bg-jade-pale px-2.5 py-0.5 text-xs font-medium text-jade-deep">
@@ -166,9 +204,11 @@ function StudyRoadmap({ item }: { item: ReviewItem }) {
             </span>
           )}
         </div>
-        <h1 className="instrument-serif text-[1.75rem] leading-tight tracking-[-0.02em] wrap-break-word text-ink-black sm:text-4xl">
-          {title}
-        </h1>
+        <TranslatingText translating={translating}>
+          <h1 className="instrument-serif text-[1.75rem] leading-tight tracking-[-0.02em] wrap-break-word text-ink-black sm:text-4xl">
+            {title}
+          </h1>
+        </TranslatingText>
         <p className="manrope max-w-[60ch] text-sm leading-relaxed text-text-base">
           {copy.intro}
         </p>
@@ -299,7 +339,13 @@ function WatchStep({ query }: { query: string }) {
   );
 }
 
-function UnderstandStep({ description }: { description: string }) {
+function UnderstandStep({
+  description,
+  translating,
+}: {
+  description: string;
+  translating: boolean;
+}) {
   const { t } = useAppLocale();
   const copy = t.study.roadmap.steps.understand;
   return (
@@ -317,9 +363,11 @@ function UnderstandStep({ description }: { description: string }) {
       {description && (
         <div className="rounded-2xl border border-border-hairline px-4 py-3">
           <p className="text-xs font-semibold text-text-base">{copy.context}</p>
-          <p className="mt-1 text-sm leading-relaxed whitespace-pre-line text-ink-black">
-            {description}
-          </p>
+          <TranslatingText translating={translating}>
+            <p className="mt-1 text-sm leading-relaxed whitespace-pre-line text-ink-black">
+              {description}
+            </p>
+          </TranslatingText>
         </div>
       )}
     </div>
@@ -452,10 +500,13 @@ function AloneStep() {
 function PracticeStep({
   item,
   title,
+  translating,
   onPractice,
 }: {
   item: ReviewItem;
   title: string;
+  /** The topic is being re-fetched in the new language: actions wait. */
+  translating: boolean;
   onPractice: () => void;
 }) {
   const { t } = useAppLocale();
@@ -488,7 +539,7 @@ function PracticeStep({
             onPractice();
             void startReviewSession.start([item.id]);
           }}
-          disabled={startReviewSession.isStarting || offline}
+          disabled={startReviewSession.isStarting || offline || translating}
           title={hint}
           aria-busy={isStarting}
           aria-label={t.study.item.practiceLabel(title)}
@@ -511,7 +562,7 @@ function PracticeStep({
           onClick={() =>
             updateStatus.mutate({ itemId: item.id, status: "learned" })
           }
-          disabled={isUpdating || isStarting || offline}
+          disabled={isUpdating || isStarting || offline || translating}
           title={hint}
           aria-label={t.study.item.markLearnedLabel(title)}
           className={topicCardSecondaryActionClass}
