@@ -149,6 +149,11 @@ export class ReviewRepository {
     );
   }
 
+  async existsByIdAndUserId(id: string, userId: number): Promise<boolean> {
+    const count = await prisma.reviewItem.count({ where: { id, userId } });
+    return count > 0;
+  }
+
   async deleteByIdAndUserId(id: string, userId: number): Promise<boolean> {
     const result = await prisma.reviewItem.deleteMany({
       where: { id, userId },
