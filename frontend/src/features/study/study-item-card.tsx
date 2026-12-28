@@ -14,6 +14,7 @@ import { useAppLocale } from "@/features/app-locale/app-locale-provider";
 import { formatDate } from "@/features/app-locale/lib/format";
 import { useConfirmDialog } from "@/components/providers/confirm-dialog-provider";
 import { getTopicCardLabels } from "@/features/study/lib/format-topic-angle";
+import { RoadmapCardSummary } from "@/features/study/roadmap/roadmap-card-summary";
 import { studyRoadmapHref } from "@/features/study/roadmap/roadmap-state";
 import {
   StudyTopicCard,
@@ -81,6 +82,7 @@ export function StudyItemCard({
       selected={selectable && selected}
       translating={translating}
       index={index}
+      details={<RoadmapCardSummary roadmap={item.roadmap} />}
       meta={meta}
       metaAction={
         <button

@@ -34,6 +34,8 @@ type StudyTopicCardProps = {
   headingLevel?: HeadingLevel;
   /** Rendered at the start of the eyebrow row (e.g. a selection checkbox). */
   leading?: ReactNode;
+  /** Extra content under the description (e.g. the roadmap notes). */
+  details?: ReactNode;
   /** Small line under the description (date, learned on …). */
   meta?: ReactNode;
   /** Compact control at the end of the meta line (e.g. a delete icon). */
@@ -62,6 +64,7 @@ export function StudyTopicCard({
   item,
   headingLevel = 3,
   leading,
+  details,
   meta,
   metaAction,
   actions,
@@ -151,6 +154,8 @@ export function StudyTopicCard({
           </div>
         )}
       </TranslatingText>
+
+      {details}
 
       {(meta || metaAction || actions) && (
         <div className="mt-auto pt-4">
