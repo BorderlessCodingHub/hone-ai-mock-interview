@@ -1,14 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, Check, Loader2, Play } from "lucide-react";
+import { ArrowRight, BookOpen, Check, Loader2, Play } from "lucide-react";
 
 import { formatDate } from "@/features/app-locale/lib/format";
 import { getTopicCardLabels } from "@/features/study/lib/format-topic-angle";
+import { studyRoadmapHref } from "@/features/study/roadmap/roadmap-state";
 import {
   StudyTopicCard,
   topicCardPrimaryActionClass,
   topicCardSecondaryActionClass,
+  topicCardTertiaryActionClass,
 } from "@/features/study/study-topic-card";
 import { useStartReviewSession } from "@/features/study/use-start-review-session";
 import { useSessionQuota } from "@/lib/query/hooks/use-session-quota";
@@ -103,13 +105,21 @@ export function ReviewItemsGrid({
               }
               actions={
                 <>
+                  <Link
+                    href={studyRoadmapHref(item.id)}
+                    aria-label={t.study.roadmap.studyLabel(title)}
+                    className={topicCardPrimaryActionClass}
+                  >
+                    <BookOpen aria-hidden="true" className="h-3.5 w-3.5" />
+                    {t.study.roadmap.study}
+                  </Link>
                   {quotaExhausted ? (
                     // No study sessions left: send them to Study, which says
                     // when the next one opens, instead of a dead button.
                     <Link
                       href="/study"
                       title={t.study.item.practiceQuotaExhausted}
-                      className={topicCardPrimaryActionClass}
+                      className={topicCardSecondaryActionClass}
                     >
                       <Play aria-hidden="true" className="h-3.5 w-3.5" />
                       {t.study.item.practice}
@@ -124,7 +134,7 @@ export function ReviewItemsGrid({
                       title={offlineHint}
                       aria-busy={isStarting}
                       aria-label={t.study.item.practiceLabel(title)}
-                      className={topicCardPrimaryActionClass}
+                      className={topicCardSecondaryActionClass}
                     >
                       {isStarting ? (
                         <Loader2
@@ -152,7 +162,7 @@ export function ReviewItemsGrid({
                     }
                     title={offlineHint}
                     aria-label={t.study.item.markLearnedLabel(title)}
-                    className={topicCardSecondaryActionClass}
+                    className={topicCardTertiaryActionClass}
                   >
                     <Check aria-hidden="true" className="h-3.5 w-3.5" />
                     {t.study.item.markLearnedShort}

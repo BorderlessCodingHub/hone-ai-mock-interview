@@ -22,6 +22,10 @@ export const topicCardPrimaryActionClass =
 export const topicCardSecondaryActionClass =
   "inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-border-hairline px-3.5 py-2 text-xs font-medium text-ink-black transition-colors hover:bg-mist-gray focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jade focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50";
 
+/** Text-only action, the least prominent ("Mark learned" next to two pills). */
+export const topicCardTertiaryActionClass =
+  "inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-full px-2.5 py-2 text-xs font-medium text-text-base transition-colors hover:bg-mist-gray hover:text-ink-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jade focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50";
+
 type HeadingLevel = 2 | 3 | 4;
 
 type StudyTopicCardProps = {

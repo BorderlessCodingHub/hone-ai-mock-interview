@@ -1,15 +1,25 @@
 "use client";
 
-import { Check, Loader2, Play, RotateCcw, Trash2 } from "lucide-react";
+import Link from "next/link";
+import {
+  BookOpen,
+  Check,
+  Loader2,
+  Play,
+  RotateCcw,
+  Trash2,
+} from "lucide-react";
 
 import { useAppLocale } from "@/features/app-locale/app-locale-provider";
 import { formatDate } from "@/features/app-locale/lib/format";
 import { useConfirmDialog } from "@/components/providers/confirm-dialog-provider";
 import { getTopicCardLabels } from "@/features/study/lib/format-topic-angle";
+import { studyRoadmapHref } from "@/features/study/roadmap/roadmap-state";
 import {
   StudyTopicCard,
   topicCardPrimaryActionClass,
   topicCardSecondaryActionClass,
+  topicCardTertiaryActionClass,
 } from "@/features/study/study-topic-card";
 import type { ReviewItem } from "@/types/review-items";
 
@@ -102,6 +112,14 @@ export function StudyItemCard({
       actions={
         isActive ? (
           <>
+            <Link
+              href={studyRoadmapHref(item.id)}
+              aria-label={t.study.roadmap.studyLabel(title)}
+              className={topicCardPrimaryActionClass}
+            >
+              <BookOpen aria-hidden="true" className="h-3.5 w-3.5" />
+              {t.study.roadmap.study}
+            </Link>
             <button
               type="button"
               onClick={onPractice}
@@ -111,7 +129,7 @@ export function StudyItemCard({
               aria-describedby={
                 !onPractice ? practiceDisabledReasonId : undefined
               }
-              className={topicCardPrimaryActionClass}
+              className={topicCardSecondaryActionClass}
             >
               {isPracticing ? (
                 <Loader2
@@ -130,7 +148,7 @@ export function StudyItemCard({
               onClick={onMarkLearned}
               disabled={!onMarkLearned}
               aria-label={t.study.item.markLearnedLabel(title)}
-              className={topicCardSecondaryActionClass}
+              className={topicCardTertiaryActionClass}
             >
               <Check aria-hidden="true" className="h-3.5 w-3.5" />
               {t.study.item.markLearnedShort}
