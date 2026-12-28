@@ -22,21 +22,23 @@ export const study: StudyMessages = {
     loadingTopics: "Carregando tópicos…",
     topicsErrorTitle: "Os tópicos de estudo não carregaram",
     topicsErrorFallback: "Não foi possível carregar os tópicos de estudo",
-    emptyActiveTitle: "Nenhum tópico de estudo ativo ainda",
+    emptyActiveTitle: "Seus tópicos de estudo aparecem aqui",
     emptyActiveDescription:
-      "Faça uma entrevista simulada para gerar tópicos a partir do seu feedback.",
-    goToPractice: "Ir para Praticar",
+      "O Hone cria tópicos a partir dos pontos fracos das suas entrevistas. Faça uma entrevista e eles aparecem aqui.",
+    goToPractice: "Começar entrevista",
     emptyLearnedTitle: "Nenhum tópico aprendido ainda",
+    emptyLearnedDescription:
+      "Os tópicos que você marcar como aprendidos vêm para cá.",
     loadingAnswers: "Carregando respostas…",
     answersErrorTitle: "As respostas insuficientes não carregaram",
-    answersErrorFallback: "Não foi possível carregar as respostas insuficientes",
+    answersErrorFallback:
+      "Não foi possível carregar as respostas insuficientes",
     emptyAnswersTitle: "Nenhuma resposta insuficiente ainda",
     emptyAnswersDescription:
       "Respostas que precisam de mais trabalho aparecem aqui depois de uma entrevista simulada.",
   },
   selection: {
-    selected: (n: number) =>
-      n === 1 ? "1 selecionado" : `${n} selecionados`,
+    selected: (n: number) => (n === 1 ? "1 selecionado" : `${n} selecionados`),
     starting: "Iniciando…",
     start: "Iniciar sessão de revisão",
   },
@@ -96,7 +98,8 @@ export const study: StudyMessages = {
     errorFallback: "Não foi possível carregar as sessões anteriores",
     loadMoreFailed: "Não foi possível carregar mais sessões",
     emptyTitle: "Nenhuma sessão de revisão anterior",
-    emptyDescription: "Conclua uma sessão de revisão para montar seu histórico.",
+    emptyDescription:
+      "Conclua uma sessão de revisão para montar seu histórico.",
     loadMore: "Carregar mais",
     untitled: "Sessão sem título",
     completed: "Concluída",

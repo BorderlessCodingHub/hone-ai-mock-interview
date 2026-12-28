@@ -27,7 +27,14 @@ import { useReviewItems } from "@/lib/query/hooks/use-review-items";
 import { useSessionQuota } from "@/lib/query/hooks/use-session-quota";
 import { useUpdateReviewItemStatus } from "@/lib/query/hooks/use-update-review-item-status";
 import { useWeakAnswers } from "@/lib/query/hooks/use-weak-answers";
-import { AppEmptyState } from "@/components/app/app-empty-state";
+import {
+  AppEmptyState,
+  appEmptyStateActionClass,
+} from "@/components/app/app-empty-state";
+import {
+  EmptyStatePreview,
+  GhostCards,
+} from "@/components/app/empty-state-preview";
 import { AppPageHeader } from "@/components/app/app-page-header";
 import { AppErrorState } from "@/components/app/app-error-state";
 import {
@@ -229,11 +236,13 @@ export function StudyHubContent() {
               icon={<BookOpen className="h-6 w-6" />}
               title={t.study.hub.emptyActiveTitle}
               description={t.study.hub.emptyActiveDescription}
+              preview={
+                <EmptyStatePreview label={t.common.emptyPreview}>
+                  <GhostCards />
+                </EmptyStatePreview>
+              }
               action={
-                <Link
-                  href="/practice"
-                  className="inline-flex min-h-11 cursor-pointer items-center rounded-full bg-jade-deep px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-ink-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jade focus-visible:ring-offset-2"
-                >
+                <Link href="/practice" className={appEmptyStateActionClass}>
                   {t.study.hub.goToPractice}
                 </Link>
               }
@@ -245,7 +254,10 @@ export function StudyHubContent() {
           !reviewError &&
           items.length === 0 &&
           activeTab === "learned" && (
-            <AppEmptyState title={t.study.hub.emptyLearnedTitle} />
+            <AppEmptyState
+              title={t.study.hub.emptyLearnedTitle}
+              description={t.study.hub.emptyLearnedDescription}
+            />
           )}
 
         {activeTab !== "insufficient" &&
