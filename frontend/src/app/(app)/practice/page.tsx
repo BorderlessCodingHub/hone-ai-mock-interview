@@ -47,6 +47,7 @@ import { EndedEarlyBadge } from "@/features/interview/ended-early-badge";
 import { InterviewChat } from "@/features/interview/interview-chat";
 import { OpenInterviewDialog } from "@/features/interview/open-interview-dialog";
 import { JobDescriptionField } from "@/features/practice/job-description-field";
+import { EvaluationGuideLink } from "@/features/guide/evaluation-guide-link";
 import { PracticePanelRail } from "@/features/practice/practice-panel-rail";
 import {
   getStoredPracticePanelCollapsed,
@@ -664,6 +665,7 @@ function PracticeContent() {
                 )}
                 {copy.panel.startNew}
               </button>
+              <EvaluationGuideLink className="w-full justify-center" />
             </div>
           </div>
 

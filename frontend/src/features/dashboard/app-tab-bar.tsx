@@ -26,7 +26,7 @@ const TAB_ITEMS = [
 ] as const;
 
 /** The drawer's own pages: the blob rests on "More" while one is open. */
-const MORE_PATHS = ["/resumes", "/profile"];
+const MORE_PATHS = ["/resumes", "/profile", "/how-to-do-well"];
 
 const MORE_INDEX = TAB_ITEMS.length;
 

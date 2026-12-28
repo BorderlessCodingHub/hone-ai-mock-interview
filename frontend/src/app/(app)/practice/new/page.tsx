@@ -8,6 +8,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useAppLocale } from "@/features/app-locale/app-locale-provider";
 import { useOfflineLock } from "@/lib/use-offline-lock";
 import { AppShell } from "@/features/dashboard/app-shell";
+import { EvaluationGuideLink } from "@/features/guide/evaluation-guide-link";
 import { useAuth } from "@/features/auth/session-provider";
 import { getStoredResumeId } from "@/features/auth/session-storage";
 import { useInterviewLocale } from "@/features/interview-locale/use-interview-locale";
@@ -297,6 +298,9 @@ function NewSessionContent() {
       >
         {isSubmitting ? copy.newSession.starting : copy.newSession.start}
       </button>
+      <div className="flex justify-center">
+        <EvaluationGuideLink />
+      </div>
       <OpenInterviewDialog {...openInterviewDialogProps} />
     </div>
   );

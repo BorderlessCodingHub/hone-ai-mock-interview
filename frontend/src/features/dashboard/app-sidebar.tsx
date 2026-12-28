@@ -12,6 +12,7 @@ import {
   FileText,
   User,
   HelpCircle,
+  Target,
   Smartphone,
   X,
 } from "lucide-react";
@@ -30,6 +31,7 @@ const NAV_ITEMS = [
   { icon: BookOpen, labelKey: "study", href: "/study", tour: "tour-nav-study" },
   { icon: FileText, labelKey: "resumes", href: "/resumes", tour: "tour-nav-resumes" },
   { icon: User, labelKey: "profile", href: "/profile", tour: undefined },
+  { icon: Target, labelKey: "howToDoWell", href: "/how-to-do-well", tour: undefined },
   { icon: HelpCircle, labelKey: "howToUse", href: "/dashboard?tour=1", tour: undefined },
 ] as const;
 

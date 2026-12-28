@@ -11,6 +11,7 @@ export const shell: ShellMessages = {
     resumes: "Currículos",
     profile: "Perfil",
     howToUse: "Como usar",
+    howToDoWell: "Como ir bem",
   },
   appNavigation: "Navegação do app",
   closeNavigation: "Fechar navegação",

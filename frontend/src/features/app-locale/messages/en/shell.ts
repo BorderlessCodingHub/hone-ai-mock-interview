@@ -9,6 +9,7 @@ export const shell = {
     resumes: "Resumes",
     profile: "Profile",
     howToUse: "How to use",
+    howToDoWell: "How to do well",
   },
   appNavigation: "App navigation",
   closeNavigation: "Close navigation",
