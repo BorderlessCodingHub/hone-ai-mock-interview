@@ -36,6 +36,18 @@ import { useSessions } from "@/lib/query/hooks/use-sessions";
 
 const TABS = ["overview", "feedback"] as const;
 
+type HeroCopy = ReturnType<typeof useAppLocale>["t"]["dashboard"]["hero"];
+
+/** "Welcome back" only once there is something to come back to. */
+function greeting(
+  copy: HeroCopy,
+  name: string | undefined,
+  hasSessions: boolean,
+): string {
+  if (hasSessions) return name ? copy.greeting(name) : copy.greetingNoName;
+  return name ? copy.welcome(name) : copy.welcomeNoName;
+}
+
 export default function DashboardPage() {
   const { user, isAuthenticated } = useAuth();
   const { t } = useAppLocale();
@@ -164,11 +176,7 @@ export default function DashboardPage() {
               step={nextStep}
               unfinished={unfinished}
               hasSessions={hasSessions}
-              greeting={
-                user?.name
-                  ? t.dashboard.hero.greeting(user.name)
-                  : t.dashboard.hero.greetingNoName
-              }
+              greeting={greeting(t.dashboard.hero, user?.name, hasSessions)}
             />
 
             {shouldShowGetStartedTips(sessions) && <GetStartedTips />}

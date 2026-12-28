@@ -11,6 +11,8 @@ export const dashboard: DashboardMessages = {
   hero: {
     greeting: (name: string) => `Que bom te ver de novo, ${name}.`,
     greetingNoName: "Que bom te ver de novo.",
+    welcome: (name: string) => `Boas-vindas, ${name}.`,
+    welcomeNoName: "Boas-vindas ao Hone.",
   },
   nextStep: {
     eyebrow: "Seu próximo passo",

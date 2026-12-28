@@ -9,6 +9,9 @@ export const dashboard = {
   hero: {
     greeting: (name: string) => `Welcome back, ${name}.`,
     greetingNoName: "Welcome back.",
+    /** First visit: no interviews yet. */
+    welcome: (name: string) => `Welcome, ${name}.`,
+    welcomeNoName: "Welcome to Hone.",
   },
   nextStep: {
     eyebrow: "Your next step",
