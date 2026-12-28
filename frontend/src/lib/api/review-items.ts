@@ -7,6 +7,13 @@ import type {
   StudyRoadmapResponse,
 } from "@/types/review-items";
 
+import type {
+  AnswerFlashcardResponse,
+  FlashcardField,
+  FlashcardResult,
+  ListFlashcardsResponse,
+} from "@/types/flashcards";
+
 import { apiRequest } from "./client";
 
 export const reviewItemsApi = {
@@ -44,6 +51,28 @@ export const reviewItemsApi = {
         body: { done: roadmap.done, notes: roadmap.notes },
         token,
       },
+    );
+  },
+
+  /** Due flashcards; `until` is the end of the user's local day. */
+  listFlashcards(token: string, until: string) {
+    return apiRequest<ListFlashcardsResponse>(
+      `/api/review-items/flashcards?until=${encodeURIComponent(until)}`,
+      { token },
+    );
+  },
+
+  answerFlashcard(
+    token: string,
+    body: {
+      reviewItemId: string;
+      field: FlashcardField;
+      result: FlashcardResult;
+    },
+  ) {
+    return apiRequest<AnswerFlashcardResponse>(
+      "/api/review-items/flashcards/answers",
+      { method: "POST", body, token },
     );
   },
 

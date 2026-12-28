@@ -11,6 +11,7 @@ export const queryKeys = {
   // Not under "review-items": invalidating the lists must not refetch it
   // and overwrite what the user is typing.
   studyRoadmap: (itemId: string) => ["study-roadmap", itemId] as const,
+  flashcards: ["flashcards"] as const,
   reviewSession: (sessionId: string) => ["review-sessions", sessionId] as const,
   reviewSessionsList: (filter: string) =>
     ["review-sessions", "list", filter] as const,
