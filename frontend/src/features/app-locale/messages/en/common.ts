@@ -36,6 +36,8 @@ export const common = {
   required: "Required",
   none: "None",
   comingSoon: "Coming soon",
+  /** Tag on the faint sketch an empty area shows before there is data. */
+  emptyPreview: "Preview",
   /** AI-generated text being re-fetched in the new UI language. */
   translation: {
     translating: "Translating…",

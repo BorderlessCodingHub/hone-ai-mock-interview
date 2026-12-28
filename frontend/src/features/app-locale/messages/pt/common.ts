@@ -34,6 +34,7 @@ export const common: CommonMessages = {
   required: "Obrigatório",
   none: "Nenhum",
   comingSoon: "Em breve",
+  emptyPreview: "Prévia",
   translation: {
     translating: "Traduzindo…",
     announce: "Traduzindo itens de estudo",
