@@ -34,10 +34,23 @@ import { useResumes } from "@/lib/query/hooks/use-resumes";
 import { useReviewItems } from "@/lib/query/hooks/use-review-items";
 import { useContentTranslation } from "@/lib/query/hooks/use-content-translation";
 import { useSessions } from "@/lib/query/hooks/use-sessions";
+import type { SessionSummary } from "@/types/interview";
 
 const TABS = ["overview", "feedback"] as const;
 
 type HeroCopy = ReturnType<typeof useAppLocale>["t"]["dashboard"]["hero"];
+
+/** The most recently started finished interview, if any. */
+function latestFinished(sessions: SessionSummary[]): SessionSummary | null {
+  return (
+    sessions
+      .filter((session) => session.isFinished)
+      .sort(
+        (a, b) =>
+          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+      )[0] ?? null
+  );
+}
 
 /** "Welcome back" only once there is something to come back to. */
 function greeting(
@@ -64,6 +77,7 @@ export default function DashboardPage() {
   const reviewItems = reviewQuery.data?.reviewItems ?? [];
   const hasSessions = sessions.length > 0;
   const hasFinished = sessions.some((session) => session.isFinished);
+  const latestFinishedLevel = latestFinished(sessions)?.level ?? null;
   // A failed résumé list skips that rule instead of blocking the page.
   const resumes = resumesQuery.data?.resumes ?? null;
   const nextStep = deriveNextStep({ resumes, sessions, reviewItems });
@@ -178,6 +192,7 @@ export default function DashboardPage() {
               step={nextStep}
               unfinished={unfinished}
               hasSessions={hasSessions}
+              expectationLevel={latestFinishedLevel}
               greeting={greeting(t.dashboard.hero, user?.name, hasSessions)}
             />
 

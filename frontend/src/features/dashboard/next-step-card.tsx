@@ -12,12 +12,13 @@ import {
 } from "lucide-react";
 
 import { useAppLocale } from "@/features/app-locale/app-locale-provider";
+import { LevelExpectationLine } from "@/features/guide/level-expectation";
 import { toDisplayTurns } from "@/features/interview/lib/display-turns";
 import { getTopicCardLabels } from "@/features/study/lib/format-topic-angle";
 import { useStartReviewSession } from "@/features/study/use-start-review-session";
 import { useSessionQuota } from "@/lib/query/hooks/use-session-quota";
 import { useOfflineLock } from "@/lib/use-offline-lock";
-import type { SessionSummary } from "@/types/interview";
+import type { InterviewLevel, SessionSummary } from "@/types/interview";
 
 import type { NextStep } from "./lib/next-step";
 
@@ -39,6 +40,8 @@ type NextStepCardProps = {
   unfinished: SessionSummary | null;
   hasSessions: boolean;
   greeting: string;
+  /** Level of the latest finished interview; null before the first one. */
+  expectationLevel?: InterviewLevel | null;
 };
 
 /**
@@ -50,6 +53,7 @@ export function NextStepCard({
   unfinished,
   hasSessions,
   greeting,
+  expectationLevel = null,
 }: NextStepCardProps) {
   const { t } = useAppLocale();
   const copy = t.dashboard.nextStep;
@@ -120,6 +124,11 @@ export function NextStepCard({
             </Link>
           )}
         </div>
+        {expectationLevel && (
+          <div className="border-t border-jade-mist pt-4">
+            <LevelExpectationLine level={expectationLevel} />
+          </div>
+        )}
       </div>
     </section>
   );

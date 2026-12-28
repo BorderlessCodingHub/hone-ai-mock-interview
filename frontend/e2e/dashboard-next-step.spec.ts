@@ -70,7 +70,7 @@ test("an unfinished interview comes first, shown once", async ({ page }) => {
   ).toHaveAttribute("href", new RegExp(`/interview/${UNFINISHED_ID}$`));
   // The secondary action is a new interview, not the same link again.
   await expect(card.getByRole("link", { name: "New interview" })).toBeVisible();
-  await expect(card.getByRole("link")).toHaveCount(2);
+  await expect(card.getByRole("link", { name: /interview/i })).toHaveCount(2);
   expect(unhandled).toEqual([]);
 });
 
