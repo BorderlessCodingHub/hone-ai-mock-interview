@@ -134,11 +134,6 @@ export function StudyHubContent() {
     });
   }
 
-  function handleMarkLearned(itemId: string) {
-    removeFromSelection(setSelectedIds, itemId);
-    updateStatus.mutate({ itemId, status: "learned" });
-  }
-
   function handleReactivate(itemId: string) {
     updateStatus.mutate({ itemId, status: "active" });
   }
@@ -282,27 +277,6 @@ export function StudyHubContent() {
                     onSelectToggle={
                       showSelection && !isItemPending(item.id)
                         ? () => handleSelectToggle(item.id)
-                        : undefined
-                    }
-                    onPractice={
-                      !offline &&
-                      !quotaExhausted &&
-                      !startReviewSession.isStarting &&
-                      !isItemPending(item.id)
-                        ? () =>
-                            void startReviewSession.start([item.id], {
-                              onNotFound: () =>
-                                removeFromSelection(setSelectedIds, item.id),
-                            })
-                        : undefined
-                    }
-                    isPracticing={startReviewSession.isStartingItem(item.id)}
-                    practiceDisabledReasonId={
-                      quotaExhausted ? STUDY_QUOTA_NOTICE_ID : undefined
-                    }
-                    onMarkLearned={
-                      !offline && !isItemPending(item.id)
-                        ? () => void handleMarkLearned(item.id)
                         : undefined
                     }
                     onReactivate={
