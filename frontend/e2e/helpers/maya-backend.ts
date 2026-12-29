@@ -1,4 +1,5 @@
 import type { StubHandler } from "./api";
+import { evolutionFor } from "./dashboard-backend";
 
 // A read-only backend for Maya with a few finished interviews, study topics
 // and one interview in progress: enough content for every app page to
@@ -136,6 +137,18 @@ export function createMayaBackend(locale: "en" | "pt" = "en"): StubHandler {
         return { json: { weakAnswers } };
       case "GET /api/review-sessions":
         return { json: { sessions: [], page: 1, limit: 20, hasMore: false } };
+      case "GET /api/review-items/flashcards":
+        return {
+          json: {
+            cards: [],
+            dueCount: 0,
+            totalCards: 0,
+            noteCards: 0,
+            nextDueAt: null,
+          },
+        };
+      case "GET /api/dashboard/evolution":
+        return { json: evolutionFor("newUser") };
       default:
         if (method === "GET" && path.startsWith("/api/interview/sessions/")) {
           const session = sessions.find((s) => path.includes(s.id));

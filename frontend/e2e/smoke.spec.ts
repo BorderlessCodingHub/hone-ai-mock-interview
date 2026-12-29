@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { stubApi, type SseEvent, type StubHandler } from "./helpers/api";
+import { evolutionFor } from "./helpers/dashboard-backend";
 import { signIn } from "./helpers/session";
 
 // The main journey, through the UI: sign in, upload a résumé, answer one
@@ -196,6 +197,8 @@ function createFakeBackend(): StubHandler {
         };
       case "GET /api/weak-answers":
         return { json: { weakAnswers: [] } };
+      case "GET /api/dashboard/evolution":
+        return { json: evolutionFor("newUser") };
       case "GET /api/review-sessions":
         return { json: { sessions: [], page: 1, limit: 20, hasMore: false } };
       default:
