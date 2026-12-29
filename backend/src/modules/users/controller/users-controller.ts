@@ -1,5 +1,8 @@
 import type { UsersService } from "@/modules/users/service/users-service";
-import type { UpdateInterviewLocaleInput } from "@/modules/users/validations/users-schemas";
+import type {
+  UpdateInterviewLocaleInput,
+  UpdateWeeklyGoalInput,
+} from "@/modules/users/validations/users-schemas";
 import type { Request, Response } from "express";
 
 export class UsersController {
@@ -12,6 +15,15 @@ export class UsersController {
 
   completeTutorial = async (req: Request, res: Response): Promise<void> => {
     const result = await this.usersService.completeTutorial(req.userId!);
+    res.status(200).json(result);
+  };
+
+  updateWeeklyGoal = async (req: Request, res: Response): Promise<void> => {
+    const { weeklyGoal } = req.body as UpdateWeeklyGoalInput;
+    const result = await this.usersService.updateWeeklyGoal(
+      req.userId!,
+      weeklyGoal,
+    );
     res.status(200).json(result);
   };
 

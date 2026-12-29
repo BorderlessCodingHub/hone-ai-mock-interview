@@ -1,4 +1,7 @@
-import { updateInterviewLocaleSchema } from "@/modules/users/validations/users-schemas";
+import {
+  updateInterviewLocaleSchema,
+  updateWeeklyGoalSchema,
+} from "@/modules/users/validations/users-schemas";
 import { asyncHandler, validate } from "@/shared";
 import type { Router } from "express";
 
@@ -13,6 +16,12 @@ export default function usersRoutes(router: Router): void {
     "/me/interview-locale",
     validate(updateInterviewLocaleSchema),
     asyncHandler(controller.updateInterviewLocale),
+  );
+
+  router.patch(
+    "/me/weekly-goal",
+    validate(updateWeeklyGoalSchema),
+    asyncHandler(controller.updateWeeklyGoal),
   );
 
   router.patch("/me/tutorial", asyncHandler(controller.completeTutorial));

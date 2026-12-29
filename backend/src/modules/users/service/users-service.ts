@@ -22,6 +22,14 @@ export class UsersService {
     return { interviewLocale: locale };
   }
 
+  async updateWeeklyGoal(
+    userId: number,
+    weeklyGoal: number | null,
+  ): Promise<{ weeklyGoal: number | null }> {
+    await this.userRepository.updateWeeklyGoal(userId, weeklyGoal);
+    return { weeklyGoal };
+  }
+
   async completeTutorial(
     userId: number,
   ): Promise<{ hasCompletedTutorial: boolean }> {

@@ -41,6 +41,7 @@ function makeUser(): User {
     password: null,
     interviewLocale: null,
     hasCompletedTutorial: false,
+    weeklyGoal: null,
     createdAt: new Date(),
     updatedAt: new Date(),
   };

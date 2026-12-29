@@ -6,6 +6,8 @@ model User {
   password        String?
   interviewLocale InterviewLocale? @map("interview_locale")
   hasCompletedTutorial Boolean     @default(false) @map("has_completed_tutorial")
+  /// Interviews per week the user aims for; null until they set one.
+  weeklyGoal      Int?             @map("weekly_goal")
   createdAt       DateTime         @default(now())
   updatedAt       DateTime         @updatedAt
 

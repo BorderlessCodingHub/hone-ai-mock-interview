@@ -14,6 +14,7 @@ function makeUser(overrides?: Partial<User>): User {
     password: null,
     interviewLocale: "en",
     hasCompletedTutorial: false,
+    weeklyGoal: null,
     createdAt: new Date(),
     updatedAt: new Date(),
     ...overrides,

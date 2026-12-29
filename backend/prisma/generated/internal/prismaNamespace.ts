@@ -1957,6 +1957,7 @@ export const UserScalarFieldEnum = {
   password: 'password',
   interviewLocale: 'interviewLocale',
   hasCompletedTutorial: 'hasCompletedTutorial',
+  weeklyGoal: 'weeklyGoal',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const

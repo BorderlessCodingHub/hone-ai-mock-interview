@@ -9,6 +9,8 @@ export type User = {
   password: string | null;
   interviewLocale: InterviewLocale | null;
   hasCompletedTutorial: boolean;
+  /** Interviews per week the user aims for; null until they set one. */
+  weeklyGoal: number | null;
   createdAt: Date;
   updatedAt: Date;
 };

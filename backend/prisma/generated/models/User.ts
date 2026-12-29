@@ -28,10 +28,12 @@ export type AggregateUser = {
 
 export type UserAvgAggregateOutputType = {
   id: number | null
+  weeklyGoal: number | null
 }
 
 export type UserSumAggregateOutputType = {
   id: number | null
+  weeklyGoal: number | null
 }
 
 export type UserMinAggregateOutputType = {
@@ -42,6 +44,7 @@ export type UserMinAggregateOutputType = {
   password: string | null
   interviewLocale: $Enums.InterviewLocale | null
   hasCompletedTutorial: boolean | null
+  weeklyGoal: number | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -54,6 +57,7 @@ export type UserMaxAggregateOutputType = {
   password: string | null
   interviewLocale: $Enums.InterviewLocale | null
   hasCompletedTutorial: boolean | null
+  weeklyGoal: number | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -66,6 +70,7 @@ export type UserCountAggregateOutputType = {
   password: number
   interviewLocale: number
   hasCompletedTutorial: number
+  weeklyGoal: number
   createdAt: number
   updatedAt: number
   _all: number
@@ -74,10 +79,12 @@ export type UserCountAggregateOutputType = {
 
 export type UserAvgAggregateInputType = {
   id?: true
+  weeklyGoal?: true
 }
 
 export type UserSumAggregateInputType = {
   id?: true
+  weeklyGoal?: true
 }
 
 export type UserMinAggregateInputType = {
@@ -88,6 +95,7 @@ export type UserMinAggregateInputType = {
   password?: true
   interviewLocale?: true
   hasCompletedTutorial?: true
+  weeklyGoal?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -100,6 +108,7 @@ export type UserMaxAggregateInputType = {
   password?: true
   interviewLocale?: true
   hasCompletedTutorial?: true
+  weeklyGoal?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -112,6 +121,7 @@ export type UserCountAggregateInputType = {
   password?: true
   interviewLocale?: true
   hasCompletedTutorial?: true
+  weeklyGoal?: true
   createdAt?: true
   updatedAt?: true
   _all?: true
@@ -211,6 +221,7 @@ export type UserGroupByOutputType = {
   password: string | null
   interviewLocale: $Enums.InterviewLocale | null
   hasCompletedTutorial: boolean
+  weeklyGoal: number | null
   createdAt: Date
   updatedAt: Date
   _count: UserCountAggregateOutputType | null
@@ -246,6 +257,7 @@ export type UserWhereInput = {
   password?: Prisma.StringNullableFilter<"User"> | string | null
   interviewLocale?: Prisma.EnumInterviewLocaleNullableFilter<"User"> | $Enums.InterviewLocale | null
   hasCompletedTutorial?: Prisma.BoolFilter<"User"> | boolean
+  weeklyGoal?: Prisma.IntNullableFilter<"User"> | number | null
   createdAt?: Prisma.DateTimeFilter<"User"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"User"> | Date | string
   resumes?: Prisma.ResumeListRelationFilter
@@ -271,6 +283,7 @@ export type UserOrderByWithRelationInput = {
   password?: Prisma.SortOrderInput | Prisma.SortOrder
   interviewLocale?: Prisma.SortOrderInput | Prisma.SortOrder
   hasCompletedTutorial?: Prisma.SortOrder
+  weeklyGoal?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   resumes?: Prisma.ResumeOrderByRelationAggregateInput
@@ -299,6 +312,7 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   password?: Prisma.StringNullableFilter<"User"> | string | null
   interviewLocale?: Prisma.EnumInterviewLocaleNullableFilter<"User"> | $Enums.InterviewLocale | null
   hasCompletedTutorial?: Prisma.BoolFilter<"User"> | boolean
+  weeklyGoal?: Prisma.IntNullableFilter<"User"> | number | null
   createdAt?: Prisma.DateTimeFilter<"User"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"User"> | Date | string
   resumes?: Prisma.ResumeListRelationFilter
@@ -324,6 +338,7 @@ export type UserOrderByWithAggregationInput = {
   password?: Prisma.SortOrderInput | Prisma.SortOrder
   interviewLocale?: Prisma.SortOrderInput | Prisma.SortOrder
   hasCompletedTutorial?: Prisma.SortOrder
+  weeklyGoal?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   _count?: Prisma.UserCountOrderByAggregateInput
@@ -344,6 +359,7 @@ export type UserScalarWhereWithAggregatesInput = {
   password?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
   interviewLocale?: Prisma.EnumInterviewLocaleNullableWithAggregatesFilter<"User"> | $Enums.InterviewLocale | null
   hasCompletedTutorial?: Prisma.BoolWithAggregatesFilter<"User"> | boolean
+  weeklyGoal?: Prisma.IntNullableWithAggregatesFilter<"User"> | number | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"User"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"User"> | Date | string
 }
@@ -355,6 +371,7 @@ export type UserCreateInput = {
   password?: string | null
   interviewLocale?: $Enums.InterviewLocale | null
   hasCompletedTutorial?: boolean
+  weeklyGoal?: number | null
   createdAt?: Date | string
   updatedAt?: Date | string
   resumes?: Prisma.ResumeCreateNestedManyWithoutUserInput
@@ -380,6 +397,7 @@ export type UserUncheckedCreateInput = {
   password?: string | null
   interviewLocale?: $Enums.InterviewLocale | null
   hasCompletedTutorial?: boolean
+  weeklyGoal?: number | null
   createdAt?: Date | string
   updatedAt?: Date | string
   resumes?: Prisma.ResumeUncheckedCreateNestedManyWithoutUserInput
@@ -404,6 +422,7 @@ export type UserUpdateInput = {
   password?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   interviewLocale?: Prisma.NullableEnumInterviewLocaleFieldUpdateOperationsInput | $Enums.InterviewLocale | null
   hasCompletedTutorial?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  weeklyGoal?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   resumes?: Prisma.ResumeUpdateManyWithoutUserNestedInput
@@ -429,6 +448,7 @@ export type UserUncheckedUpdateInput = {
   password?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   interviewLocale?: Prisma.NullableEnumInterviewLocaleFieldUpdateOperationsInput | $Enums.InterviewLocale | null
   hasCompletedTutorial?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  weeklyGoal?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   resumes?: Prisma.ResumeUncheckedUpdateManyWithoutUserNestedInput
@@ -454,6 +474,7 @@ export type UserCreateManyInput = {
   password?: string | null
   interviewLocale?: $Enums.InterviewLocale | null
   hasCompletedTutorial?: boolean
+  weeklyGoal?: number | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -465,6 +486,7 @@ export type UserUpdateManyMutationInput = {
   password?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   interviewLocale?: Prisma.NullableEnumInterviewLocaleFieldUpdateOperationsInput | $Enums.InterviewLocale | null
   hasCompletedTutorial?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  weeklyGoal?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -477,6 +499,7 @@ export type UserUncheckedUpdateManyInput = {
   password?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   interviewLocale?: Prisma.NullableEnumInterviewLocaleFieldUpdateOperationsInput | $Enums.InterviewLocale | null
   hasCompletedTutorial?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  weeklyGoal?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -494,12 +517,14 @@ export type UserCountOrderByAggregateInput = {
   password?: Prisma.SortOrder
   interviewLocale?: Prisma.SortOrder
   hasCompletedTutorial?: Prisma.SortOrder
+  weeklyGoal?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
 
 export type UserAvgOrderByAggregateInput = {
   id?: Prisma.SortOrder
+  weeklyGoal?: Prisma.SortOrder
 }
 
 export type UserMaxOrderByAggregateInput = {
@@ -510,6 +535,7 @@ export type UserMaxOrderByAggregateInput = {
   password?: Prisma.SortOrder
   interviewLocale?: Prisma.SortOrder
   hasCompletedTutorial?: Prisma.SortOrder
+  weeklyGoal?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -522,12 +548,14 @@ export type UserMinOrderByAggregateInput = {
   password?: Prisma.SortOrder
   interviewLocale?: Prisma.SortOrder
   hasCompletedTutorial?: Prisma.SortOrder
+  weeklyGoal?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
 
 export type UserSumOrderByAggregateInput = {
   id?: Prisma.SortOrder
+  weeklyGoal?: Prisma.SortOrder
 }
 
 export type UserCreateNestedOneWithoutResumesInput = {
@@ -688,6 +716,14 @@ export type NullableEnumInterviewLocaleFieldUpdateOperationsInput = {
   set?: $Enums.InterviewLocale | null
 }
 
+export type NullableIntFieldUpdateOperationsInput = {
+  set?: number | null
+  increment?: number
+  decrement?: number
+  multiply?: number
+  divide?: number
+}
+
 export type UserCreateNestedOneWithoutSessionQuotaEventsInput = {
   create?: Prisma.XOR<Prisma.UserCreateWithoutSessionQuotaEventsInput, Prisma.UserUncheckedCreateWithoutSessionQuotaEventsInput>
   connectOrCreate?: Prisma.UserCreateOrConnectWithoutSessionQuotaEventsInput
@@ -723,6 +759,7 @@ export type UserCreateWithoutResumesInput = {
   password?: string | null
   interviewLocale?: $Enums.InterviewLocale | null
   hasCompletedTutorial?: boolean
+  weeklyGoal?: number | null
   createdAt?: Date | string
   updatedAt?: Date | string
   interviewSessions?: Prisma.InterviewSessionCreateNestedManyWithoutUserInput
@@ -747,6 +784,7 @@ export type UserUncheckedCreateWithoutResumesInput = {
   password?: string | null
   interviewLocale?: $Enums.InterviewLocale | null
   hasCompletedTutorial?: boolean
+  weeklyGoal?: number | null
   createdAt?: Date | string
   updatedAt?: Date | string
   interviewSessions?: Prisma.InterviewSessionUncheckedCreateNestedManyWithoutUserInput
@@ -786,6 +824,7 @@ export type UserUpdateWithoutResumesInput = {
   password?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   interviewLocale?: Prisma.NullableEnumInterviewLocaleFieldUpdateOperationsInput | $Enums.InterviewLocale | null
   hasCompletedTutorial?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  weeklyGoal?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   interviewSessions?: Prisma.InterviewSessionUpdateManyWithoutUserNestedInput
@@ -810,6 +849,7 @@ export type UserUncheckedUpdateWithoutResumesInput = {
   password?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   interviewLocale?: Prisma.NullableEnumInterviewLocaleFieldUpdateOperationsInput | $Enums.InterviewLocale | null
   hasCompletedTutorial?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  weeklyGoal?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   interviewSessions?: Prisma.InterviewSessionUncheckedUpdateManyWithoutUserNestedInput
@@ -833,6 +873,7 @@ export type UserCreateWithoutInterviewSessionsInput = {
   password?: string | null
   interviewLocale?: $Enums.InterviewLocale | null
   hasCompletedTutorial?: boolean
+  weeklyGoal?: number | null
   createdAt?: Date | string
   updatedAt?: Date | string
   resumes?: Prisma.ResumeCreateNestedManyWithoutUserInput
@@ -857,6 +898,7 @@ export type UserUncheckedCreateWithoutInterviewSessionsInput = {
   password?: string | null
   interviewLocale?: $Enums.InterviewLocale | null
   hasCompletedTutorial?: boolean
+  weeklyGoal?: number | null
   createdAt?: Date | string
   updatedAt?: Date | string
   resumes?: Prisma.ResumeUncheckedCreateNestedManyWithoutUserInput
@@ -896,6 +938,7 @@ export type UserUpdateWithoutInterviewSessionsInput = {
   password?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   interviewLocale?: Prisma.NullableEnumInterviewLocaleFieldUpdateOperationsInput | $Enums.InterviewLocale | null
   hasCompletedTutorial?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  weeklyGoal?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   resumes?: Prisma.ResumeUpdateManyWithoutUserNestedInput
@@ -920,6 +963,7 @@ export type UserUncheckedUpdateWithoutInterviewSessionsInput = {
   password?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   interviewLocale?: Prisma.NullableEnumInterviewLocaleFieldUpdateOperationsInput | $Enums.InterviewLocale | null
   hasCompletedTutorial?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  weeklyGoal?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   resumes?: Prisma.ResumeUncheckedUpdateManyWithoutUserNestedInput
@@ -943,6 +987,7 @@ export type UserCreateWithoutReviewItemsInput = {
   password?: string | null
   interviewLocale?: $Enums.InterviewLocale | null
   hasCompletedTutorial?: boolean
+  weeklyGoal?: number | null
   createdAt?: Date | string
   updatedAt?: Date | string
   resumes?: Prisma.ResumeCreateNestedManyWithoutUserInput
@@ -967,6 +1012,7 @@ export type UserUncheckedCreateWithoutReviewItemsInput = {
   password?: string | null
   interviewLocale?: $Enums.InterviewLocale | null
   hasCompletedTutorial?: boolean
+  weeklyGoal?: number | null
   createdAt?: Date | string
   updatedAt?: Date | string
   resumes?: Prisma.ResumeUncheckedCreateNestedManyWithoutUserInput
@@ -1006,6 +1052,7 @@ export type UserUpdateWithoutReviewItemsInput = {
   password?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   interviewLocale?: Prisma.NullableEnumInterviewLocaleFieldUpdateOperationsInput | $Enums.InterviewLocale | null
   hasCompletedTutorial?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  weeklyGoal?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   resumes?: Prisma.ResumeUpdateManyWithoutUserNestedInput
@@ -1030,6 +1077,7 @@ export type UserUncheckedUpdateWithoutReviewItemsInput = {
   password?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   interviewLocale?: Prisma.NullableEnumInterviewLocaleFieldUpdateOperationsInput | $Enums.InterviewLocale | null
   hasCompletedTutorial?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  weeklyGoal?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   resumes?: Prisma.ResumeUncheckedUpdateManyWithoutUserNestedInput
@@ -1053,6 +1101,7 @@ export type UserCreateWithoutStudyRoadmapsInput = {
   password?: string | null
   interviewLocale?: $Enums.InterviewLocale | null
   hasCompletedTutorial?: boolean
+  weeklyGoal?: number | null
   createdAt?: Date | string
   updatedAt?: Date | string
   resumes?: Prisma.ResumeCreateNestedManyWithoutUserInput
@@ -1077,6 +1126,7 @@ export type UserUncheckedCreateWithoutStudyRoadmapsInput = {
   password?: string | null
   interviewLocale?: $Enums.InterviewLocale | null
   hasCompletedTutorial?: boolean
+  weeklyGoal?: number | null
   createdAt?: Date | string
   updatedAt?: Date | string
   resumes?: Prisma.ResumeUncheckedCreateNestedManyWithoutUserInput
@@ -1116,6 +1166,7 @@ export type UserUpdateWithoutStudyRoadmapsInput = {
   password?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   interviewLocale?: Prisma.NullableEnumInterviewLocaleFieldUpdateOperationsInput | $Enums.InterviewLocale | null
   hasCompletedTutorial?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  weeklyGoal?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   resumes?: Prisma.ResumeUpdateManyWithoutUserNestedInput
@@ -1140,6 +1191,7 @@ export type UserUncheckedUpdateWithoutStudyRoadmapsInput = {
   password?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   interviewLocale?: Prisma.NullableEnumInterviewLocaleFieldUpdateOperationsInput | $Enums.InterviewLocale | null
   hasCompletedTutorial?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  weeklyGoal?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   resumes?: Prisma.ResumeUncheckedUpdateManyWithoutUserNestedInput
@@ -1163,6 +1215,7 @@ export type UserCreateWithoutFlashcardReviewsInput = {
   password?: string | null
   interviewLocale?: $Enums.InterviewLocale | null
   hasCompletedTutorial?: boolean
+  weeklyGoal?: number | null
   createdAt?: Date | string
   updatedAt?: Date | string
   resumes?: Prisma.ResumeCreateNestedManyWithoutUserInput
@@ -1187,6 +1240,7 @@ export type UserUncheckedCreateWithoutFlashcardReviewsInput = {
   password?: string | null
   interviewLocale?: $Enums.InterviewLocale | null
   hasCompletedTutorial?: boolean
+  weeklyGoal?: number | null
   createdAt?: Date | string
   updatedAt?: Date | string
   resumes?: Prisma.ResumeUncheckedCreateNestedManyWithoutUserInput
@@ -1226,6 +1280,7 @@ export type UserUpdateWithoutFlashcardReviewsInput = {
   password?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   interviewLocale?: Prisma.NullableEnumInterviewLocaleFieldUpdateOperationsInput | $Enums.InterviewLocale | null
   hasCompletedTutorial?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  weeklyGoal?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   resumes?: Prisma.ResumeUpdateManyWithoutUserNestedInput
@@ -1250,6 +1305,7 @@ export type UserUncheckedUpdateWithoutFlashcardReviewsInput = {
   password?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   interviewLocale?: Prisma.NullableEnumInterviewLocaleFieldUpdateOperationsInput | $Enums.InterviewLocale | null
   hasCompletedTutorial?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  weeklyGoal?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   resumes?: Prisma.ResumeUncheckedUpdateManyWithoutUserNestedInput
@@ -1273,6 +1329,7 @@ export type UserCreateWithoutReviewSessionsInput = {
   password?: string | null
   interviewLocale?: $Enums.InterviewLocale | null
   hasCompletedTutorial?: boolean
+  weeklyGoal?: number | null
   createdAt?: Date | string
   updatedAt?: Date | string
   resumes?: Prisma.ResumeCreateNestedManyWithoutUserInput
@@ -1297,6 +1354,7 @@ export type UserUncheckedCreateWithoutReviewSessionsInput = {
   password?: string | null
   interviewLocale?: $Enums.InterviewLocale | null
   hasCompletedTutorial?: boolean
+  weeklyGoal?: number | null
   createdAt?: Date | string
   updatedAt?: Date | string
   resumes?: Prisma.ResumeUncheckedCreateNestedManyWithoutUserInput
@@ -1336,6 +1394,7 @@ export type UserUpdateWithoutReviewSessionsInput = {
   password?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   interviewLocale?: Prisma.NullableEnumInterviewLocaleFieldUpdateOperationsInput | $Enums.InterviewLocale | null
   hasCompletedTutorial?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  weeklyGoal?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   resumes?: Prisma.ResumeUpdateManyWithoutUserNestedInput
@@ -1360,6 +1419,7 @@ export type UserUncheckedUpdateWithoutReviewSessionsInput = {
   password?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   interviewLocale?: Prisma.NullableEnumInterviewLocaleFieldUpdateOperationsInput | $Enums.InterviewLocale | null
   hasCompletedTutorial?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  weeklyGoal?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   resumes?: Prisma.ResumeUncheckedUpdateManyWithoutUserNestedInput
@@ -1383,6 +1443,7 @@ export type UserCreateWithoutWeakAnswersInput = {
   password?: string | null
   interviewLocale?: $Enums.InterviewLocale | null
   hasCompletedTutorial?: boolean
+  weeklyGoal?: number | null
   createdAt?: Date | string
   updatedAt?: Date | string
   resumes?: Prisma.ResumeCreateNestedManyWithoutUserInput
@@ -1407,6 +1468,7 @@ export type UserUncheckedCreateWithoutWeakAnswersInput = {
   password?: string | null
   interviewLocale?: $Enums.InterviewLocale | null
   hasCompletedTutorial?: boolean
+  weeklyGoal?: number | null
   createdAt?: Date | string
   updatedAt?: Date | string
   resumes?: Prisma.ResumeUncheckedCreateNestedManyWithoutUserInput
@@ -1446,6 +1508,7 @@ export type UserUpdateWithoutWeakAnswersInput = {
   password?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   interviewLocale?: Prisma.NullableEnumInterviewLocaleFieldUpdateOperationsInput | $Enums.InterviewLocale | null
   hasCompletedTutorial?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  weeklyGoal?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   resumes?: Prisma.ResumeUpdateManyWithoutUserNestedInput
@@ -1470,6 +1533,7 @@ export type UserUncheckedUpdateWithoutWeakAnswersInput = {
   password?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   interviewLocale?: Prisma.NullableEnumInterviewLocaleFieldUpdateOperationsInput | $Enums.InterviewLocale | null
   hasCompletedTutorial?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  weeklyGoal?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   resumes?: Prisma.ResumeUncheckedUpdateManyWithoutUserNestedInput
@@ -1493,6 +1557,7 @@ export type UserCreateWithoutTopicCoveragesInput = {
   password?: string | null
   interviewLocale?: $Enums.InterviewLocale | null
   hasCompletedTutorial?: boolean
+  weeklyGoal?: number | null
   createdAt?: Date | string
   updatedAt?: Date | string
   resumes?: Prisma.ResumeCreateNestedManyWithoutUserInput
@@ -1517,6 +1582,7 @@ export type UserUncheckedCreateWithoutTopicCoveragesInput = {
   password?: string | null
   interviewLocale?: $Enums.InterviewLocale | null
   hasCompletedTutorial?: boolean
+  weeklyGoal?: number | null
   createdAt?: Date | string
   updatedAt?: Date | string
   resumes?: Prisma.ResumeUncheckedCreateNestedManyWithoutUserInput
@@ -1556,6 +1622,7 @@ export type UserUpdateWithoutTopicCoveragesInput = {
   password?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   interviewLocale?: Prisma.NullableEnumInterviewLocaleFieldUpdateOperationsInput | $Enums.InterviewLocale | null
   hasCompletedTutorial?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  weeklyGoal?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   resumes?: Prisma.ResumeUpdateManyWithoutUserNestedInput
@@ -1580,6 +1647,7 @@ export type UserUncheckedUpdateWithoutTopicCoveragesInput = {
   password?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   interviewLocale?: Prisma.NullableEnumInterviewLocaleFieldUpdateOperationsInput | $Enums.InterviewLocale | null
   hasCompletedTutorial?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  weeklyGoal?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   resumes?: Prisma.ResumeUncheckedUpdateManyWithoutUserNestedInput
@@ -1603,6 +1671,7 @@ export type UserCreateWithoutInterviewFeedbacksInput = {
   password?: string | null
   interviewLocale?: $Enums.InterviewLocale | null
   hasCompletedTutorial?: boolean
+  weeklyGoal?: number | null
   createdAt?: Date | string
   updatedAt?: Date | string
   resumes?: Prisma.ResumeCreateNestedManyWithoutUserInput
@@ -1627,6 +1696,7 @@ export type UserUncheckedCreateWithoutInterviewFeedbacksInput = {
   password?: string | null
   interviewLocale?: $Enums.InterviewLocale | null
   hasCompletedTutorial?: boolean
+  weeklyGoal?: number | null
   createdAt?: Date | string
   updatedAt?: Date | string
   resumes?: Prisma.ResumeUncheckedCreateNestedManyWithoutUserInput
@@ -1666,6 +1736,7 @@ export type UserUpdateWithoutInterviewFeedbacksInput = {
   password?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   interviewLocale?: Prisma.NullableEnumInterviewLocaleFieldUpdateOperationsInput | $Enums.InterviewLocale | null
   hasCompletedTutorial?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  weeklyGoal?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   resumes?: Prisma.ResumeUpdateManyWithoutUserNestedInput
@@ -1690,6 +1761,7 @@ export type UserUncheckedUpdateWithoutInterviewFeedbacksInput = {
   password?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   interviewLocale?: Prisma.NullableEnumInterviewLocaleFieldUpdateOperationsInput | $Enums.InterviewLocale | null
   hasCompletedTutorial?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  weeklyGoal?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   resumes?: Prisma.ResumeUncheckedUpdateManyWithoutUserNestedInput
@@ -1713,6 +1785,7 @@ export type UserCreateWithoutInterviewEvaluationsInput = {
   password?: string | null
   interviewLocale?: $Enums.InterviewLocale | null
   hasCompletedTutorial?: boolean
+  weeklyGoal?: number | null
   createdAt?: Date | string
   updatedAt?: Date | string
   resumes?: Prisma.ResumeCreateNestedManyWithoutUserInput
@@ -1737,6 +1810,7 @@ export type UserUncheckedCreateWithoutInterviewEvaluationsInput = {
   password?: string | null
   interviewLocale?: $Enums.InterviewLocale | null
   hasCompletedTutorial?: boolean
+  weeklyGoal?: number | null
   createdAt?: Date | string
   updatedAt?: Date | string
   resumes?: Prisma.ResumeUncheckedCreateNestedManyWithoutUserInput
@@ -1776,6 +1850,7 @@ export type UserUpdateWithoutInterviewEvaluationsInput = {
   password?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   interviewLocale?: Prisma.NullableEnumInterviewLocaleFieldUpdateOperationsInput | $Enums.InterviewLocale | null
   hasCompletedTutorial?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  weeklyGoal?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   resumes?: Prisma.ResumeUpdateManyWithoutUserNestedInput
@@ -1800,6 +1875,7 @@ export type UserUncheckedUpdateWithoutInterviewEvaluationsInput = {
   password?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   interviewLocale?: Prisma.NullableEnumInterviewLocaleFieldUpdateOperationsInput | $Enums.InterviewLocale | null
   hasCompletedTutorial?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  weeklyGoal?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   resumes?: Prisma.ResumeUncheckedUpdateManyWithoutUserNestedInput
@@ -1823,6 +1899,7 @@ export type UserCreateWithoutInterviewTopicOutcomesInput = {
   password?: string | null
   interviewLocale?: $Enums.InterviewLocale | null
   hasCompletedTutorial?: boolean
+  weeklyGoal?: number | null
   createdAt?: Date | string
   updatedAt?: Date | string
   resumes?: Prisma.ResumeCreateNestedManyWithoutUserInput
@@ -1847,6 +1924,7 @@ export type UserUncheckedCreateWithoutInterviewTopicOutcomesInput = {
   password?: string | null
   interviewLocale?: $Enums.InterviewLocale | null
   hasCompletedTutorial?: boolean
+  weeklyGoal?: number | null
   createdAt?: Date | string
   updatedAt?: Date | string
   resumes?: Prisma.ResumeUncheckedCreateNestedManyWithoutUserInput
@@ -1886,6 +1964,7 @@ export type UserUpdateWithoutInterviewTopicOutcomesInput = {
   password?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   interviewLocale?: Prisma.NullableEnumInterviewLocaleFieldUpdateOperationsInput | $Enums.InterviewLocale | null
   hasCompletedTutorial?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  weeklyGoal?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   resumes?: Prisma.ResumeUpdateManyWithoutUserNestedInput
@@ -1910,6 +1989,7 @@ export type UserUncheckedUpdateWithoutInterviewTopicOutcomesInput = {
   password?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   interviewLocale?: Prisma.NullableEnumInterviewLocaleFieldUpdateOperationsInput | $Enums.InterviewLocale | null
   hasCompletedTutorial?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  weeklyGoal?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   resumes?: Prisma.ResumeUncheckedUpdateManyWithoutUserNestedInput
@@ -1933,6 +2013,7 @@ export type UserCreateWithoutSessionQuotaEventsInput = {
   password?: string | null
   interviewLocale?: $Enums.InterviewLocale | null
   hasCompletedTutorial?: boolean
+  weeklyGoal?: number | null
   createdAt?: Date | string
   updatedAt?: Date | string
   resumes?: Prisma.ResumeCreateNestedManyWithoutUserInput
@@ -1957,6 +2038,7 @@ export type UserUncheckedCreateWithoutSessionQuotaEventsInput = {
   password?: string | null
   interviewLocale?: $Enums.InterviewLocale | null
   hasCompletedTutorial?: boolean
+  weeklyGoal?: number | null
   createdAt?: Date | string
   updatedAt?: Date | string
   resumes?: Prisma.ResumeUncheckedCreateNestedManyWithoutUserInput
@@ -1996,6 +2078,7 @@ export type UserUpdateWithoutSessionQuotaEventsInput = {
   password?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   interviewLocale?: Prisma.NullableEnumInterviewLocaleFieldUpdateOperationsInput | $Enums.InterviewLocale | null
   hasCompletedTutorial?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  weeklyGoal?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   resumes?: Prisma.ResumeUpdateManyWithoutUserNestedInput
@@ -2020,6 +2103,7 @@ export type UserUncheckedUpdateWithoutSessionQuotaEventsInput = {
   password?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   interviewLocale?: Prisma.NullableEnumInterviewLocaleFieldUpdateOperationsInput | $Enums.InterviewLocale | null
   hasCompletedTutorial?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  weeklyGoal?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   resumes?: Prisma.ResumeUncheckedUpdateManyWithoutUserNestedInput
@@ -2043,6 +2127,7 @@ export type UserCreateWithoutTokenUsageInput = {
   password?: string | null
   interviewLocale?: $Enums.InterviewLocale | null
   hasCompletedTutorial?: boolean
+  weeklyGoal?: number | null
   createdAt?: Date | string
   updatedAt?: Date | string
   resumes?: Prisma.ResumeCreateNestedManyWithoutUserInput
@@ -2067,6 +2152,7 @@ export type UserUncheckedCreateWithoutTokenUsageInput = {
   password?: string | null
   interviewLocale?: $Enums.InterviewLocale | null
   hasCompletedTutorial?: boolean
+  weeklyGoal?: number | null
   createdAt?: Date | string
   updatedAt?: Date | string
   resumes?: Prisma.ResumeUncheckedCreateNestedManyWithoutUserInput
@@ -2106,6 +2192,7 @@ export type UserUpdateWithoutTokenUsageInput = {
   password?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   interviewLocale?: Prisma.NullableEnumInterviewLocaleFieldUpdateOperationsInput | $Enums.InterviewLocale | null
   hasCompletedTutorial?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  weeklyGoal?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   resumes?: Prisma.ResumeUpdateManyWithoutUserNestedInput
@@ -2130,6 +2217,7 @@ export type UserUncheckedUpdateWithoutTokenUsageInput = {
   password?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   interviewLocale?: Prisma.NullableEnumInterviewLocaleFieldUpdateOperationsInput | $Enums.InterviewLocale | null
   hasCompletedTutorial?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  weeklyGoal?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   resumes?: Prisma.ResumeUncheckedUpdateManyWithoutUserNestedInput
@@ -2293,6 +2381,7 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   password?: boolean
   interviewLocale?: boolean
   hasCompletedTutorial?: boolean
+  weeklyGoal?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   resumes?: boolean | Prisma.User$resumesArgs<ExtArgs>
@@ -2319,6 +2408,7 @@ export type UserSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   password?: boolean
   interviewLocale?: boolean
   hasCompletedTutorial?: boolean
+  weeklyGoal?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }, ExtArgs["result"]["user"]>
@@ -2331,6 +2421,7 @@ export type UserSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   password?: boolean
   interviewLocale?: boolean
   hasCompletedTutorial?: boolean
+  weeklyGoal?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }, ExtArgs["result"]["user"]>
@@ -2343,11 +2434,12 @@ export type UserSelectScalar = {
   password?: boolean
   interviewLocale?: boolean
   hasCompletedTutorial?: boolean
+  weeklyGoal?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "externalId" | "name" | "email" | "password" | "interviewLocale" | "hasCompletedTutorial" | "createdAt" | "updatedAt", ExtArgs["result"]["user"]>
+export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "externalId" | "name" | "email" | "password" | "interviewLocale" | "hasCompletedTutorial" | "weeklyGoal" | "createdAt" | "updatedAt", ExtArgs["result"]["user"]>
 export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   resumes?: boolean | Prisma.User$resumesArgs<ExtArgs>
   interviewSessions?: boolean | Prisma.User$interviewSessionsArgs<ExtArgs>
@@ -2392,6 +2484,10 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     password: string | null
     interviewLocale: $Enums.InterviewLocale | null
     hasCompletedTutorial: boolean
+    /**
+     * Interviews per week the user aims for; null until they set one.
+     */
+    weeklyGoal: number | null
     createdAt: Date
     updatedAt: Date
   }, ExtArgs["result"]["user"]>
@@ -2837,6 +2933,7 @@ export interface UserFieldRefs {
   readonly password: Prisma.FieldRef<"User", 'String'>
   readonly interviewLocale: Prisma.FieldRef<"User", 'InterviewLocale'>
   readonly hasCompletedTutorial: Prisma.FieldRef<"User", 'Boolean'>
+  readonly weeklyGoal: Prisma.FieldRef<"User", 'Int'>
   readonly createdAt: Prisma.FieldRef<"User", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"User", 'DateTime'>
 }

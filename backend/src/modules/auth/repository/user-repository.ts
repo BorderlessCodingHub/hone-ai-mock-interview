@@ -56,6 +56,16 @@ export class UserRepository {
     });
   }
 
+  async updateWeeklyGoal(
+    userId: number,
+    weeklyGoal: number | null,
+  ): Promise<User> {
+    return prisma.user.update({
+      where: { id: userId },
+      data: { weeklyGoal },
+    });
+  }
+
   /**
    * Upsert by externalId. Preserves interviewLocale.
    * If a row exists with the same email but no/different externalId, link and update.
