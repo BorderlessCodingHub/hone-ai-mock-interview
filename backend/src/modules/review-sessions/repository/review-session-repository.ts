@@ -22,6 +22,8 @@ export type CreateReviewSessionItemInput = {
   angle: string;
   description: string;
   currentPriority: ReviewPriority;
+  /** The interviewer question behind the item; null/absent when unknown. */
+  originalQuestion?: string | null;
 };
 
 export type ReviewSessionSuggestion = {
@@ -54,6 +56,7 @@ function toReviewSessionItemRecord(
     topic: row.topic,
     angle: row.angle,
     description: row.description,
+    originalQuestion: row.originalQuestion,
     currentPriority: row.currentPriority as ReviewPriority,
     turns: parseTurns(row.turns),
     pendingQuestion: row.pendingQuestion,
@@ -106,6 +109,7 @@ export class ReviewSessionRepository {
             topic: item.topic,
             angle: item.angle,
             description: item.description,
+            originalQuestion: item.originalQuestion ?? null,
             currentPriority: item.currentPriority,
             order: index,
           })),

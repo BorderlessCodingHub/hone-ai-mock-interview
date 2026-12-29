@@ -62,6 +62,7 @@ export function createReviewSessionQuestionNode(
         topic: input.topic,
         angle: input.angle,
         description: input.description,
+        originalQuestion: input.originalQuestion,
         turns: input.turns,
         interviewLocale: input.interviewLocale,
       });

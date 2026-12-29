@@ -12,6 +12,8 @@ export type ReviewSessionQuestionGeneratorInput = {
   topic: string;
   angle: string;
   description: string;
+  /** The interviewer question behind the item, asked again on the first turn. */
+  originalQuestion?: string | null;
   turns: ReviewSessionTurn[];
   interviewLocale: InterviewLocale;
 };

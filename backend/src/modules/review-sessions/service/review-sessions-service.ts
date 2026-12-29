@@ -196,6 +196,7 @@ function buildCreateInputs(
       topic: item.topic,
       angle: item.angle,
       description: item.description,
+      originalQuestion: item.sourceQuestion,
       currentPriority: item.priority,
     };
   });

@@ -28,6 +28,8 @@ export type ReviewSessionItemRecord = {
   topic: string;
   angle: string;
   description: string;
+  /** The interviewer question behind the item; null when unknown. */
+  originalQuestion: string | null;
   currentPriority: ReviewPriority;
   turns: ReviewSessionTurn[];
   pendingQuestion: string | null;

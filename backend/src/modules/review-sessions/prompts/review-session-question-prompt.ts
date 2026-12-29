@@ -9,12 +9,15 @@ export const TOPIC_SECTION_HEADER = "## Topic";
 export const ANGLE_SECTION_HEADER = "## Angle";
 export const DESCRIPTION_SECTION_HEADER = "## Description";
 export const PRIOR_TURNS_SECTION_HEADER = "## Prior Q&A for this topic";
+export const ORIGINAL_QUESTION_SECTION_HEADER = "## Original interview question";
 export const INSTRUCTIONS_SECTION_HEADER = "## Instructions";
 
 export type BuildReviewSessionQuestionPromptParams = {
   topic: string;
   angle: string;
   description: string;
+  /** The interviewer question that exposed the gap; null when unknown. */
+  originalQuestion?: string | null;
   turns: ReviewSessionTurn[];
   interviewLocale: InterviewLocale;
 };
@@ -44,6 +47,24 @@ Ask exactly one focused question about the given angle within the topic. No prea
 Never ask the candidate to write, paste, complete, or produce code of any kind (functions, snippets, algorithms, SQL, configs, or pseudocode). The question must be answerable in natural language about the given angle.`;
 }
 
+/**
+ * Only for the first question: the practice opens with the question the
+ * candidate struggled with in the interview (or a close variant).
+ */
+function buildOriginalQuestionBlock(
+  originalQuestion: string | null | undefined,
+  turns: ReviewSessionTurn[],
+): string | null {
+  const question = originalQuestion?.trim();
+  if (!question || turns.length > 0) {
+    return null;
+  }
+
+  return `${ORIGINAL_QUESTION_SECTION_HEADER}
+${question}
+This is the question the candidate struggled with in the interview. Ask it again now, or a close variant of it that probes the same angle, in the language below.`;
+}
+
 export function buildReviewSessionQuestionPrompt(
   params: BuildReviewSessionQuestionPromptParams,
 ): string {
@@ -56,6 +77,14 @@ ${params.angle}`,
     `${DESCRIPTION_SECTION_HEADER}
 ${params.description}`,
   ];
+
+  const originalQuestion = buildOriginalQuestionBlock(
+    params.originalQuestion,
+    params.turns,
+  );
+  if (originalQuestion) {
+    sections.push(originalQuestion);
+  }
 
   const priorTurns = buildPriorTurnsBlock(params.turns);
   if (priorTurns) {

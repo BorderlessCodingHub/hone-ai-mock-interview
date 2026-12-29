@@ -489,6 +489,7 @@ export class ReviewSessionStreamService {
         topic: item.topic,
         angle: item.angle,
         description: item.description,
+        originalQuestion: item.originalQuestion,
         turns: toPromptTurns(item.turns),
         interviewLocale,
       },

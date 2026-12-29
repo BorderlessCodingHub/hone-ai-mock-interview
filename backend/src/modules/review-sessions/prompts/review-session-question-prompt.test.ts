@@ -10,6 +10,7 @@ import {
   buildReviewSessionQuestionPrompt,
   DESCRIPTION_SECTION_HEADER,
   INSTRUCTIONS_SECTION_HEADER,
+  ORIGINAL_QUESTION_SECTION_HEADER,
   PERSONA_SECTION_HEADER,
   PRIOR_TURNS_SECTION_HEADER,
   TOPIC_SECTION_HEADER,
@@ -95,4 +96,39 @@ describe("buildReviewSessionQuestionPrompt", () => {
       );
     },
   );
+});
+
+describe("buildReviewSessionQuestionPrompt original question", () => {
+  const base = {
+    topic: "caching",
+    angle: "write-path invalidation",
+    description: "Practice cache invalidation.",
+    interviewLocale: "pt" as const,
+  };
+
+  it("opens the practice with the interview question (or a variant)", () => {
+    const prompt = buildReviewSessionQuestionPrompt({
+      ...base,
+      originalQuestion: "Como você invalida o cache depois de uma escrita?",
+      turns: [],
+    });
+
+    expect(prompt).toContain(ORIGINAL_QUESTION_SECTION_HEADER);
+    expect(prompt).toContain("Como você invalida o cache depois de uma escrita?");
+    expect(prompt).toContain("or a close variant");
+    expect(prompt.endsWith(buildInterviewLocalePromptBlock("pt"))).toBe(true);
+  });
+
+  it("leaves it out after the first question and when it is unknown", () => {
+    expect(
+      buildReviewSessionQuestionPrompt({
+        ...base,
+        originalQuestion: "Como você invalida o cache?",
+        turns: [{ question: "Q1", answer: "A1" }],
+      }),
+    ).not.toContain(ORIGINAL_QUESTION_SECTION_HEADER);
+    expect(
+      buildReviewSessionQuestionPrompt({ ...base, originalQuestion: null, turns: [] }),
+    ).not.toContain(ORIGINAL_QUESTION_SECTION_HEADER);
+  });
 });
