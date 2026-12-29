@@ -100,6 +100,14 @@ test("notes are saved to the account once typing pauses", async ({ page }) => {
     .getByRole("listitem")
     .filter({ hasText: "Distributed tracing" });
   await expect(other.getByTestId("roadmap-card-summary")).toHaveCount(0);
+  // Opening the notes grows only that card, not its neighbor in the row.
+  const [cardBox, otherBox] = await Promise.all([
+    card.boundingBox(),
+    other.boundingBox(),
+  ]);
+  if (cardBox && otherBox && Math.abs(cardBox.y - otherBox.y) < 1) {
+    expect(otherBox.height).toBeLessThan(cardBox.height - 40);
+  }
   expect(unhandled).toEqual([]);
 });
 
