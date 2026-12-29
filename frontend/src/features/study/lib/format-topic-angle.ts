@@ -22,6 +22,27 @@ export function toSentenceCase(text: string | null | undefined): string {
   return first.toLocaleUpperCase() + normalized.slice(first.length);
 }
 
+const normalizeLabel = (text: string) =>
+  text.normalize("NFKC").toLocaleLowerCase().replace(/\s+/g, " ").trim();
+
+/**
+ * Labels for the topic learning loop: the topic is the heading and the angle,
+ * the facet that exposed the gap, is what to reinforce. No reinforce line
+ * when the angle is empty or just repeats the topic.
+ */
+export function getTopicLoopLabels(
+  topic: string,
+  angle?: string | null,
+): { title: string; reinforce: string | null } {
+  const topicLabel = toSentenceCase(topic);
+  const angleLabel = toSentenceCase(angle);
+  if (!topicLabel) return { title: angleLabel, reinforce: null };
+  if (!angleLabel || normalizeLabel(angleLabel) === normalizeLabel(topicLabel)) {
+    return { title: topicLabel, reinforce: null };
+  }
+  return { title: topicLabel, reinforce: angleLabel };
+}
+
 /**
  * Card labels for a study topic: the angle is the title and the broader topic
  * becomes a small eyebrow above it. Without an angle the topic is the title.

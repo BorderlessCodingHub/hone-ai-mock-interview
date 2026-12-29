@@ -354,6 +354,33 @@ export const study = {
     reactivated: "Topic reactivated",
     reactivateFailed: "Failed to reactivate topic",
   },
+  /** Labels for the fixed interview themes a topic is tagged with. */
+  themes: {
+    "algorithms-data-structures": "Algorithms and data structures",
+    "language-fundamentals": "Language fundamentals",
+    testing: "Testing",
+    "api-design": "API design",
+    "protocols-realtime": "Protocols and real time",
+    "databases-modeling": "Data modeling",
+    "databases-performance": "Database performance",
+    caching: "Caching",
+    "concurrency-async": "Concurrency and async",
+    "distributed-systems": "Distributed systems",
+    "messaging-queues": "Messaging and queues",
+    "system-design": "System design",
+    "architecture-patterns": "Architecture patterns",
+    "domain-modeling": "Domain modeling",
+    "security-auth": "Security and auth",
+    observability: "Observability",
+    "performance-frontend": "Frontend performance",
+    "frontend-architecture": "Frontend architecture",
+    "devops-ci-cd": "DevOps and CI/CD",
+    "cloud-infrastructure": "Cloud infrastructure",
+    "reliability-incidents": "Reliability and incidents",
+    "ai-llm-engineering": "AI and LLM engineering",
+    "product-thinking": "Product thinking",
+    "collaboration-leadership": "Collaboration and leadership",
+  } as Record<string, string>,
 };
 
 export type StudyMessages = typeof study;

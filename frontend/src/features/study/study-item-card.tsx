@@ -11,7 +11,7 @@ import {
   TranslatingBadge,
   TranslatingText,
 } from "@/features/study/content-translation-ui";
-import { getTopicCardLabels } from "@/features/study/lib/format-topic-angle";
+import { getTopicLoopLabels } from "@/features/study/lib/format-topic-angle";
 import { ReviewPriorityIndicator } from "@/features/study/review-priority-indicator";
 import { RoadmapCardSummary } from "@/features/study/roadmap/roadmap-card-summary";
 import { studyRoadmapHref } from "@/features/study/roadmap/roadmap-state";
@@ -36,7 +36,8 @@ type StudyItemCardProps = {
 };
 
 /**
- * A lean study topic on /study: "{topic} · {priority}", what to reinforce,
+ * A lean study topic on /study: "{theme} · {priority}", the topic as the
+ * heading, "Reinforce: {angle}" (the facet that exposed the gap),
  * the interviewer's real question (when the topic is linked to it) and one
  * action, "Study". Practice and "Mark learned" live on the topic page.
  * The card keeps its own height, so opening the notes never stretches the
@@ -55,8 +56,8 @@ export function StudyItemCard({
   const { t, locale } = useAppLocale();
   const confirmDialog = useConfirmDialog();
   const isActive = item.status === "active";
-  const { eyebrow, title } = getTopicCardLabels(item.topic, item.angle);
-  const subject = eyebrow ?? title;
+  const { title, reinforce } = getTopicLoopLabels(item.topic, item.angle);
+  const theme = item.theme ? t.study.themes[item.theme] : undefined;
   const question = item.weakAnswer?.question.trim();
   const copy = t.study.roadmap;
 
@@ -101,8 +102,14 @@ export function StudyItemCard({
           <TranslatingBadge className="flex-1" />
         ) : (
           <p className="flex min-w-0 flex-1 items-center gap-1.5 text-xs font-medium text-text-base">
-            <span className="min-w-0 truncate">{subject}</span>
-            <span aria-hidden="true">·</span>
+            {theme && (
+              <>
+                <span data-testid="study-item-theme" className="min-w-0 truncate">
+                  {theme}
+                </span>
+                <span aria-hidden="true">·</span>
+              </>
+            )}
             <ReviewPriorityIndicator priority={item.priority} />
           </p>
         )}
@@ -110,8 +117,16 @@ export function StudyItemCard({
 
       <TranslatingText translating={translating} index={index}>
         <h2 className="mt-1.5 text-base leading-snug font-semibold wrap-break-word text-ink-black">
-          {eyebrow ? copy.loop.reinforceLine(title) : title}
+          {title}
         </h2>
+        {reinforce && (
+          <p
+            data-testid="study-item-reinforce"
+            className="mt-1 text-sm leading-snug font-medium wrap-break-word text-jade-deep"
+          >
+            {copy.loop.reinforceLine(reinforce)}
+          </p>
+        )}
         {question && (
           <p
             data-testid="study-item-question"

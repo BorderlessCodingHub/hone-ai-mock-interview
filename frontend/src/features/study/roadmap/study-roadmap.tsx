@@ -26,7 +26,10 @@ import {
   TranslatingBadge,
   TranslatingText,
 } from "@/features/study/content-translation-ui";
-import { getTopicCardLabels } from "@/features/study/lib/format-topic-angle";
+import {
+  getTopicCardLabels,
+  getTopicLoopLabels,
+} from "@/features/study/lib/format-topic-angle";
 import { ReviewPriorityIndicator } from "@/features/study/review-priority-indicator";
 import { topicCardSecondaryActionClass } from "@/features/study/study-topic-card";
 import {
@@ -158,7 +161,8 @@ function StudyRoadmap({
   const { t, locale } = useAppLocale();
   const copy = t.study.roadmap;
   const loopCopy = copy.loop;
-  const { eyebrow, title } = getTopicCardLabels(item.topic, item.angle);
+  const { title, reinforce } = getTopicLoopLabels(item.topic, item.angle);
+  const theme = item.theme ? t.study.themes[item.theme] : undefined;
   // Mounted only on the client, after the item and its roadmap have loaded.
   const { state, update, status, localSaveFailed, retry } = useStudyRoadmapSync(
     item.id,
@@ -271,7 +275,7 @@ function StudyRoadmap({
             <TranslatingBadge />
           ) : (
             <p className="landing-tag text-text-base!">
-              {eyebrow ? `${copy.eyebrow} · ${eyebrow}` : copy.eyebrow}
+              {theme ? `${copy.eyebrow} · ${theme}` : copy.eyebrow}
             </p>
           )}
           <ReviewPriorityIndicator priority={item.priority} />
@@ -282,32 +286,31 @@ function StudyRoadmap({
           )}
         </div>
         <TranslatingText translating={translating}>
-          {question ? (
-            <div className="space-y-2">
-              <p className="manrope text-xs font-semibold text-text-base">
-                {loopCopy.questionLabel}
+          <div className="space-y-2">
+            <h1 className="instrument-serif text-[1.75rem] leading-tight tracking-[-0.02em] wrap-break-word text-ink-black sm:text-4xl">
+              {title}
+            </h1>
+            {reinforce && (
+              <p
+                data-testid="topic-reinforce"
+                className="manrope text-sm font-semibold wrap-break-word text-jade-deep"
+              >
+                {loopCopy.reinforceLine(reinforce)}
               </p>
-              <h1
+            )}
+          </div>
+          {question && (
+            <figure className="mt-4 space-y-1.5 border-l-2 border-jade/40 pl-4">
+              <figcaption className="manrope text-xs font-semibold text-text-base">
+                {loopCopy.questionLabel}
+              </figcaption>
+              <blockquote
                 data-testid="topic-question"
-                className="instrument-serif text-[1.5rem] leading-tight tracking-[-0.02em] wrap-break-word text-ink-black italic sm:text-[2rem]"
+                className="instrument-serif text-[1.25rem] leading-snug tracking-[-0.01em] wrap-break-word text-ink-black italic sm:text-[1.5rem]"
               >
                 “{question}”
-              </h1>
-              <p className="manrope text-sm font-semibold wrap-break-word text-jade-deep">
-                {loopCopy.reinforceLine(title)}
-              </p>
-            </div>
-          ) : (
-            <div className="space-y-2">
-              <h1 className="instrument-serif text-[1.75rem] leading-tight tracking-[-0.02em] wrap-break-word text-ink-black sm:text-4xl">
-                {title}
-              </h1>
-              {eyebrow && (
-                <p className="manrope text-sm font-semibold wrap-break-word text-jade-deep">
-                  {loopCopy.reinforceLine(title)}
-                </p>
-              )}
-            </div>
+              </blockquote>
+            </figure>
           )}
         </TranslatingText>
         <div className="manrope flex flex-wrap items-end justify-between gap-3">

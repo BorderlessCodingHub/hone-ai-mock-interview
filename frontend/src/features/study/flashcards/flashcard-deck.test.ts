@@ -19,8 +19,8 @@ function item(overrides: Partial<ReviewItem> = {}): ReviewItem {
   return {
     id: "rv-idem",
     sessionId: "s-1",
-    topic: "Idempotency",
-    angle: "Idempotency keys",
+    topic: "Idempotency keys",
+    angle: "detecting a repeated request",
     description: "You couldn't explain how a repeated payment is detected.",
     priority: "high",
     status: "active",

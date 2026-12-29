@@ -1,4 +1,4 @@
-import { getTopicCardLabels } from "../lib/format-topic-angle";
+import { getTopicLoopLabels } from "../lib/format-topic-angle";
 import type {
   FlashcardField,
   FlashcardResult,
@@ -100,7 +100,8 @@ export function buildDeck(
               : ""
             : (item.roadmap?.notes[NOTE_BY_FIELD[field]] ?? "");
     if (back.trim() === "") continue;
-    const { title: topic, eyebrow } = getTopicCardLabels(
+    // Same labels as the study card: the topic, then what to reinforce.
+    const { title: topic, reinforce: eyebrow } = getTopicLoopLabels(
       item.topic,
       item.angle,
     );

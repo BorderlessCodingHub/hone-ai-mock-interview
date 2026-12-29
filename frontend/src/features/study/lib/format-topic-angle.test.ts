@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   formatTopicAngleLabel,
   getTopicCardLabels,
+  getTopicLoopLabels,
   toSentenceCase,
 } from "./format-topic-angle";
 
@@ -75,6 +76,42 @@ describe("getTopicCardLabels", () => {
     expect(getTopicCardLabels(" ", "write-path invalidation")).toEqual({
       eyebrow: null,
       title: "Write-path invalidation",
+    });
+  });
+});
+
+describe("getTopicLoopLabels", () => {
+  it("uses the topic as the title and the angle as what to reinforce", () => {
+    expect(
+      getTopicLoopLabels("idempotency keys", "detecting a repeated payment"),
+    ).toEqual({
+      title: "Idempotency keys",
+      reinforce: "Detecting a repeated payment",
+    });
+  });
+
+  it("drops the reinforce line when the angle is empty", () => {
+    expect(getTopicLoopLabels("Caching", "  ")).toEqual({
+      title: "Caching",
+      reinforce: null,
+    });
+    expect(getTopicLoopLabels("Caching", null)).toEqual({
+      title: "Caching",
+      reinforce: null,
+    });
+  });
+
+  it("drops the reinforce line when the angle repeats the topic", () => {
+    expect(getTopicLoopLabels("Caching", "  caching ")).toEqual({
+      title: "Caching",
+      reinforce: null,
+    });
+  });
+
+  it("falls back to the angle when the topic is empty", () => {
+    expect(getTopicLoopLabels("", "write-path invalidation")).toEqual({
+      title: "Write-path invalidation",
+      reinforce: null,
     });
   });
 });
