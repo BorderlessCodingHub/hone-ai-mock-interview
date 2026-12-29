@@ -47,6 +47,10 @@ export type StudyRoadmapProgressMinAggregateOutputType = {
   definitionNote: string | null
   exampleNote: string | null
   tradeOffNote: string | null
+  argumentDirect: string | null
+  argumentEvidence: string | null
+  argumentTradeOff: string | null
+  argumentWhenNot: string | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -63,6 +67,10 @@ export type StudyRoadmapProgressMaxAggregateOutputType = {
   definitionNote: string | null
   exampleNote: string | null
   tradeOffNote: string | null
+  argumentDirect: string | null
+  argumentEvidence: string | null
+  argumentTradeOff: string | null
+  argumentWhenNot: string | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -79,6 +87,10 @@ export type StudyRoadmapProgressCountAggregateOutputType = {
   definitionNote: number
   exampleNote: number
   tradeOffNote: number
+  argumentDirect: number
+  argumentEvidence: number
+  argumentTradeOff: number
+  argumentWhenNot: number
   createdAt: number
   updatedAt: number
   _all: number
@@ -105,6 +117,10 @@ export type StudyRoadmapProgressMinAggregateInputType = {
   definitionNote?: true
   exampleNote?: true
   tradeOffNote?: true
+  argumentDirect?: true
+  argumentEvidence?: true
+  argumentTradeOff?: true
+  argumentWhenNot?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -121,6 +137,10 @@ export type StudyRoadmapProgressMaxAggregateInputType = {
   definitionNote?: true
   exampleNote?: true
   tradeOffNote?: true
+  argumentDirect?: true
+  argumentEvidence?: true
+  argumentTradeOff?: true
+  argumentWhenNot?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -137,6 +157,10 @@ export type StudyRoadmapProgressCountAggregateInputType = {
   definitionNote?: true
   exampleNote?: true
   tradeOffNote?: true
+  argumentDirect?: true
+  argumentEvidence?: true
+  argumentTradeOff?: true
+  argumentWhenNot?: true
   createdAt?: true
   updatedAt?: true
   _all?: true
@@ -240,6 +264,10 @@ export type StudyRoadmapProgressGroupByOutputType = {
   definitionNote: string
   exampleNote: string
   tradeOffNote: string
+  argumentDirect: string
+  argumentEvidence: string
+  argumentTradeOff: string
+  argumentWhenNot: string
   createdAt: Date
   updatedAt: Date
   _count: StudyRoadmapProgressCountAggregateOutputType | null
@@ -279,6 +307,10 @@ export type StudyRoadmapProgressWhereInput = {
   definitionNote?: Prisma.StringFilter<"StudyRoadmapProgress"> | string
   exampleNote?: Prisma.StringFilter<"StudyRoadmapProgress"> | string
   tradeOffNote?: Prisma.StringFilter<"StudyRoadmapProgress"> | string
+  argumentDirect?: Prisma.StringFilter<"StudyRoadmapProgress"> | string
+  argumentEvidence?: Prisma.StringFilter<"StudyRoadmapProgress"> | string
+  argumentTradeOff?: Prisma.StringFilter<"StudyRoadmapProgress"> | string
+  argumentWhenNot?: Prisma.StringFilter<"StudyRoadmapProgress"> | string
   createdAt?: Prisma.DateTimeFilter<"StudyRoadmapProgress"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"StudyRoadmapProgress"> | Date | string
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
@@ -297,6 +329,10 @@ export type StudyRoadmapProgressOrderByWithRelationInput = {
   definitionNote?: Prisma.SortOrder
   exampleNote?: Prisma.SortOrder
   tradeOffNote?: Prisma.SortOrder
+  argumentDirect?: Prisma.SortOrder
+  argumentEvidence?: Prisma.SortOrder
+  argumentTradeOff?: Prisma.SortOrder
+  argumentWhenNot?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   user?: Prisma.UserOrderByWithRelationInput
@@ -319,6 +355,10 @@ export type StudyRoadmapProgressWhereUniqueInput = Prisma.AtLeast<{
   definitionNote?: Prisma.StringFilter<"StudyRoadmapProgress"> | string
   exampleNote?: Prisma.StringFilter<"StudyRoadmapProgress"> | string
   tradeOffNote?: Prisma.StringFilter<"StudyRoadmapProgress"> | string
+  argumentDirect?: Prisma.StringFilter<"StudyRoadmapProgress"> | string
+  argumentEvidence?: Prisma.StringFilter<"StudyRoadmapProgress"> | string
+  argumentTradeOff?: Prisma.StringFilter<"StudyRoadmapProgress"> | string
+  argumentWhenNot?: Prisma.StringFilter<"StudyRoadmapProgress"> | string
   createdAt?: Prisma.DateTimeFilter<"StudyRoadmapProgress"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"StudyRoadmapProgress"> | Date | string
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
@@ -337,6 +377,10 @@ export type StudyRoadmapProgressOrderByWithAggregationInput = {
   definitionNote?: Prisma.SortOrder
   exampleNote?: Prisma.SortOrder
   tradeOffNote?: Prisma.SortOrder
+  argumentDirect?: Prisma.SortOrder
+  argumentEvidence?: Prisma.SortOrder
+  argumentTradeOff?: Prisma.SortOrder
+  argumentWhenNot?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   _count?: Prisma.StudyRoadmapProgressCountOrderByAggregateInput
@@ -361,6 +405,10 @@ export type StudyRoadmapProgressScalarWhereWithAggregatesInput = {
   definitionNote?: Prisma.StringWithAggregatesFilter<"StudyRoadmapProgress"> | string
   exampleNote?: Prisma.StringWithAggregatesFilter<"StudyRoadmapProgress"> | string
   tradeOffNote?: Prisma.StringWithAggregatesFilter<"StudyRoadmapProgress"> | string
+  argumentDirect?: Prisma.StringWithAggregatesFilter<"StudyRoadmapProgress"> | string
+  argumentEvidence?: Prisma.StringWithAggregatesFilter<"StudyRoadmapProgress"> | string
+  argumentTradeOff?: Prisma.StringWithAggregatesFilter<"StudyRoadmapProgress"> | string
+  argumentWhenNot?: Prisma.StringWithAggregatesFilter<"StudyRoadmapProgress"> | string
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"StudyRoadmapProgress"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"StudyRoadmapProgress"> | Date | string
 }
@@ -375,6 +423,10 @@ export type StudyRoadmapProgressCreateInput = {
   definitionNote?: string
   exampleNote?: string
   tradeOffNote?: string
+  argumentDirect?: string
+  argumentEvidence?: string
+  argumentTradeOff?: string
+  argumentWhenNot?: string
   createdAt?: Date | string
   updatedAt?: Date | string
   user: Prisma.UserCreateNestedOneWithoutStudyRoadmapsInput
@@ -393,6 +445,10 @@ export type StudyRoadmapProgressUncheckedCreateInput = {
   definitionNote?: string
   exampleNote?: string
   tradeOffNote?: string
+  argumentDirect?: string
+  argumentEvidence?: string
+  argumentTradeOff?: string
+  argumentWhenNot?: string
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -407,6 +463,10 @@ export type StudyRoadmapProgressUpdateInput = {
   definitionNote?: Prisma.StringFieldUpdateOperationsInput | string
   exampleNote?: Prisma.StringFieldUpdateOperationsInput | string
   tradeOffNote?: Prisma.StringFieldUpdateOperationsInput | string
+  argumentDirect?: Prisma.StringFieldUpdateOperationsInput | string
+  argumentEvidence?: Prisma.StringFieldUpdateOperationsInput | string
+  argumentTradeOff?: Prisma.StringFieldUpdateOperationsInput | string
+  argumentWhenNot?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   user?: Prisma.UserUpdateOneRequiredWithoutStudyRoadmapsNestedInput
@@ -425,6 +485,10 @@ export type StudyRoadmapProgressUncheckedUpdateInput = {
   definitionNote?: Prisma.StringFieldUpdateOperationsInput | string
   exampleNote?: Prisma.StringFieldUpdateOperationsInput | string
   tradeOffNote?: Prisma.StringFieldUpdateOperationsInput | string
+  argumentDirect?: Prisma.StringFieldUpdateOperationsInput | string
+  argumentEvidence?: Prisma.StringFieldUpdateOperationsInput | string
+  argumentTradeOff?: Prisma.StringFieldUpdateOperationsInput | string
+  argumentWhenNot?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -441,6 +505,10 @@ export type StudyRoadmapProgressCreateManyInput = {
   definitionNote?: string
   exampleNote?: string
   tradeOffNote?: string
+  argumentDirect?: string
+  argumentEvidence?: string
+  argumentTradeOff?: string
+  argumentWhenNot?: string
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -455,6 +523,10 @@ export type StudyRoadmapProgressUpdateManyMutationInput = {
   definitionNote?: Prisma.StringFieldUpdateOperationsInput | string
   exampleNote?: Prisma.StringFieldUpdateOperationsInput | string
   tradeOffNote?: Prisma.StringFieldUpdateOperationsInput | string
+  argumentDirect?: Prisma.StringFieldUpdateOperationsInput | string
+  argumentEvidence?: Prisma.StringFieldUpdateOperationsInput | string
+  argumentTradeOff?: Prisma.StringFieldUpdateOperationsInput | string
+  argumentWhenNot?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -471,6 +543,10 @@ export type StudyRoadmapProgressUncheckedUpdateManyInput = {
   definitionNote?: Prisma.StringFieldUpdateOperationsInput | string
   exampleNote?: Prisma.StringFieldUpdateOperationsInput | string
   tradeOffNote?: Prisma.StringFieldUpdateOperationsInput | string
+  argumentDirect?: Prisma.StringFieldUpdateOperationsInput | string
+  argumentEvidence?: Prisma.StringFieldUpdateOperationsInput | string
+  argumentTradeOff?: Prisma.StringFieldUpdateOperationsInput | string
+  argumentWhenNot?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -502,6 +578,10 @@ export type StudyRoadmapProgressCountOrderByAggregateInput = {
   definitionNote?: Prisma.SortOrder
   exampleNote?: Prisma.SortOrder
   tradeOffNote?: Prisma.SortOrder
+  argumentDirect?: Prisma.SortOrder
+  argumentEvidence?: Prisma.SortOrder
+  argumentTradeOff?: Prisma.SortOrder
+  argumentWhenNot?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -522,6 +602,10 @@ export type StudyRoadmapProgressMaxOrderByAggregateInput = {
   definitionNote?: Prisma.SortOrder
   exampleNote?: Prisma.SortOrder
   tradeOffNote?: Prisma.SortOrder
+  argumentDirect?: Prisma.SortOrder
+  argumentEvidence?: Prisma.SortOrder
+  argumentTradeOff?: Prisma.SortOrder
+  argumentWhenNot?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -538,6 +622,10 @@ export type StudyRoadmapProgressMinOrderByAggregateInput = {
   definitionNote?: Prisma.SortOrder
   exampleNote?: Prisma.SortOrder
   tradeOffNote?: Prisma.SortOrder
+  argumentDirect?: Prisma.SortOrder
+  argumentEvidence?: Prisma.SortOrder
+  argumentTradeOff?: Prisma.SortOrder
+  argumentWhenNot?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -640,6 +728,10 @@ export type StudyRoadmapProgressCreateWithoutReviewItemInput = {
   definitionNote?: string
   exampleNote?: string
   tradeOffNote?: string
+  argumentDirect?: string
+  argumentEvidence?: string
+  argumentTradeOff?: string
+  argumentWhenNot?: string
   createdAt?: Date | string
   updatedAt?: Date | string
   user: Prisma.UserCreateNestedOneWithoutStudyRoadmapsInput
@@ -656,6 +748,10 @@ export type StudyRoadmapProgressUncheckedCreateWithoutReviewItemInput = {
   definitionNote?: string
   exampleNote?: string
   tradeOffNote?: string
+  argumentDirect?: string
+  argumentEvidence?: string
+  argumentTradeOff?: string
+  argumentWhenNot?: string
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -701,6 +797,10 @@ export type StudyRoadmapProgressScalarWhereInput = {
   definitionNote?: Prisma.StringFilter<"StudyRoadmapProgress"> | string
   exampleNote?: Prisma.StringFilter<"StudyRoadmapProgress"> | string
   tradeOffNote?: Prisma.StringFilter<"StudyRoadmapProgress"> | string
+  argumentDirect?: Prisma.StringFilter<"StudyRoadmapProgress"> | string
+  argumentEvidence?: Prisma.StringFilter<"StudyRoadmapProgress"> | string
+  argumentTradeOff?: Prisma.StringFilter<"StudyRoadmapProgress"> | string
+  argumentWhenNot?: Prisma.StringFilter<"StudyRoadmapProgress"> | string
   createdAt?: Prisma.DateTimeFilter<"StudyRoadmapProgress"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"StudyRoadmapProgress"> | Date | string
 }
@@ -715,6 +815,10 @@ export type StudyRoadmapProgressCreateWithoutUserInput = {
   definitionNote?: string
   exampleNote?: string
   tradeOffNote?: string
+  argumentDirect?: string
+  argumentEvidence?: string
+  argumentTradeOff?: string
+  argumentWhenNot?: string
   createdAt?: Date | string
   updatedAt?: Date | string
   reviewItem: Prisma.ReviewItemCreateNestedOneWithoutRoadmapsInput
@@ -731,6 +835,10 @@ export type StudyRoadmapProgressUncheckedCreateWithoutUserInput = {
   definitionNote?: string
   exampleNote?: string
   tradeOffNote?: string
+  argumentDirect?: string
+  argumentEvidence?: string
+  argumentTradeOff?: string
+  argumentWhenNot?: string
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -772,6 +880,10 @@ export type StudyRoadmapProgressCreateManyReviewItemInput = {
   definitionNote?: string
   exampleNote?: string
   tradeOffNote?: string
+  argumentDirect?: string
+  argumentEvidence?: string
+  argumentTradeOff?: string
+  argumentWhenNot?: string
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -786,6 +898,10 @@ export type StudyRoadmapProgressUpdateWithoutReviewItemInput = {
   definitionNote?: Prisma.StringFieldUpdateOperationsInput | string
   exampleNote?: Prisma.StringFieldUpdateOperationsInput | string
   tradeOffNote?: Prisma.StringFieldUpdateOperationsInput | string
+  argumentDirect?: Prisma.StringFieldUpdateOperationsInput | string
+  argumentEvidence?: Prisma.StringFieldUpdateOperationsInput | string
+  argumentTradeOff?: Prisma.StringFieldUpdateOperationsInput | string
+  argumentWhenNot?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   user?: Prisma.UserUpdateOneRequiredWithoutStudyRoadmapsNestedInput
@@ -802,6 +918,10 @@ export type StudyRoadmapProgressUncheckedUpdateWithoutReviewItemInput = {
   definitionNote?: Prisma.StringFieldUpdateOperationsInput | string
   exampleNote?: Prisma.StringFieldUpdateOperationsInput | string
   tradeOffNote?: Prisma.StringFieldUpdateOperationsInput | string
+  argumentDirect?: Prisma.StringFieldUpdateOperationsInput | string
+  argumentEvidence?: Prisma.StringFieldUpdateOperationsInput | string
+  argumentTradeOff?: Prisma.StringFieldUpdateOperationsInput | string
+  argumentWhenNot?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -817,6 +937,10 @@ export type StudyRoadmapProgressUncheckedUpdateManyWithoutReviewItemInput = {
   definitionNote?: Prisma.StringFieldUpdateOperationsInput | string
   exampleNote?: Prisma.StringFieldUpdateOperationsInput | string
   tradeOffNote?: Prisma.StringFieldUpdateOperationsInput | string
+  argumentDirect?: Prisma.StringFieldUpdateOperationsInput | string
+  argumentEvidence?: Prisma.StringFieldUpdateOperationsInput | string
+  argumentTradeOff?: Prisma.StringFieldUpdateOperationsInput | string
+  argumentWhenNot?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -832,6 +956,10 @@ export type StudyRoadmapProgressCreateManyUserInput = {
   definitionNote?: string
   exampleNote?: string
   tradeOffNote?: string
+  argumentDirect?: string
+  argumentEvidence?: string
+  argumentTradeOff?: string
+  argumentWhenNot?: string
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -846,6 +974,10 @@ export type StudyRoadmapProgressUpdateWithoutUserInput = {
   definitionNote?: Prisma.StringFieldUpdateOperationsInput | string
   exampleNote?: Prisma.StringFieldUpdateOperationsInput | string
   tradeOffNote?: Prisma.StringFieldUpdateOperationsInput | string
+  argumentDirect?: Prisma.StringFieldUpdateOperationsInput | string
+  argumentEvidence?: Prisma.StringFieldUpdateOperationsInput | string
+  argumentTradeOff?: Prisma.StringFieldUpdateOperationsInput | string
+  argumentWhenNot?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   reviewItem?: Prisma.ReviewItemUpdateOneRequiredWithoutRoadmapsNestedInput
@@ -862,6 +994,10 @@ export type StudyRoadmapProgressUncheckedUpdateWithoutUserInput = {
   definitionNote?: Prisma.StringFieldUpdateOperationsInput | string
   exampleNote?: Prisma.StringFieldUpdateOperationsInput | string
   tradeOffNote?: Prisma.StringFieldUpdateOperationsInput | string
+  argumentDirect?: Prisma.StringFieldUpdateOperationsInput | string
+  argumentEvidence?: Prisma.StringFieldUpdateOperationsInput | string
+  argumentTradeOff?: Prisma.StringFieldUpdateOperationsInput | string
+  argumentWhenNot?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -877,6 +1013,10 @@ export type StudyRoadmapProgressUncheckedUpdateManyWithoutUserInput = {
   definitionNote?: Prisma.StringFieldUpdateOperationsInput | string
   exampleNote?: Prisma.StringFieldUpdateOperationsInput | string
   tradeOffNote?: Prisma.StringFieldUpdateOperationsInput | string
+  argumentDirect?: Prisma.StringFieldUpdateOperationsInput | string
+  argumentEvidence?: Prisma.StringFieldUpdateOperationsInput | string
+  argumentTradeOff?: Prisma.StringFieldUpdateOperationsInput | string
+  argumentWhenNot?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -895,6 +1035,10 @@ export type StudyRoadmapProgressSelect<ExtArgs extends runtime.Types.Extensions.
   definitionNote?: boolean
   exampleNote?: boolean
   tradeOffNote?: boolean
+  argumentDirect?: boolean
+  argumentEvidence?: boolean
+  argumentTradeOff?: boolean
+  argumentWhenNot?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
@@ -913,6 +1057,10 @@ export type StudyRoadmapProgressSelectCreateManyAndReturn<ExtArgs extends runtim
   definitionNote?: boolean
   exampleNote?: boolean
   tradeOffNote?: boolean
+  argumentDirect?: boolean
+  argumentEvidence?: boolean
+  argumentTradeOff?: boolean
+  argumentWhenNot?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
@@ -931,6 +1079,10 @@ export type StudyRoadmapProgressSelectUpdateManyAndReturn<ExtArgs extends runtim
   definitionNote?: boolean
   exampleNote?: boolean
   tradeOffNote?: boolean
+  argumentDirect?: boolean
+  argumentEvidence?: boolean
+  argumentTradeOff?: boolean
+  argumentWhenNot?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
@@ -949,11 +1101,15 @@ export type StudyRoadmapProgressSelectScalar = {
   definitionNote?: boolean
   exampleNote?: boolean
   tradeOffNote?: boolean
+  argumentDirect?: boolean
+  argumentEvidence?: boolean
+  argumentTradeOff?: boolean
+  argumentWhenNot?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type StudyRoadmapProgressOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "reviewItemId" | "watchDone" | "understandDone" | "notesDone" | "aloneDone" | "practiceDone" | "definitionNote" | "exampleNote" | "tradeOffNote" | "createdAt" | "updatedAt", ExtArgs["result"]["studyRoadmapProgress"]>
+export type StudyRoadmapProgressOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "reviewItemId" | "watchDone" | "understandDone" | "notesDone" | "aloneDone" | "practiceDone" | "definitionNote" | "exampleNote" | "tradeOffNote" | "argumentDirect" | "argumentEvidence" | "argumentTradeOff" | "argumentWhenNot" | "createdAt" | "updatedAt", ExtArgs["result"]["studyRoadmapProgress"]>
 export type StudyRoadmapProgressInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   reviewItem?: boolean | Prisma.ReviewItemDefaultArgs<ExtArgs>
@@ -985,6 +1141,13 @@ export type $StudyRoadmapProgressPayload<ExtArgs extends runtime.Types.Extension
     definitionNote: string
     exampleNote: string
     tradeOffNote: string
+    /**
+     * "Build your answer": the four parts of the user's own argument.
+     */
+    argumentDirect: string
+    argumentEvidence: string
+    argumentTradeOff: string
+    argumentWhenNot: string
     createdAt: Date
     updatedAt: Date
   }, ExtArgs["result"]["studyRoadmapProgress"]>
@@ -1423,6 +1586,10 @@ export interface StudyRoadmapProgressFieldRefs {
   readonly definitionNote: Prisma.FieldRef<"StudyRoadmapProgress", 'String'>
   readonly exampleNote: Prisma.FieldRef<"StudyRoadmapProgress", 'String'>
   readonly tradeOffNote: Prisma.FieldRef<"StudyRoadmapProgress", 'String'>
+  readonly argumentDirect: Prisma.FieldRef<"StudyRoadmapProgress", 'String'>
+  readonly argumentEvidence: Prisma.FieldRef<"StudyRoadmapProgress", 'String'>
+  readonly argumentTradeOff: Prisma.FieldRef<"StudyRoadmapProgress", 'String'>
+  readonly argumentWhenNot: Prisma.FieldRef<"StudyRoadmapProgress", 'String'>
   readonly createdAt: Prisma.FieldRef<"StudyRoadmapProgress", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"StudyRoadmapProgress", 'DateTime'>
 }

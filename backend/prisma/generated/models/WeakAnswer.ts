@@ -70,6 +70,7 @@ export type WeakAnswerCountAggregateOutputType = {
   feedback: number
   topic: number
   priority: number
+  strongerAnswer: number
   createdAt: number
   _all: number
 }
@@ -119,6 +120,7 @@ export type WeakAnswerCountAggregateInputType = {
   feedback?: true
   topic?: true
   priority?: true
+  strongerAnswer?: true
   createdAt?: true
   _all?: true
 }
@@ -219,6 +221,7 @@ export type WeakAnswerGroupByOutputType = {
   feedback: string
   topic: string
   priority: $Enums.ReviewPriority
+  strongerAnswer: string[]
   createdAt: Date
   _count: WeakAnswerCountAggregateOutputType | null
   _avg: WeakAnswerAvgAggregateOutputType | null
@@ -255,9 +258,11 @@ export type WeakAnswerWhereInput = {
   feedback?: Prisma.StringFilter<"WeakAnswer"> | string
   topic?: Prisma.StringFilter<"WeakAnswer"> | string
   priority?: Prisma.EnumReviewPriorityFilter<"WeakAnswer"> | $Enums.ReviewPriority
+  strongerAnswer?: Prisma.StringNullableListFilter<"WeakAnswer">
   createdAt?: Prisma.DateTimeFilter<"WeakAnswer"> | Date | string
   session?: Prisma.XOR<Prisma.InterviewSessionNullableScalarRelationFilter, Prisma.InterviewSessionWhereInput> | null
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
+  reviewItems?: Prisma.ReviewItemListRelationFilter
 }
 
 export type WeakAnswerOrderByWithRelationInput = {
@@ -270,9 +275,11 @@ export type WeakAnswerOrderByWithRelationInput = {
   feedback?: Prisma.SortOrder
   topic?: Prisma.SortOrder
   priority?: Prisma.SortOrder
+  strongerAnswer?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   session?: Prisma.InterviewSessionOrderByWithRelationInput
   user?: Prisma.UserOrderByWithRelationInput
+  reviewItems?: Prisma.ReviewItemOrderByRelationAggregateInput
 }
 
 export type WeakAnswerWhereUniqueInput = Prisma.AtLeast<{
@@ -288,9 +295,11 @@ export type WeakAnswerWhereUniqueInput = Prisma.AtLeast<{
   feedback?: Prisma.StringFilter<"WeakAnswer"> | string
   topic?: Prisma.StringFilter<"WeakAnswer"> | string
   priority?: Prisma.EnumReviewPriorityFilter<"WeakAnswer"> | $Enums.ReviewPriority
+  strongerAnswer?: Prisma.StringNullableListFilter<"WeakAnswer">
   createdAt?: Prisma.DateTimeFilter<"WeakAnswer"> | Date | string
   session?: Prisma.XOR<Prisma.InterviewSessionNullableScalarRelationFilter, Prisma.InterviewSessionWhereInput> | null
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
+  reviewItems?: Prisma.ReviewItemListRelationFilter
 }, "id">
 
 export type WeakAnswerOrderByWithAggregationInput = {
@@ -303,6 +312,7 @@ export type WeakAnswerOrderByWithAggregationInput = {
   feedback?: Prisma.SortOrder
   topic?: Prisma.SortOrder
   priority?: Prisma.SortOrder
+  strongerAnswer?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   _count?: Prisma.WeakAnswerCountOrderByAggregateInput
   _avg?: Prisma.WeakAnswerAvgOrderByAggregateInput
@@ -324,6 +334,7 @@ export type WeakAnswerScalarWhereWithAggregatesInput = {
   feedback?: Prisma.StringWithAggregatesFilter<"WeakAnswer"> | string
   topic?: Prisma.StringWithAggregatesFilter<"WeakAnswer"> | string
   priority?: Prisma.EnumReviewPriorityWithAggregatesFilter<"WeakAnswer"> | $Enums.ReviewPriority
+  strongerAnswer?: Prisma.StringNullableListFilter<"WeakAnswer">
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"WeakAnswer"> | Date | string
 }
 
@@ -335,9 +346,11 @@ export type WeakAnswerCreateInput = {
   feedback: string
   topic: string
   priority: $Enums.ReviewPriority
+  strongerAnswer?: Prisma.WeakAnswerCreatestrongerAnswerInput | string[]
   createdAt?: Date | string
   session?: Prisma.InterviewSessionCreateNestedOneWithoutWeakAnswersInput
   user: Prisma.UserCreateNestedOneWithoutWeakAnswersInput
+  reviewItems?: Prisma.ReviewItemCreateNestedManyWithoutWeakAnswerInput
 }
 
 export type WeakAnswerUncheckedCreateInput = {
@@ -350,7 +363,9 @@ export type WeakAnswerUncheckedCreateInput = {
   feedback: string
   topic: string
   priority: $Enums.ReviewPriority
+  strongerAnswer?: Prisma.WeakAnswerCreatestrongerAnswerInput | string[]
   createdAt?: Date | string
+  reviewItems?: Prisma.ReviewItemUncheckedCreateNestedManyWithoutWeakAnswerInput
 }
 
 export type WeakAnswerUpdateInput = {
@@ -361,9 +376,11 @@ export type WeakAnswerUpdateInput = {
   feedback?: Prisma.StringFieldUpdateOperationsInput | string
   topic?: Prisma.StringFieldUpdateOperationsInput | string
   priority?: Prisma.EnumReviewPriorityFieldUpdateOperationsInput | $Enums.ReviewPriority
+  strongerAnswer?: Prisma.WeakAnswerUpdatestrongerAnswerInput | string[]
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   session?: Prisma.InterviewSessionUpdateOneWithoutWeakAnswersNestedInput
   user?: Prisma.UserUpdateOneRequiredWithoutWeakAnswersNestedInput
+  reviewItems?: Prisma.ReviewItemUpdateManyWithoutWeakAnswerNestedInput
 }
 
 export type WeakAnswerUncheckedUpdateInput = {
@@ -376,7 +393,9 @@ export type WeakAnswerUncheckedUpdateInput = {
   feedback?: Prisma.StringFieldUpdateOperationsInput | string
   topic?: Prisma.StringFieldUpdateOperationsInput | string
   priority?: Prisma.EnumReviewPriorityFieldUpdateOperationsInput | $Enums.ReviewPriority
+  strongerAnswer?: Prisma.WeakAnswerUpdatestrongerAnswerInput | string[]
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  reviewItems?: Prisma.ReviewItemUncheckedUpdateManyWithoutWeakAnswerNestedInput
 }
 
 export type WeakAnswerCreateManyInput = {
@@ -389,6 +408,7 @@ export type WeakAnswerCreateManyInput = {
   feedback: string
   topic: string
   priority: $Enums.ReviewPriority
+  strongerAnswer?: Prisma.WeakAnswerCreatestrongerAnswerInput | string[]
   createdAt?: Date | string
 }
 
@@ -400,6 +420,7 @@ export type WeakAnswerUpdateManyMutationInput = {
   feedback?: Prisma.StringFieldUpdateOperationsInput | string
   topic?: Prisma.StringFieldUpdateOperationsInput | string
   priority?: Prisma.EnumReviewPriorityFieldUpdateOperationsInput | $Enums.ReviewPriority
+  strongerAnswer?: Prisma.WeakAnswerUpdatestrongerAnswerInput | string[]
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -413,6 +434,7 @@ export type WeakAnswerUncheckedUpdateManyInput = {
   feedback?: Prisma.StringFieldUpdateOperationsInput | string
   topic?: Prisma.StringFieldUpdateOperationsInput | string
   priority?: Prisma.EnumReviewPriorityFieldUpdateOperationsInput | $Enums.ReviewPriority
+  strongerAnswer?: Prisma.WeakAnswerUpdatestrongerAnswerInput | string[]
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -426,6 +448,11 @@ export type WeakAnswerOrderByRelationAggregateInput = {
   _count?: Prisma.SortOrder
 }
 
+export type WeakAnswerNullableScalarRelationFilter = {
+  is?: Prisma.WeakAnswerWhereInput | null
+  isNot?: Prisma.WeakAnswerWhereInput | null
+}
+
 export type WeakAnswerCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
   sessionId?: Prisma.SortOrder
@@ -436,6 +463,7 @@ export type WeakAnswerCountOrderByAggregateInput = {
   feedback?: Prisma.SortOrder
   topic?: Prisma.SortOrder
   priority?: Prisma.SortOrder
+  strongerAnswer?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
 
@@ -515,8 +543,33 @@ export type WeakAnswerUncheckedUpdateManyWithoutSessionNestedInput = {
   deleteMany?: Prisma.WeakAnswerScalarWhereInput | Prisma.WeakAnswerScalarWhereInput[]
 }
 
+export type WeakAnswerCreateNestedOneWithoutReviewItemsInput = {
+  create?: Prisma.XOR<Prisma.WeakAnswerCreateWithoutReviewItemsInput, Prisma.WeakAnswerUncheckedCreateWithoutReviewItemsInput>
+  connectOrCreate?: Prisma.WeakAnswerCreateOrConnectWithoutReviewItemsInput
+  connect?: Prisma.WeakAnswerWhereUniqueInput
+}
+
+export type WeakAnswerUpdateOneWithoutReviewItemsNestedInput = {
+  create?: Prisma.XOR<Prisma.WeakAnswerCreateWithoutReviewItemsInput, Prisma.WeakAnswerUncheckedCreateWithoutReviewItemsInput>
+  connectOrCreate?: Prisma.WeakAnswerCreateOrConnectWithoutReviewItemsInput
+  upsert?: Prisma.WeakAnswerUpsertWithoutReviewItemsInput
+  disconnect?: Prisma.WeakAnswerWhereInput | boolean
+  delete?: Prisma.WeakAnswerWhereInput | boolean
+  connect?: Prisma.WeakAnswerWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.WeakAnswerUpdateToOneWithWhereWithoutReviewItemsInput, Prisma.WeakAnswerUpdateWithoutReviewItemsInput>, Prisma.WeakAnswerUncheckedUpdateWithoutReviewItemsInput>
+}
+
+export type WeakAnswerCreatestrongerAnswerInput = {
+  set: string[]
+}
+
 export type EnumAnswerEvaluationFieldUpdateOperationsInput = {
   set?: $Enums.AnswerEvaluation
+}
+
+export type WeakAnswerUpdatestrongerAnswerInput = {
+  set?: string[]
+  push?: string | string[]
 }
 
 export type WeakAnswerCreateNestedManyWithoutUserInput = {
@@ -569,8 +622,10 @@ export type WeakAnswerCreateWithoutSessionInput = {
   feedback: string
   topic: string
   priority: $Enums.ReviewPriority
+  strongerAnswer?: Prisma.WeakAnswerCreatestrongerAnswerInput | string[]
   createdAt?: Date | string
   user: Prisma.UserCreateNestedOneWithoutWeakAnswersInput
+  reviewItems?: Prisma.ReviewItemCreateNestedManyWithoutWeakAnswerInput
 }
 
 export type WeakAnswerUncheckedCreateWithoutSessionInput = {
@@ -582,7 +637,9 @@ export type WeakAnswerUncheckedCreateWithoutSessionInput = {
   feedback: string
   topic: string
   priority: $Enums.ReviewPriority
+  strongerAnswer?: Prisma.WeakAnswerCreatestrongerAnswerInput | string[]
   createdAt?: Date | string
+  reviewItems?: Prisma.ReviewItemUncheckedCreateNestedManyWithoutWeakAnswerInput
 }
 
 export type WeakAnswerCreateOrConnectWithoutSessionInput = {
@@ -624,7 +681,80 @@ export type WeakAnswerScalarWhereInput = {
   feedback?: Prisma.StringFilter<"WeakAnswer"> | string
   topic?: Prisma.StringFilter<"WeakAnswer"> | string
   priority?: Prisma.EnumReviewPriorityFilter<"WeakAnswer"> | $Enums.ReviewPriority
+  strongerAnswer?: Prisma.StringNullableListFilter<"WeakAnswer">
   createdAt?: Prisma.DateTimeFilter<"WeakAnswer"> | Date | string
+}
+
+export type WeakAnswerCreateWithoutReviewItemsInput = {
+  id?: string
+  question: string
+  userAnswer: string
+  evaluation: $Enums.AnswerEvaluation
+  feedback: string
+  topic: string
+  priority: $Enums.ReviewPriority
+  strongerAnswer?: Prisma.WeakAnswerCreatestrongerAnswerInput | string[]
+  createdAt?: Date | string
+  session?: Prisma.InterviewSessionCreateNestedOneWithoutWeakAnswersInput
+  user: Prisma.UserCreateNestedOneWithoutWeakAnswersInput
+}
+
+export type WeakAnswerUncheckedCreateWithoutReviewItemsInput = {
+  id?: string
+  sessionId?: string | null
+  userId: number
+  question: string
+  userAnswer: string
+  evaluation: $Enums.AnswerEvaluation
+  feedback: string
+  topic: string
+  priority: $Enums.ReviewPriority
+  strongerAnswer?: Prisma.WeakAnswerCreatestrongerAnswerInput | string[]
+  createdAt?: Date | string
+}
+
+export type WeakAnswerCreateOrConnectWithoutReviewItemsInput = {
+  where: Prisma.WeakAnswerWhereUniqueInput
+  create: Prisma.XOR<Prisma.WeakAnswerCreateWithoutReviewItemsInput, Prisma.WeakAnswerUncheckedCreateWithoutReviewItemsInput>
+}
+
+export type WeakAnswerUpsertWithoutReviewItemsInput = {
+  update: Prisma.XOR<Prisma.WeakAnswerUpdateWithoutReviewItemsInput, Prisma.WeakAnswerUncheckedUpdateWithoutReviewItemsInput>
+  create: Prisma.XOR<Prisma.WeakAnswerCreateWithoutReviewItemsInput, Prisma.WeakAnswerUncheckedCreateWithoutReviewItemsInput>
+  where?: Prisma.WeakAnswerWhereInput
+}
+
+export type WeakAnswerUpdateToOneWithWhereWithoutReviewItemsInput = {
+  where?: Prisma.WeakAnswerWhereInput
+  data: Prisma.XOR<Prisma.WeakAnswerUpdateWithoutReviewItemsInput, Prisma.WeakAnswerUncheckedUpdateWithoutReviewItemsInput>
+}
+
+export type WeakAnswerUpdateWithoutReviewItemsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  question?: Prisma.StringFieldUpdateOperationsInput | string
+  userAnswer?: Prisma.StringFieldUpdateOperationsInput | string
+  evaluation?: Prisma.EnumAnswerEvaluationFieldUpdateOperationsInput | $Enums.AnswerEvaluation
+  feedback?: Prisma.StringFieldUpdateOperationsInput | string
+  topic?: Prisma.StringFieldUpdateOperationsInput | string
+  priority?: Prisma.EnumReviewPriorityFieldUpdateOperationsInput | $Enums.ReviewPriority
+  strongerAnswer?: Prisma.WeakAnswerUpdatestrongerAnswerInput | string[]
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  session?: Prisma.InterviewSessionUpdateOneWithoutWeakAnswersNestedInput
+  user?: Prisma.UserUpdateOneRequiredWithoutWeakAnswersNestedInput
+}
+
+export type WeakAnswerUncheckedUpdateWithoutReviewItemsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  sessionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  userId?: Prisma.IntFieldUpdateOperationsInput | number
+  question?: Prisma.StringFieldUpdateOperationsInput | string
+  userAnswer?: Prisma.StringFieldUpdateOperationsInput | string
+  evaluation?: Prisma.EnumAnswerEvaluationFieldUpdateOperationsInput | $Enums.AnswerEvaluation
+  feedback?: Prisma.StringFieldUpdateOperationsInput | string
+  topic?: Prisma.StringFieldUpdateOperationsInput | string
+  priority?: Prisma.EnumReviewPriorityFieldUpdateOperationsInput | $Enums.ReviewPriority
+  strongerAnswer?: Prisma.WeakAnswerUpdatestrongerAnswerInput | string[]
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
 export type WeakAnswerCreateWithoutUserInput = {
@@ -635,8 +765,10 @@ export type WeakAnswerCreateWithoutUserInput = {
   feedback: string
   topic: string
   priority: $Enums.ReviewPriority
+  strongerAnswer?: Prisma.WeakAnswerCreatestrongerAnswerInput | string[]
   createdAt?: Date | string
   session?: Prisma.InterviewSessionCreateNestedOneWithoutWeakAnswersInput
+  reviewItems?: Prisma.ReviewItemCreateNestedManyWithoutWeakAnswerInput
 }
 
 export type WeakAnswerUncheckedCreateWithoutUserInput = {
@@ -648,7 +780,9 @@ export type WeakAnswerUncheckedCreateWithoutUserInput = {
   feedback: string
   topic: string
   priority: $Enums.ReviewPriority
+  strongerAnswer?: Prisma.WeakAnswerCreatestrongerAnswerInput | string[]
   createdAt?: Date | string
+  reviewItems?: Prisma.ReviewItemUncheckedCreateNestedManyWithoutWeakAnswerInput
 }
 
 export type WeakAnswerCreateOrConnectWithoutUserInput = {
@@ -686,6 +820,7 @@ export type WeakAnswerCreateManySessionInput = {
   feedback: string
   topic: string
   priority: $Enums.ReviewPriority
+  strongerAnswer?: Prisma.WeakAnswerCreatestrongerAnswerInput | string[]
   createdAt?: Date | string
 }
 
@@ -697,8 +832,10 @@ export type WeakAnswerUpdateWithoutSessionInput = {
   feedback?: Prisma.StringFieldUpdateOperationsInput | string
   topic?: Prisma.StringFieldUpdateOperationsInput | string
   priority?: Prisma.EnumReviewPriorityFieldUpdateOperationsInput | $Enums.ReviewPriority
+  strongerAnswer?: Prisma.WeakAnswerUpdatestrongerAnswerInput | string[]
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   user?: Prisma.UserUpdateOneRequiredWithoutWeakAnswersNestedInput
+  reviewItems?: Prisma.ReviewItemUpdateManyWithoutWeakAnswerNestedInput
 }
 
 export type WeakAnswerUncheckedUpdateWithoutSessionInput = {
@@ -710,7 +847,9 @@ export type WeakAnswerUncheckedUpdateWithoutSessionInput = {
   feedback?: Prisma.StringFieldUpdateOperationsInput | string
   topic?: Prisma.StringFieldUpdateOperationsInput | string
   priority?: Prisma.EnumReviewPriorityFieldUpdateOperationsInput | $Enums.ReviewPriority
+  strongerAnswer?: Prisma.WeakAnswerUpdatestrongerAnswerInput | string[]
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  reviewItems?: Prisma.ReviewItemUncheckedUpdateManyWithoutWeakAnswerNestedInput
 }
 
 export type WeakAnswerUncheckedUpdateManyWithoutSessionInput = {
@@ -722,6 +861,7 @@ export type WeakAnswerUncheckedUpdateManyWithoutSessionInput = {
   feedback?: Prisma.StringFieldUpdateOperationsInput | string
   topic?: Prisma.StringFieldUpdateOperationsInput | string
   priority?: Prisma.EnumReviewPriorityFieldUpdateOperationsInput | $Enums.ReviewPriority
+  strongerAnswer?: Prisma.WeakAnswerUpdatestrongerAnswerInput | string[]
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -734,6 +874,7 @@ export type WeakAnswerCreateManyUserInput = {
   feedback: string
   topic: string
   priority: $Enums.ReviewPriority
+  strongerAnswer?: Prisma.WeakAnswerCreatestrongerAnswerInput | string[]
   createdAt?: Date | string
 }
 
@@ -745,8 +886,10 @@ export type WeakAnswerUpdateWithoutUserInput = {
   feedback?: Prisma.StringFieldUpdateOperationsInput | string
   topic?: Prisma.StringFieldUpdateOperationsInput | string
   priority?: Prisma.EnumReviewPriorityFieldUpdateOperationsInput | $Enums.ReviewPriority
+  strongerAnswer?: Prisma.WeakAnswerUpdatestrongerAnswerInput | string[]
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   session?: Prisma.InterviewSessionUpdateOneWithoutWeakAnswersNestedInput
+  reviewItems?: Prisma.ReviewItemUpdateManyWithoutWeakAnswerNestedInput
 }
 
 export type WeakAnswerUncheckedUpdateWithoutUserInput = {
@@ -758,7 +901,9 @@ export type WeakAnswerUncheckedUpdateWithoutUserInput = {
   feedback?: Prisma.StringFieldUpdateOperationsInput | string
   topic?: Prisma.StringFieldUpdateOperationsInput | string
   priority?: Prisma.EnumReviewPriorityFieldUpdateOperationsInput | $Enums.ReviewPriority
+  strongerAnswer?: Prisma.WeakAnswerUpdatestrongerAnswerInput | string[]
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  reviewItems?: Prisma.ReviewItemUncheckedUpdateManyWithoutWeakAnswerNestedInput
 }
 
 export type WeakAnswerUncheckedUpdateManyWithoutUserInput = {
@@ -770,9 +915,39 @@ export type WeakAnswerUncheckedUpdateManyWithoutUserInput = {
   feedback?: Prisma.StringFieldUpdateOperationsInput | string
   topic?: Prisma.StringFieldUpdateOperationsInput | string
   priority?: Prisma.EnumReviewPriorityFieldUpdateOperationsInput | $Enums.ReviewPriority
+  strongerAnswer?: Prisma.WeakAnswerUpdatestrongerAnswerInput | string[]
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
+
+/**
+ * Count Type WeakAnswerCountOutputType
+ */
+
+export type WeakAnswerCountOutputType = {
+  reviewItems: number
+}
+
+export type WeakAnswerCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  reviewItems?: boolean | WeakAnswerCountOutputTypeCountReviewItemsArgs
+}
+
+/**
+ * WeakAnswerCountOutputType without action
+ */
+export type WeakAnswerCountOutputTypeDefaultArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the WeakAnswerCountOutputType
+   */
+  select?: Prisma.WeakAnswerCountOutputTypeSelect<ExtArgs> | null
+}
+
+/**
+ * WeakAnswerCountOutputType without action
+ */
+export type WeakAnswerCountOutputTypeCountReviewItemsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.ReviewItemWhereInput
+}
 
 
 export type WeakAnswerSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -785,9 +960,12 @@ export type WeakAnswerSelect<ExtArgs extends runtime.Types.Extensions.InternalAr
   feedback?: boolean
   topic?: boolean
   priority?: boolean
+  strongerAnswer?: boolean
   createdAt?: boolean
   session?: boolean | Prisma.WeakAnswer$sessionArgs<ExtArgs>
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
+  reviewItems?: boolean | Prisma.WeakAnswer$reviewItemsArgs<ExtArgs>
+  _count?: boolean | Prisma.WeakAnswerCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["weakAnswer"]>
 
 export type WeakAnswerSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -800,6 +978,7 @@ export type WeakAnswerSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Ex
   feedback?: boolean
   topic?: boolean
   priority?: boolean
+  strongerAnswer?: boolean
   createdAt?: boolean
   session?: boolean | Prisma.WeakAnswer$sessionArgs<ExtArgs>
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
@@ -815,6 +994,7 @@ export type WeakAnswerSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Ex
   feedback?: boolean
   topic?: boolean
   priority?: boolean
+  strongerAnswer?: boolean
   createdAt?: boolean
   session?: boolean | Prisma.WeakAnswer$sessionArgs<ExtArgs>
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
@@ -830,13 +1010,16 @@ export type WeakAnswerSelectScalar = {
   feedback?: boolean
   topic?: boolean
   priority?: boolean
+  strongerAnswer?: boolean
   createdAt?: boolean
 }
 
-export type WeakAnswerOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "sessionId" | "userId" | "question" | "userAnswer" | "evaluation" | "feedback" | "topic" | "priority" | "createdAt", ExtArgs["result"]["weakAnswer"]>
+export type WeakAnswerOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "sessionId" | "userId" | "question" | "userAnswer" | "evaluation" | "feedback" | "topic" | "priority" | "strongerAnswer" | "createdAt", ExtArgs["result"]["weakAnswer"]>
 export type WeakAnswerInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   session?: boolean | Prisma.WeakAnswer$sessionArgs<ExtArgs>
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
+  reviewItems?: boolean | Prisma.WeakAnswer$reviewItemsArgs<ExtArgs>
+  _count?: boolean | Prisma.WeakAnswerCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type WeakAnswerIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   session?: boolean | Prisma.WeakAnswer$sessionArgs<ExtArgs>
@@ -852,6 +1035,7 @@ export type $WeakAnswerPayload<ExtArgs extends runtime.Types.Extensions.Internal
   objects: {
     session: Prisma.$InterviewSessionPayload<ExtArgs> | null
     user: Prisma.$UserPayload<ExtArgs>
+    reviewItems: Prisma.$ReviewItemPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -863,6 +1047,11 @@ export type $WeakAnswerPayload<ExtArgs extends runtime.Types.Extensions.Internal
     feedback: string
     topic: string
     priority: $Enums.ReviewPriority
+    /**
+     * Structure of a stronger answer, as short guidance bullets; empty for
+     * answers graded before it existed.
+     */
+    strongerAnswer: string[]
     createdAt: Date
   }, ExtArgs["result"]["weakAnswer"]>
   composites: {}
@@ -1260,6 +1449,7 @@ export interface Prisma__WeakAnswerClient<T, Null = never, ExtArgs extends runti
   readonly [Symbol.toStringTag]: "PrismaPromise"
   session<T extends Prisma.WeakAnswer$sessionArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.WeakAnswer$sessionArgs<ExtArgs>>): Prisma.Prisma__InterviewSessionClient<runtime.Types.Result.GetResult<Prisma.$InterviewSessionPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   user<T extends Prisma.UserDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.UserDefaultArgs<ExtArgs>>): Prisma.Prisma__UserClient<runtime.Types.Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+  reviewItems<T extends Prisma.WeakAnswer$reviewItemsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.WeakAnswer$reviewItemsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ReviewItemPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1298,6 +1488,7 @@ export interface WeakAnswerFieldRefs {
   readonly feedback: Prisma.FieldRef<"WeakAnswer", 'String'>
   readonly topic: Prisma.FieldRef<"WeakAnswer", 'String'>
   readonly priority: Prisma.FieldRef<"WeakAnswer", 'ReviewPriority'>
+  readonly strongerAnswer: Prisma.FieldRef<"WeakAnswer", 'String[]'>
   readonly createdAt: Prisma.FieldRef<"WeakAnswer", 'DateTime'>
 }
     
@@ -1716,6 +1907,30 @@ export type WeakAnswer$sessionArgs<ExtArgs extends runtime.Types.Extensions.Inte
    */
   include?: Prisma.InterviewSessionInclude<ExtArgs> | null
   where?: Prisma.InterviewSessionWhereInput
+}
+
+/**
+ * WeakAnswer.reviewItems
+ */
+export type WeakAnswer$reviewItemsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the ReviewItem
+   */
+  select?: Prisma.ReviewItemSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the ReviewItem
+   */
+  omit?: Prisma.ReviewItemOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ReviewItemInclude<ExtArgs> | null
+  where?: Prisma.ReviewItemWhereInput
+  orderBy?: Prisma.ReviewItemOrderByWithRelationInput | Prisma.ReviewItemOrderByWithRelationInput[]
+  cursor?: Prisma.ReviewItemWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.ReviewItemScalarFieldEnum | Prisma.ReviewItemScalarFieldEnum[]
 }
 
 /**

@@ -162,12 +162,19 @@ model ReviewItem {
   theme       String?
   description String           @db.Text
   priority    ReviewPriority
+  /// The interviewer question that exposed the gap, verbatim from the
+  /// transcript; null for items created before it was recorded.
+  sourceQuestion String?       @map("source_question") @db.Text
+  /// The weak answer of the same interview this gap came from; null when
+  /// no answer matched with confidence (never a guess) and for older items.
+  weakAnswerId   String?       @map("weak_answer_id")
   status      ReviewItemStatus @default(active)
   learnedAt   DateTime?        @map("learned_at")
   createdAt   DateTime         @default(now()) @map("created_at")
   updatedAt   DateTime         @updatedAt @map("updated_at")
 
   session      InterviewSession?   @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+  weakAnswer   WeakAnswer?         @relation(fields: [weakAnswerId], references: [id], onDelete: SetNull)
   user         User                @relation(fields: [userId], references: [id], onDelete: Cascade)
   sessionItems ReviewSessionItem[]
   roadmaps     StudyRoadmapProgress[]
@@ -177,6 +184,7 @@ model ReviewItem {
   @@unique([userId, topic, angle])
   @@index([userId])
   @@index([userId, status])
+  @@index([weakAnswerId])
 }
 
 /// The study roadmap a user keeps for one review item: which of the five
@@ -193,6 +201,11 @@ model StudyRoadmapProgress {
   definitionNote String   @default("") @map("definition_note") @db.Text
   exampleNote    String   @default("") @map("example_note") @db.Text
   tradeOffNote   String   @default("") @map("trade_off_note") @db.Text
+  /// "Build your answer": the four parts of the user's own argument.
+  argumentDirect   String @default("") @map("argument_direct") @db.Text
+  argumentEvidence String @default("") @map("argument_evidence") @db.Text
+  argumentTradeOff String @default("") @map("argument_trade_off") @db.Text
+  argumentWhenNot  String @default("") @map("argument_when_not") @db.Text
   createdAt      DateTime @default(now()) @map("created_at")
   updatedAt      DateTime @updatedAt @map("updated_at")
 
@@ -253,6 +266,9 @@ model ReviewSessionItem {
   topic             String
   angle             String
   description       String            @db.Text
+  /// The interviewer question behind the item, so practice can ask it (or
+  /// a variant); null when unknown.
+  originalQuestion  String?           @map("original_question") @db.Text
   turns             Json              @default("[]")
   currentPriority   ReviewPriority    @map("current_priority")
   pendingQuestion   String?           @map("pending_question")
@@ -285,10 +301,14 @@ model WeakAnswer {
   feedback   String           @db.Text
   topic      String
   priority   ReviewPriority
+  /// Structure of a stronger answer, as short guidance bullets; empty for
+  /// answers graded before it existed.
+  strongerAnswer String[]     @default([]) @map("stronger_answer")
   createdAt  DateTime         @default(now()) @map("created_at")
 
-  session InterviewSession? @relation(fields: [sessionId], references: [id], onDelete: SetNull)
-  user    User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  session     InterviewSession? @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+  user        User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  reviewItems ReviewItem[]
 
   @@map("weak_answers")
   @@index([userId])

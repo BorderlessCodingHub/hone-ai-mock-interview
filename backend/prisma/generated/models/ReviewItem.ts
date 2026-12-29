@@ -43,6 +43,8 @@ export type ReviewItemMinAggregateOutputType = {
   theme: string | null
   description: string | null
   priority: $Enums.ReviewPriority | null
+  sourceQuestion: string | null
+  weakAnswerId: string | null
   status: $Enums.ReviewItemStatus | null
   learnedAt: Date | null
   createdAt: Date | null
@@ -58,6 +60,8 @@ export type ReviewItemMaxAggregateOutputType = {
   theme: string | null
   description: string | null
   priority: $Enums.ReviewPriority | null
+  sourceQuestion: string | null
+  weakAnswerId: string | null
   status: $Enums.ReviewItemStatus | null
   learnedAt: Date | null
   createdAt: Date | null
@@ -73,6 +77,8 @@ export type ReviewItemCountAggregateOutputType = {
   theme: number
   description: number
   priority: number
+  sourceQuestion: number
+  weakAnswerId: number
   status: number
   learnedAt: number
   createdAt: number
@@ -98,6 +104,8 @@ export type ReviewItemMinAggregateInputType = {
   theme?: true
   description?: true
   priority?: true
+  sourceQuestion?: true
+  weakAnswerId?: true
   status?: true
   learnedAt?: true
   createdAt?: true
@@ -113,6 +121,8 @@ export type ReviewItemMaxAggregateInputType = {
   theme?: true
   description?: true
   priority?: true
+  sourceQuestion?: true
+  weakAnswerId?: true
   status?: true
   learnedAt?: true
   createdAt?: true
@@ -128,6 +138,8 @@ export type ReviewItemCountAggregateInputType = {
   theme?: true
   description?: true
   priority?: true
+  sourceQuestion?: true
+  weakAnswerId?: true
   status?: true
   learnedAt?: true
   createdAt?: true
@@ -230,6 +242,8 @@ export type ReviewItemGroupByOutputType = {
   theme: string | null
   description: string
   priority: $Enums.ReviewPriority
+  sourceQuestion: string | null
+  weakAnswerId: string | null
   status: $Enums.ReviewItemStatus
   learnedAt: Date | null
   createdAt: Date
@@ -268,11 +282,14 @@ export type ReviewItemWhereInput = {
   theme?: Prisma.StringNullableFilter<"ReviewItem"> | string | null
   description?: Prisma.StringFilter<"ReviewItem"> | string
   priority?: Prisma.EnumReviewPriorityFilter<"ReviewItem"> | $Enums.ReviewPriority
+  sourceQuestion?: Prisma.StringNullableFilter<"ReviewItem"> | string | null
+  weakAnswerId?: Prisma.StringNullableFilter<"ReviewItem"> | string | null
   status?: Prisma.EnumReviewItemStatusFilter<"ReviewItem"> | $Enums.ReviewItemStatus
   learnedAt?: Prisma.DateTimeNullableFilter<"ReviewItem"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"ReviewItem"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"ReviewItem"> | Date | string
   session?: Prisma.XOR<Prisma.InterviewSessionNullableScalarRelationFilter, Prisma.InterviewSessionWhereInput> | null
+  weakAnswer?: Prisma.XOR<Prisma.WeakAnswerNullableScalarRelationFilter, Prisma.WeakAnswerWhereInput> | null
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
   sessionItems?: Prisma.ReviewSessionItemListRelationFilter
   roadmaps?: Prisma.StudyRoadmapProgressListRelationFilter
@@ -288,11 +305,14 @@ export type ReviewItemOrderByWithRelationInput = {
   theme?: Prisma.SortOrderInput | Prisma.SortOrder
   description?: Prisma.SortOrder
   priority?: Prisma.SortOrder
+  sourceQuestion?: Prisma.SortOrderInput | Prisma.SortOrder
+  weakAnswerId?: Prisma.SortOrderInput | Prisma.SortOrder
   status?: Prisma.SortOrder
   learnedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   session?: Prisma.InterviewSessionOrderByWithRelationInput
+  weakAnswer?: Prisma.WeakAnswerOrderByWithRelationInput
   user?: Prisma.UserOrderByWithRelationInput
   sessionItems?: Prisma.ReviewSessionItemOrderByRelationAggregateInput
   roadmaps?: Prisma.StudyRoadmapProgressOrderByRelationAggregateInput
@@ -312,11 +332,14 @@ export type ReviewItemWhereUniqueInput = Prisma.AtLeast<{
   theme?: Prisma.StringNullableFilter<"ReviewItem"> | string | null
   description?: Prisma.StringFilter<"ReviewItem"> | string
   priority?: Prisma.EnumReviewPriorityFilter<"ReviewItem"> | $Enums.ReviewPriority
+  sourceQuestion?: Prisma.StringNullableFilter<"ReviewItem"> | string | null
+  weakAnswerId?: Prisma.StringNullableFilter<"ReviewItem"> | string | null
   status?: Prisma.EnumReviewItemStatusFilter<"ReviewItem"> | $Enums.ReviewItemStatus
   learnedAt?: Prisma.DateTimeNullableFilter<"ReviewItem"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"ReviewItem"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"ReviewItem"> | Date | string
   session?: Prisma.XOR<Prisma.InterviewSessionNullableScalarRelationFilter, Prisma.InterviewSessionWhereInput> | null
+  weakAnswer?: Prisma.XOR<Prisma.WeakAnswerNullableScalarRelationFilter, Prisma.WeakAnswerWhereInput> | null
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
   sessionItems?: Prisma.ReviewSessionItemListRelationFilter
   roadmaps?: Prisma.StudyRoadmapProgressListRelationFilter
@@ -332,6 +355,8 @@ export type ReviewItemOrderByWithAggregationInput = {
   theme?: Prisma.SortOrderInput | Prisma.SortOrder
   description?: Prisma.SortOrder
   priority?: Prisma.SortOrder
+  sourceQuestion?: Prisma.SortOrderInput | Prisma.SortOrder
+  weakAnswerId?: Prisma.SortOrderInput | Prisma.SortOrder
   status?: Prisma.SortOrder
   learnedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -355,6 +380,8 @@ export type ReviewItemScalarWhereWithAggregatesInput = {
   theme?: Prisma.StringNullableWithAggregatesFilter<"ReviewItem"> | string | null
   description?: Prisma.StringWithAggregatesFilter<"ReviewItem"> | string
   priority?: Prisma.EnumReviewPriorityWithAggregatesFilter<"ReviewItem"> | $Enums.ReviewPriority
+  sourceQuestion?: Prisma.StringNullableWithAggregatesFilter<"ReviewItem"> | string | null
+  weakAnswerId?: Prisma.StringNullableWithAggregatesFilter<"ReviewItem"> | string | null
   status?: Prisma.EnumReviewItemStatusWithAggregatesFilter<"ReviewItem"> | $Enums.ReviewItemStatus
   learnedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"ReviewItem"> | Date | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"ReviewItem"> | Date | string
@@ -368,11 +395,13 @@ export type ReviewItemCreateInput = {
   theme?: string | null
   description: string
   priority: $Enums.ReviewPriority
+  sourceQuestion?: string | null
   status?: $Enums.ReviewItemStatus
   learnedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   session?: Prisma.InterviewSessionCreateNestedOneWithoutReviewItemsInput
+  weakAnswer?: Prisma.WeakAnswerCreateNestedOneWithoutReviewItemsInput
   user: Prisma.UserCreateNestedOneWithoutReviewItemsInput
   sessionItems?: Prisma.ReviewSessionItemCreateNestedManyWithoutReviewItemInput
   roadmaps?: Prisma.StudyRoadmapProgressCreateNestedManyWithoutReviewItemInput
@@ -388,6 +417,8 @@ export type ReviewItemUncheckedCreateInput = {
   theme?: string | null
   description: string
   priority: $Enums.ReviewPriority
+  sourceQuestion?: string | null
+  weakAnswerId?: string | null
   status?: $Enums.ReviewItemStatus
   learnedAt?: Date | string | null
   createdAt?: Date | string
@@ -404,11 +435,13 @@ export type ReviewItemUpdateInput = {
   theme?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.StringFieldUpdateOperationsInput | string
   priority?: Prisma.EnumReviewPriorityFieldUpdateOperationsInput | $Enums.ReviewPriority
+  sourceQuestion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumReviewItemStatusFieldUpdateOperationsInput | $Enums.ReviewItemStatus
   learnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   session?: Prisma.InterviewSessionUpdateOneWithoutReviewItemsNestedInput
+  weakAnswer?: Prisma.WeakAnswerUpdateOneWithoutReviewItemsNestedInput
   user?: Prisma.UserUpdateOneRequiredWithoutReviewItemsNestedInput
   sessionItems?: Prisma.ReviewSessionItemUpdateManyWithoutReviewItemNestedInput
   roadmaps?: Prisma.StudyRoadmapProgressUpdateManyWithoutReviewItemNestedInput
@@ -424,6 +457,8 @@ export type ReviewItemUncheckedUpdateInput = {
   theme?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.StringFieldUpdateOperationsInput | string
   priority?: Prisma.EnumReviewPriorityFieldUpdateOperationsInput | $Enums.ReviewPriority
+  sourceQuestion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  weakAnswerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumReviewItemStatusFieldUpdateOperationsInput | $Enums.ReviewItemStatus
   learnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -442,6 +477,8 @@ export type ReviewItemCreateManyInput = {
   theme?: string | null
   description: string
   priority: $Enums.ReviewPriority
+  sourceQuestion?: string | null
+  weakAnswerId?: string | null
   status?: $Enums.ReviewItemStatus
   learnedAt?: Date | string | null
   createdAt?: Date | string
@@ -455,6 +492,7 @@ export type ReviewItemUpdateManyMutationInput = {
   theme?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.StringFieldUpdateOperationsInput | string
   priority?: Prisma.EnumReviewPriorityFieldUpdateOperationsInput | $Enums.ReviewPriority
+  sourceQuestion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumReviewItemStatusFieldUpdateOperationsInput | $Enums.ReviewItemStatus
   learnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -470,6 +508,8 @@ export type ReviewItemUncheckedUpdateManyInput = {
   theme?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.StringFieldUpdateOperationsInput | string
   priority?: Prisma.EnumReviewPriorityFieldUpdateOperationsInput | $Enums.ReviewPriority
+  sourceQuestion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  weakAnswerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumReviewItemStatusFieldUpdateOperationsInput | $Enums.ReviewItemStatus
   learnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -501,6 +541,8 @@ export type ReviewItemCountOrderByAggregateInput = {
   theme?: Prisma.SortOrder
   description?: Prisma.SortOrder
   priority?: Prisma.SortOrder
+  sourceQuestion?: Prisma.SortOrder
+  weakAnswerId?: Prisma.SortOrder
   status?: Prisma.SortOrder
   learnedAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -520,6 +562,8 @@ export type ReviewItemMaxOrderByAggregateInput = {
   theme?: Prisma.SortOrder
   description?: Prisma.SortOrder
   priority?: Prisma.SortOrder
+  sourceQuestion?: Prisma.SortOrder
+  weakAnswerId?: Prisma.SortOrder
   status?: Prisma.SortOrder
   learnedAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -535,6 +579,8 @@ export type ReviewItemMinOrderByAggregateInput = {
   theme?: Prisma.SortOrder
   description?: Prisma.SortOrder
   priority?: Prisma.SortOrder
+  sourceQuestion?: Prisma.SortOrder
+  weakAnswerId?: Prisma.SortOrder
   status?: Prisma.SortOrder
   learnedAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -653,6 +699,48 @@ export type ReviewItemUpdateOneWithoutSessionItemsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.ReviewItemUpdateToOneWithWhereWithoutSessionItemsInput, Prisma.ReviewItemUpdateWithoutSessionItemsInput>, Prisma.ReviewItemUncheckedUpdateWithoutSessionItemsInput>
 }
 
+export type ReviewItemCreateNestedManyWithoutWeakAnswerInput = {
+  create?: Prisma.XOR<Prisma.ReviewItemCreateWithoutWeakAnswerInput, Prisma.ReviewItemUncheckedCreateWithoutWeakAnswerInput> | Prisma.ReviewItemCreateWithoutWeakAnswerInput[] | Prisma.ReviewItemUncheckedCreateWithoutWeakAnswerInput[]
+  connectOrCreate?: Prisma.ReviewItemCreateOrConnectWithoutWeakAnswerInput | Prisma.ReviewItemCreateOrConnectWithoutWeakAnswerInput[]
+  createMany?: Prisma.ReviewItemCreateManyWeakAnswerInputEnvelope
+  connect?: Prisma.ReviewItemWhereUniqueInput | Prisma.ReviewItemWhereUniqueInput[]
+}
+
+export type ReviewItemUncheckedCreateNestedManyWithoutWeakAnswerInput = {
+  create?: Prisma.XOR<Prisma.ReviewItemCreateWithoutWeakAnswerInput, Prisma.ReviewItemUncheckedCreateWithoutWeakAnswerInput> | Prisma.ReviewItemCreateWithoutWeakAnswerInput[] | Prisma.ReviewItemUncheckedCreateWithoutWeakAnswerInput[]
+  connectOrCreate?: Prisma.ReviewItemCreateOrConnectWithoutWeakAnswerInput | Prisma.ReviewItemCreateOrConnectWithoutWeakAnswerInput[]
+  createMany?: Prisma.ReviewItemCreateManyWeakAnswerInputEnvelope
+  connect?: Prisma.ReviewItemWhereUniqueInput | Prisma.ReviewItemWhereUniqueInput[]
+}
+
+export type ReviewItemUpdateManyWithoutWeakAnswerNestedInput = {
+  create?: Prisma.XOR<Prisma.ReviewItemCreateWithoutWeakAnswerInput, Prisma.ReviewItemUncheckedCreateWithoutWeakAnswerInput> | Prisma.ReviewItemCreateWithoutWeakAnswerInput[] | Prisma.ReviewItemUncheckedCreateWithoutWeakAnswerInput[]
+  connectOrCreate?: Prisma.ReviewItemCreateOrConnectWithoutWeakAnswerInput | Prisma.ReviewItemCreateOrConnectWithoutWeakAnswerInput[]
+  upsert?: Prisma.ReviewItemUpsertWithWhereUniqueWithoutWeakAnswerInput | Prisma.ReviewItemUpsertWithWhereUniqueWithoutWeakAnswerInput[]
+  createMany?: Prisma.ReviewItemCreateManyWeakAnswerInputEnvelope
+  set?: Prisma.ReviewItemWhereUniqueInput | Prisma.ReviewItemWhereUniqueInput[]
+  disconnect?: Prisma.ReviewItemWhereUniqueInput | Prisma.ReviewItemWhereUniqueInput[]
+  delete?: Prisma.ReviewItemWhereUniqueInput | Prisma.ReviewItemWhereUniqueInput[]
+  connect?: Prisma.ReviewItemWhereUniqueInput | Prisma.ReviewItemWhereUniqueInput[]
+  update?: Prisma.ReviewItemUpdateWithWhereUniqueWithoutWeakAnswerInput | Prisma.ReviewItemUpdateWithWhereUniqueWithoutWeakAnswerInput[]
+  updateMany?: Prisma.ReviewItemUpdateManyWithWhereWithoutWeakAnswerInput | Prisma.ReviewItemUpdateManyWithWhereWithoutWeakAnswerInput[]
+  deleteMany?: Prisma.ReviewItemScalarWhereInput | Prisma.ReviewItemScalarWhereInput[]
+}
+
+export type ReviewItemUncheckedUpdateManyWithoutWeakAnswerNestedInput = {
+  create?: Prisma.XOR<Prisma.ReviewItemCreateWithoutWeakAnswerInput, Prisma.ReviewItemUncheckedCreateWithoutWeakAnswerInput> | Prisma.ReviewItemCreateWithoutWeakAnswerInput[] | Prisma.ReviewItemUncheckedCreateWithoutWeakAnswerInput[]
+  connectOrCreate?: Prisma.ReviewItemCreateOrConnectWithoutWeakAnswerInput | Prisma.ReviewItemCreateOrConnectWithoutWeakAnswerInput[]
+  upsert?: Prisma.ReviewItemUpsertWithWhereUniqueWithoutWeakAnswerInput | Prisma.ReviewItemUpsertWithWhereUniqueWithoutWeakAnswerInput[]
+  createMany?: Prisma.ReviewItemCreateManyWeakAnswerInputEnvelope
+  set?: Prisma.ReviewItemWhereUniqueInput | Prisma.ReviewItemWhereUniqueInput[]
+  disconnect?: Prisma.ReviewItemWhereUniqueInput | Prisma.ReviewItemWhereUniqueInput[]
+  delete?: Prisma.ReviewItemWhereUniqueInput | Prisma.ReviewItemWhereUniqueInput[]
+  connect?: Prisma.ReviewItemWhereUniqueInput | Prisma.ReviewItemWhereUniqueInput[]
+  update?: Prisma.ReviewItemUpdateWithWhereUniqueWithoutWeakAnswerInput | Prisma.ReviewItemUpdateWithWhereUniqueWithoutWeakAnswerInput[]
+  updateMany?: Prisma.ReviewItemUpdateManyWithWhereWithoutWeakAnswerInput | Prisma.ReviewItemUpdateManyWithWhereWithoutWeakAnswerInput[]
+  deleteMany?: Prisma.ReviewItemScalarWhereInput | Prisma.ReviewItemScalarWhereInput[]
+}
+
 export type ReviewItemCreateNestedManyWithoutUserInput = {
   create?: Prisma.XOR<Prisma.ReviewItemCreateWithoutUserInput, Prisma.ReviewItemUncheckedCreateWithoutUserInput> | Prisma.ReviewItemCreateWithoutUserInput[] | Prisma.ReviewItemUncheckedCreateWithoutUserInput[]
   connectOrCreate?: Prisma.ReviewItemCreateOrConnectWithoutUserInput | Prisma.ReviewItemCreateOrConnectWithoutUserInput[]
@@ -702,10 +790,12 @@ export type ReviewItemCreateWithoutSessionInput = {
   theme?: string | null
   description: string
   priority: $Enums.ReviewPriority
+  sourceQuestion?: string | null
   status?: $Enums.ReviewItemStatus
   learnedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  weakAnswer?: Prisma.WeakAnswerCreateNestedOneWithoutReviewItemsInput
   user: Prisma.UserCreateNestedOneWithoutReviewItemsInput
   sessionItems?: Prisma.ReviewSessionItemCreateNestedManyWithoutReviewItemInput
   roadmaps?: Prisma.StudyRoadmapProgressCreateNestedManyWithoutReviewItemInput
@@ -720,6 +810,8 @@ export type ReviewItemUncheckedCreateWithoutSessionInput = {
   theme?: string | null
   description: string
   priority: $Enums.ReviewPriority
+  sourceQuestion?: string | null
+  weakAnswerId?: string | null
   status?: $Enums.ReviewItemStatus
   learnedAt?: Date | string | null
   createdAt?: Date | string
@@ -767,6 +859,8 @@ export type ReviewItemScalarWhereInput = {
   theme?: Prisma.StringNullableFilter<"ReviewItem"> | string | null
   description?: Prisma.StringFilter<"ReviewItem"> | string
   priority?: Prisma.EnumReviewPriorityFilter<"ReviewItem"> | $Enums.ReviewPriority
+  sourceQuestion?: Prisma.StringNullableFilter<"ReviewItem"> | string | null
+  weakAnswerId?: Prisma.StringNullableFilter<"ReviewItem"> | string | null
   status?: Prisma.EnumReviewItemStatusFilter<"ReviewItem"> | $Enums.ReviewItemStatus
   learnedAt?: Prisma.DateTimeNullableFilter<"ReviewItem"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"ReviewItem"> | Date | string
@@ -780,11 +874,13 @@ export type ReviewItemCreateWithoutRoadmapsInput = {
   theme?: string | null
   description: string
   priority: $Enums.ReviewPriority
+  sourceQuestion?: string | null
   status?: $Enums.ReviewItemStatus
   learnedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   session?: Prisma.InterviewSessionCreateNestedOneWithoutReviewItemsInput
+  weakAnswer?: Prisma.WeakAnswerCreateNestedOneWithoutReviewItemsInput
   user: Prisma.UserCreateNestedOneWithoutReviewItemsInput
   sessionItems?: Prisma.ReviewSessionItemCreateNestedManyWithoutReviewItemInput
   flashcards?: Prisma.FlashcardReviewCreateNestedManyWithoutReviewItemInput
@@ -799,6 +895,8 @@ export type ReviewItemUncheckedCreateWithoutRoadmapsInput = {
   theme?: string | null
   description: string
   priority: $Enums.ReviewPriority
+  sourceQuestion?: string | null
+  weakAnswerId?: string | null
   status?: $Enums.ReviewItemStatus
   learnedAt?: Date | string | null
   createdAt?: Date | string
@@ -830,11 +928,13 @@ export type ReviewItemUpdateWithoutRoadmapsInput = {
   theme?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.StringFieldUpdateOperationsInput | string
   priority?: Prisma.EnumReviewPriorityFieldUpdateOperationsInput | $Enums.ReviewPriority
+  sourceQuestion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumReviewItemStatusFieldUpdateOperationsInput | $Enums.ReviewItemStatus
   learnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   session?: Prisma.InterviewSessionUpdateOneWithoutReviewItemsNestedInput
+  weakAnswer?: Prisma.WeakAnswerUpdateOneWithoutReviewItemsNestedInput
   user?: Prisma.UserUpdateOneRequiredWithoutReviewItemsNestedInput
   sessionItems?: Prisma.ReviewSessionItemUpdateManyWithoutReviewItemNestedInput
   flashcards?: Prisma.FlashcardReviewUpdateManyWithoutReviewItemNestedInput
@@ -849,6 +949,8 @@ export type ReviewItemUncheckedUpdateWithoutRoadmapsInput = {
   theme?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.StringFieldUpdateOperationsInput | string
   priority?: Prisma.EnumReviewPriorityFieldUpdateOperationsInput | $Enums.ReviewPriority
+  sourceQuestion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  weakAnswerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumReviewItemStatusFieldUpdateOperationsInput | $Enums.ReviewItemStatus
   learnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -864,11 +966,13 @@ export type ReviewItemCreateWithoutFlashcardsInput = {
   theme?: string | null
   description: string
   priority: $Enums.ReviewPriority
+  sourceQuestion?: string | null
   status?: $Enums.ReviewItemStatus
   learnedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   session?: Prisma.InterviewSessionCreateNestedOneWithoutReviewItemsInput
+  weakAnswer?: Prisma.WeakAnswerCreateNestedOneWithoutReviewItemsInput
   user: Prisma.UserCreateNestedOneWithoutReviewItemsInput
   sessionItems?: Prisma.ReviewSessionItemCreateNestedManyWithoutReviewItemInput
   roadmaps?: Prisma.StudyRoadmapProgressCreateNestedManyWithoutReviewItemInput
@@ -883,6 +987,8 @@ export type ReviewItemUncheckedCreateWithoutFlashcardsInput = {
   theme?: string | null
   description: string
   priority: $Enums.ReviewPriority
+  sourceQuestion?: string | null
+  weakAnswerId?: string | null
   status?: $Enums.ReviewItemStatus
   learnedAt?: Date | string | null
   createdAt?: Date | string
@@ -914,11 +1020,13 @@ export type ReviewItemUpdateWithoutFlashcardsInput = {
   theme?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.StringFieldUpdateOperationsInput | string
   priority?: Prisma.EnumReviewPriorityFieldUpdateOperationsInput | $Enums.ReviewPriority
+  sourceQuestion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumReviewItemStatusFieldUpdateOperationsInput | $Enums.ReviewItemStatus
   learnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   session?: Prisma.InterviewSessionUpdateOneWithoutReviewItemsNestedInput
+  weakAnswer?: Prisma.WeakAnswerUpdateOneWithoutReviewItemsNestedInput
   user?: Prisma.UserUpdateOneRequiredWithoutReviewItemsNestedInput
   sessionItems?: Prisma.ReviewSessionItemUpdateManyWithoutReviewItemNestedInput
   roadmaps?: Prisma.StudyRoadmapProgressUpdateManyWithoutReviewItemNestedInput
@@ -933,6 +1041,8 @@ export type ReviewItemUncheckedUpdateWithoutFlashcardsInput = {
   theme?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.StringFieldUpdateOperationsInput | string
   priority?: Prisma.EnumReviewPriorityFieldUpdateOperationsInput | $Enums.ReviewPriority
+  sourceQuestion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  weakAnswerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumReviewItemStatusFieldUpdateOperationsInput | $Enums.ReviewItemStatus
   learnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -948,11 +1058,13 @@ export type ReviewItemCreateWithoutSessionItemsInput = {
   theme?: string | null
   description: string
   priority: $Enums.ReviewPriority
+  sourceQuestion?: string | null
   status?: $Enums.ReviewItemStatus
   learnedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   session?: Prisma.InterviewSessionCreateNestedOneWithoutReviewItemsInput
+  weakAnswer?: Prisma.WeakAnswerCreateNestedOneWithoutReviewItemsInput
   user: Prisma.UserCreateNestedOneWithoutReviewItemsInput
   roadmaps?: Prisma.StudyRoadmapProgressCreateNestedManyWithoutReviewItemInput
   flashcards?: Prisma.FlashcardReviewCreateNestedManyWithoutReviewItemInput
@@ -967,6 +1079,8 @@ export type ReviewItemUncheckedCreateWithoutSessionItemsInput = {
   theme?: string | null
   description: string
   priority: $Enums.ReviewPriority
+  sourceQuestion?: string | null
+  weakAnswerId?: string | null
   status?: $Enums.ReviewItemStatus
   learnedAt?: Date | string | null
   createdAt?: Date | string
@@ -998,11 +1112,13 @@ export type ReviewItemUpdateWithoutSessionItemsInput = {
   theme?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.StringFieldUpdateOperationsInput | string
   priority?: Prisma.EnumReviewPriorityFieldUpdateOperationsInput | $Enums.ReviewPriority
+  sourceQuestion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumReviewItemStatusFieldUpdateOperationsInput | $Enums.ReviewItemStatus
   learnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   session?: Prisma.InterviewSessionUpdateOneWithoutReviewItemsNestedInput
+  weakAnswer?: Prisma.WeakAnswerUpdateOneWithoutReviewItemsNestedInput
   user?: Prisma.UserUpdateOneRequiredWithoutReviewItemsNestedInput
   roadmaps?: Prisma.StudyRoadmapProgressUpdateManyWithoutReviewItemNestedInput
   flashcards?: Prisma.FlashcardReviewUpdateManyWithoutReviewItemNestedInput
@@ -1017,12 +1133,78 @@ export type ReviewItemUncheckedUpdateWithoutSessionItemsInput = {
   theme?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.StringFieldUpdateOperationsInput | string
   priority?: Prisma.EnumReviewPriorityFieldUpdateOperationsInput | $Enums.ReviewPriority
+  sourceQuestion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  weakAnswerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumReviewItemStatusFieldUpdateOperationsInput | $Enums.ReviewItemStatus
   learnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   roadmaps?: Prisma.StudyRoadmapProgressUncheckedUpdateManyWithoutReviewItemNestedInput
   flashcards?: Prisma.FlashcardReviewUncheckedUpdateManyWithoutReviewItemNestedInput
+}
+
+export type ReviewItemCreateWithoutWeakAnswerInput = {
+  id?: string
+  topic: string
+  angle: string
+  theme?: string | null
+  description: string
+  priority: $Enums.ReviewPriority
+  sourceQuestion?: string | null
+  status?: $Enums.ReviewItemStatus
+  learnedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  session?: Prisma.InterviewSessionCreateNestedOneWithoutReviewItemsInput
+  user: Prisma.UserCreateNestedOneWithoutReviewItemsInput
+  sessionItems?: Prisma.ReviewSessionItemCreateNestedManyWithoutReviewItemInput
+  roadmaps?: Prisma.StudyRoadmapProgressCreateNestedManyWithoutReviewItemInput
+  flashcards?: Prisma.FlashcardReviewCreateNestedManyWithoutReviewItemInput
+}
+
+export type ReviewItemUncheckedCreateWithoutWeakAnswerInput = {
+  id?: string
+  sessionId?: string | null
+  userId: number
+  topic: string
+  angle: string
+  theme?: string | null
+  description: string
+  priority: $Enums.ReviewPriority
+  sourceQuestion?: string | null
+  status?: $Enums.ReviewItemStatus
+  learnedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  sessionItems?: Prisma.ReviewSessionItemUncheckedCreateNestedManyWithoutReviewItemInput
+  roadmaps?: Prisma.StudyRoadmapProgressUncheckedCreateNestedManyWithoutReviewItemInput
+  flashcards?: Prisma.FlashcardReviewUncheckedCreateNestedManyWithoutReviewItemInput
+}
+
+export type ReviewItemCreateOrConnectWithoutWeakAnswerInput = {
+  where: Prisma.ReviewItemWhereUniqueInput
+  create: Prisma.XOR<Prisma.ReviewItemCreateWithoutWeakAnswerInput, Prisma.ReviewItemUncheckedCreateWithoutWeakAnswerInput>
+}
+
+export type ReviewItemCreateManyWeakAnswerInputEnvelope = {
+  data: Prisma.ReviewItemCreateManyWeakAnswerInput | Prisma.ReviewItemCreateManyWeakAnswerInput[]
+  skipDuplicates?: boolean
+}
+
+export type ReviewItemUpsertWithWhereUniqueWithoutWeakAnswerInput = {
+  where: Prisma.ReviewItemWhereUniqueInput
+  update: Prisma.XOR<Prisma.ReviewItemUpdateWithoutWeakAnswerInput, Prisma.ReviewItemUncheckedUpdateWithoutWeakAnswerInput>
+  create: Prisma.XOR<Prisma.ReviewItemCreateWithoutWeakAnswerInput, Prisma.ReviewItemUncheckedCreateWithoutWeakAnswerInput>
+}
+
+export type ReviewItemUpdateWithWhereUniqueWithoutWeakAnswerInput = {
+  where: Prisma.ReviewItemWhereUniqueInput
+  data: Prisma.XOR<Prisma.ReviewItemUpdateWithoutWeakAnswerInput, Prisma.ReviewItemUncheckedUpdateWithoutWeakAnswerInput>
+}
+
+export type ReviewItemUpdateManyWithWhereWithoutWeakAnswerInput = {
+  where: Prisma.ReviewItemScalarWhereInput
+  data: Prisma.XOR<Prisma.ReviewItemUpdateManyMutationInput, Prisma.ReviewItemUncheckedUpdateManyWithoutWeakAnswerInput>
 }
 
 export type ReviewItemCreateWithoutUserInput = {
@@ -1032,11 +1214,13 @@ export type ReviewItemCreateWithoutUserInput = {
   theme?: string | null
   description: string
   priority: $Enums.ReviewPriority
+  sourceQuestion?: string | null
   status?: $Enums.ReviewItemStatus
   learnedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   session?: Prisma.InterviewSessionCreateNestedOneWithoutReviewItemsInput
+  weakAnswer?: Prisma.WeakAnswerCreateNestedOneWithoutReviewItemsInput
   sessionItems?: Prisma.ReviewSessionItemCreateNestedManyWithoutReviewItemInput
   roadmaps?: Prisma.StudyRoadmapProgressCreateNestedManyWithoutReviewItemInput
   flashcards?: Prisma.FlashcardReviewCreateNestedManyWithoutReviewItemInput
@@ -1050,6 +1234,8 @@ export type ReviewItemUncheckedCreateWithoutUserInput = {
   theme?: string | null
   description: string
   priority: $Enums.ReviewPriority
+  sourceQuestion?: string | null
+  weakAnswerId?: string | null
   status?: $Enums.ReviewItemStatus
   learnedAt?: Date | string | null
   createdAt?: Date | string
@@ -1093,6 +1279,8 @@ export type ReviewItemCreateManySessionInput = {
   theme?: string | null
   description: string
   priority: $Enums.ReviewPriority
+  sourceQuestion?: string | null
+  weakAnswerId?: string | null
   status?: $Enums.ReviewItemStatus
   learnedAt?: Date | string | null
   createdAt?: Date | string
@@ -1106,10 +1294,12 @@ export type ReviewItemUpdateWithoutSessionInput = {
   theme?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.StringFieldUpdateOperationsInput | string
   priority?: Prisma.EnumReviewPriorityFieldUpdateOperationsInput | $Enums.ReviewPriority
+  sourceQuestion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumReviewItemStatusFieldUpdateOperationsInput | $Enums.ReviewItemStatus
   learnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  weakAnswer?: Prisma.WeakAnswerUpdateOneWithoutReviewItemsNestedInput
   user?: Prisma.UserUpdateOneRequiredWithoutReviewItemsNestedInput
   sessionItems?: Prisma.ReviewSessionItemUpdateManyWithoutReviewItemNestedInput
   roadmaps?: Prisma.StudyRoadmapProgressUpdateManyWithoutReviewItemNestedInput
@@ -1124,6 +1314,8 @@ export type ReviewItemUncheckedUpdateWithoutSessionInput = {
   theme?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.StringFieldUpdateOperationsInput | string
   priority?: Prisma.EnumReviewPriorityFieldUpdateOperationsInput | $Enums.ReviewPriority
+  sourceQuestion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  weakAnswerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumReviewItemStatusFieldUpdateOperationsInput | $Enums.ReviewItemStatus
   learnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1141,6 +1333,78 @@ export type ReviewItemUncheckedUpdateManyWithoutSessionInput = {
   theme?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.StringFieldUpdateOperationsInput | string
   priority?: Prisma.EnumReviewPriorityFieldUpdateOperationsInput | $Enums.ReviewPriority
+  sourceQuestion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  weakAnswerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.EnumReviewItemStatusFieldUpdateOperationsInput | $Enums.ReviewItemStatus
+  learnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
+export type ReviewItemCreateManyWeakAnswerInput = {
+  id?: string
+  sessionId?: string | null
+  userId: number
+  topic: string
+  angle: string
+  theme?: string | null
+  description: string
+  priority: $Enums.ReviewPriority
+  sourceQuestion?: string | null
+  status?: $Enums.ReviewItemStatus
+  learnedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+}
+
+export type ReviewItemUpdateWithoutWeakAnswerInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  topic?: Prisma.StringFieldUpdateOperationsInput | string
+  angle?: Prisma.StringFieldUpdateOperationsInput | string
+  theme?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  description?: Prisma.StringFieldUpdateOperationsInput | string
+  priority?: Prisma.EnumReviewPriorityFieldUpdateOperationsInput | $Enums.ReviewPriority
+  sourceQuestion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.EnumReviewItemStatusFieldUpdateOperationsInput | $Enums.ReviewItemStatus
+  learnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  session?: Prisma.InterviewSessionUpdateOneWithoutReviewItemsNestedInput
+  user?: Prisma.UserUpdateOneRequiredWithoutReviewItemsNestedInput
+  sessionItems?: Prisma.ReviewSessionItemUpdateManyWithoutReviewItemNestedInput
+  roadmaps?: Prisma.StudyRoadmapProgressUpdateManyWithoutReviewItemNestedInput
+  flashcards?: Prisma.FlashcardReviewUpdateManyWithoutReviewItemNestedInput
+}
+
+export type ReviewItemUncheckedUpdateWithoutWeakAnswerInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  sessionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  userId?: Prisma.IntFieldUpdateOperationsInput | number
+  topic?: Prisma.StringFieldUpdateOperationsInput | string
+  angle?: Prisma.StringFieldUpdateOperationsInput | string
+  theme?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  description?: Prisma.StringFieldUpdateOperationsInput | string
+  priority?: Prisma.EnumReviewPriorityFieldUpdateOperationsInput | $Enums.ReviewPriority
+  sourceQuestion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.EnumReviewItemStatusFieldUpdateOperationsInput | $Enums.ReviewItemStatus
+  learnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sessionItems?: Prisma.ReviewSessionItemUncheckedUpdateManyWithoutReviewItemNestedInput
+  roadmaps?: Prisma.StudyRoadmapProgressUncheckedUpdateManyWithoutReviewItemNestedInput
+  flashcards?: Prisma.FlashcardReviewUncheckedUpdateManyWithoutReviewItemNestedInput
+}
+
+export type ReviewItemUncheckedUpdateManyWithoutWeakAnswerInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  sessionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  userId?: Prisma.IntFieldUpdateOperationsInput | number
+  topic?: Prisma.StringFieldUpdateOperationsInput | string
+  angle?: Prisma.StringFieldUpdateOperationsInput | string
+  theme?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  description?: Prisma.StringFieldUpdateOperationsInput | string
+  priority?: Prisma.EnumReviewPriorityFieldUpdateOperationsInput | $Enums.ReviewPriority
+  sourceQuestion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumReviewItemStatusFieldUpdateOperationsInput | $Enums.ReviewItemStatus
   learnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1155,6 +1419,8 @@ export type ReviewItemCreateManyUserInput = {
   theme?: string | null
   description: string
   priority: $Enums.ReviewPriority
+  sourceQuestion?: string | null
+  weakAnswerId?: string | null
   status?: $Enums.ReviewItemStatus
   learnedAt?: Date | string | null
   createdAt?: Date | string
@@ -1168,11 +1434,13 @@ export type ReviewItemUpdateWithoutUserInput = {
   theme?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.StringFieldUpdateOperationsInput | string
   priority?: Prisma.EnumReviewPriorityFieldUpdateOperationsInput | $Enums.ReviewPriority
+  sourceQuestion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumReviewItemStatusFieldUpdateOperationsInput | $Enums.ReviewItemStatus
   learnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   session?: Prisma.InterviewSessionUpdateOneWithoutReviewItemsNestedInput
+  weakAnswer?: Prisma.WeakAnswerUpdateOneWithoutReviewItemsNestedInput
   sessionItems?: Prisma.ReviewSessionItemUpdateManyWithoutReviewItemNestedInput
   roadmaps?: Prisma.StudyRoadmapProgressUpdateManyWithoutReviewItemNestedInput
   flashcards?: Prisma.FlashcardReviewUpdateManyWithoutReviewItemNestedInput
@@ -1186,6 +1454,8 @@ export type ReviewItemUncheckedUpdateWithoutUserInput = {
   theme?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.StringFieldUpdateOperationsInput | string
   priority?: Prisma.EnumReviewPriorityFieldUpdateOperationsInput | $Enums.ReviewPriority
+  sourceQuestion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  weakAnswerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumReviewItemStatusFieldUpdateOperationsInput | $Enums.ReviewItemStatus
   learnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1203,6 +1473,8 @@ export type ReviewItemUncheckedUpdateManyWithoutUserInput = {
   theme?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.StringFieldUpdateOperationsInput | string
   priority?: Prisma.EnumReviewPriorityFieldUpdateOperationsInput | $Enums.ReviewPriority
+  sourceQuestion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  weakAnswerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumReviewItemStatusFieldUpdateOperationsInput | $Enums.ReviewItemStatus
   learnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1267,11 +1539,14 @@ export type ReviewItemSelect<ExtArgs extends runtime.Types.Extensions.InternalAr
   theme?: boolean
   description?: boolean
   priority?: boolean
+  sourceQuestion?: boolean
+  weakAnswerId?: boolean
   status?: boolean
   learnedAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   session?: boolean | Prisma.ReviewItem$sessionArgs<ExtArgs>
+  weakAnswer?: boolean | Prisma.ReviewItem$weakAnswerArgs<ExtArgs>
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   sessionItems?: boolean | Prisma.ReviewItem$sessionItemsArgs<ExtArgs>
   roadmaps?: boolean | Prisma.ReviewItem$roadmapsArgs<ExtArgs>
@@ -1288,11 +1563,14 @@ export type ReviewItemSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Ex
   theme?: boolean
   description?: boolean
   priority?: boolean
+  sourceQuestion?: boolean
+  weakAnswerId?: boolean
   status?: boolean
   learnedAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   session?: boolean | Prisma.ReviewItem$sessionArgs<ExtArgs>
+  weakAnswer?: boolean | Prisma.ReviewItem$weakAnswerArgs<ExtArgs>
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["reviewItem"]>
 
@@ -1305,11 +1583,14 @@ export type ReviewItemSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Ex
   theme?: boolean
   description?: boolean
   priority?: boolean
+  sourceQuestion?: boolean
+  weakAnswerId?: boolean
   status?: boolean
   learnedAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   session?: boolean | Prisma.ReviewItem$sessionArgs<ExtArgs>
+  weakAnswer?: boolean | Prisma.ReviewItem$weakAnswerArgs<ExtArgs>
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["reviewItem"]>
 
@@ -1322,15 +1603,18 @@ export type ReviewItemSelectScalar = {
   theme?: boolean
   description?: boolean
   priority?: boolean
+  sourceQuestion?: boolean
+  weakAnswerId?: boolean
   status?: boolean
   learnedAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type ReviewItemOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "sessionId" | "userId" | "topic" | "angle" | "theme" | "description" | "priority" | "status" | "learnedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["reviewItem"]>
+export type ReviewItemOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "sessionId" | "userId" | "topic" | "angle" | "theme" | "description" | "priority" | "sourceQuestion" | "weakAnswerId" | "status" | "learnedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["reviewItem"]>
 export type ReviewItemInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   session?: boolean | Prisma.ReviewItem$sessionArgs<ExtArgs>
+  weakAnswer?: boolean | Prisma.ReviewItem$weakAnswerArgs<ExtArgs>
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   sessionItems?: boolean | Prisma.ReviewItem$sessionItemsArgs<ExtArgs>
   roadmaps?: boolean | Prisma.ReviewItem$roadmapsArgs<ExtArgs>
@@ -1339,10 +1623,12 @@ export type ReviewItemInclude<ExtArgs extends runtime.Types.Extensions.InternalA
 }
 export type ReviewItemIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   session?: boolean | Prisma.ReviewItem$sessionArgs<ExtArgs>
+  weakAnswer?: boolean | Prisma.ReviewItem$weakAnswerArgs<ExtArgs>
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
 }
 export type ReviewItemIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   session?: boolean | Prisma.ReviewItem$sessionArgs<ExtArgs>
+  weakAnswer?: boolean | Prisma.ReviewItem$weakAnswerArgs<ExtArgs>
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
 }
 
@@ -1350,6 +1636,7 @@ export type $ReviewItemPayload<ExtArgs extends runtime.Types.Extensions.Internal
   name: "ReviewItem"
   objects: {
     session: Prisma.$InterviewSessionPayload<ExtArgs> | null
+    weakAnswer: Prisma.$WeakAnswerPayload<ExtArgs> | null
     user: Prisma.$UserPayload<ExtArgs>
     sessionItems: Prisma.$ReviewSessionItemPayload<ExtArgs>[]
     roadmaps: Prisma.$StudyRoadmapProgressPayload<ExtArgs>[]
@@ -1368,6 +1655,16 @@ export type $ReviewItemPayload<ExtArgs extends runtime.Types.Extensions.Internal
     theme: string | null
     description: string
     priority: $Enums.ReviewPriority
+    /**
+     * The interviewer question that exposed the gap, verbatim from the
+     * transcript; null for items created before it was recorded.
+     */
+    sourceQuestion: string | null
+    /**
+     * The weak answer of the same interview this gap came from; null when
+     * no answer matched with confidence (never a guess) and for older items.
+     */
+    weakAnswerId: string | null
     status: $Enums.ReviewItemStatus
     learnedAt: Date | null
     createdAt: Date
@@ -1767,6 +2064,7 @@ readonly fields: ReviewItemFieldRefs;
 export interface Prisma__ReviewItemClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
   session<T extends Prisma.ReviewItem$sessionArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.ReviewItem$sessionArgs<ExtArgs>>): Prisma.Prisma__InterviewSessionClient<runtime.Types.Result.GetResult<Prisma.$InterviewSessionPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+  weakAnswer<T extends Prisma.ReviewItem$weakAnswerArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.ReviewItem$weakAnswerArgs<ExtArgs>>): Prisma.Prisma__WeakAnswerClient<runtime.Types.Result.GetResult<Prisma.$WeakAnswerPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   user<T extends Prisma.UserDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.UserDefaultArgs<ExtArgs>>): Prisma.Prisma__UserClient<runtime.Types.Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   sessionItems<T extends Prisma.ReviewItem$sessionItemsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.ReviewItem$sessionItemsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ReviewSessionItemPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   roadmaps<T extends Prisma.ReviewItem$roadmapsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.ReviewItem$roadmapsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$StudyRoadmapProgressPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
@@ -1808,6 +2106,8 @@ export interface ReviewItemFieldRefs {
   readonly theme: Prisma.FieldRef<"ReviewItem", 'String'>
   readonly description: Prisma.FieldRef<"ReviewItem", 'String'>
   readonly priority: Prisma.FieldRef<"ReviewItem", 'ReviewPriority'>
+  readonly sourceQuestion: Prisma.FieldRef<"ReviewItem", 'String'>
+  readonly weakAnswerId: Prisma.FieldRef<"ReviewItem", 'String'>
   readonly status: Prisma.FieldRef<"ReviewItem", 'ReviewItemStatus'>
   readonly learnedAt: Prisma.FieldRef<"ReviewItem", 'DateTime'>
   readonly createdAt: Prisma.FieldRef<"ReviewItem", 'DateTime'>
@@ -2229,6 +2529,25 @@ export type ReviewItem$sessionArgs<ExtArgs extends runtime.Types.Extensions.Inte
    */
   include?: Prisma.InterviewSessionInclude<ExtArgs> | null
   where?: Prisma.InterviewSessionWhereInput
+}
+
+/**
+ * ReviewItem.weakAnswer
+ */
+export type ReviewItem$weakAnswerArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the WeakAnswer
+   */
+  select?: Prisma.WeakAnswerSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the WeakAnswer
+   */
+  omit?: Prisma.WeakAnswerOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.WeakAnswerInclude<ExtArgs> | null
+  where?: Prisma.WeakAnswerWhereInput
 }
 
 /**

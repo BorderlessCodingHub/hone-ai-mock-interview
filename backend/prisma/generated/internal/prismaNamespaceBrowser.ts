@@ -145,6 +145,8 @@ export const ReviewItemScalarFieldEnum = {
   theme: 'theme',
   description: 'description',
   priority: 'priority',
+  sourceQuestion: 'sourceQuestion',
+  weakAnswerId: 'weakAnswerId',
   status: 'status',
   learnedAt: 'learnedAt',
   createdAt: 'createdAt',
@@ -166,6 +168,10 @@ export const StudyRoadmapProgressScalarFieldEnum = {
   definitionNote: 'definitionNote',
   exampleNote: 'exampleNote',
   tradeOffNote: 'tradeOffNote',
+  argumentDirect: 'argumentDirect',
+  argumentEvidence: 'argumentEvidence',
+  argumentTradeOff: 'argumentTradeOff',
+  argumentWhenNot: 'argumentWhenNot',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
@@ -210,6 +216,7 @@ export const ReviewSessionItemScalarFieldEnum = {
   topic: 'topic',
   angle: 'angle',
   description: 'description',
+  originalQuestion: 'originalQuestion',
   turns: 'turns',
   currentPriority: 'currentPriority',
   pendingQuestion: 'pendingQuestion',
@@ -237,6 +244,7 @@ export const WeakAnswerScalarFieldEnum = {
   feedback: 'feedback',
   topic: 'topic',
   priority: 'priority',
+  strongerAnswer: 'strongerAnswer',
   createdAt: 'createdAt'
 } as const
 
