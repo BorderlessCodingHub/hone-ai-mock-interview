@@ -270,7 +270,7 @@ export function StudyHubContent() {
             // Columns follow the hub's width (it shares the row with the
             // history sidebar), not the viewport.
             <div className="@container">
-              <ul className="grid list-none gap-4 @xl:grid-cols-2 @5xl:grid-cols-3">
+              <ul className="grid list-none items-start gap-4 @xl:grid-cols-2 @5xl:grid-cols-3">
                 {items.map((item, index) => (
                   <StudyItemCard
                     key={item.id}

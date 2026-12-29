@@ -82,6 +82,8 @@ export function StudyItemCard({
       selected={selectable && selected}
       translating={translating}
       index={index}
+      // Own height: opening the notes on one card must not stretch its row.
+      className="h-auto"
       details={<RoadmapCardSummary roadmap={item.roadmap} />}
       meta={meta}
       metaAction={
