@@ -3,12 +3,12 @@
 import { useEffect, useId, useState, type ReactNode } from "react";
 import Link from "next/link";
 import {
+  ArrowDown,
   ArrowLeft,
   Check,
+  ChevronDown,
   CloudOff,
   ExternalLink,
-  Loader2,
-  Play,
   RotateCcw,
   Timer,
 } from "lucide-react";
@@ -28,27 +28,22 @@ import {
 } from "@/features/study/content-translation-ui";
 import { getTopicCardLabels } from "@/features/study/lib/format-topic-angle";
 import { ReviewPriorityIndicator } from "@/features/study/review-priority-indicator";
-import {
-  topicCardPrimaryActionClass,
-  topicCardSecondaryActionClass,
-} from "@/features/study/study-topic-card";
-import { useStartReviewSession } from "@/features/study/use-start-review-session";
+import { topicCardSecondaryActionClass } from "@/features/study/study-topic-card";
 import {
   useContentTranslation,
   type ContentTranslation,
 } from "@/lib/query/hooks/use-content-translation";
 import { useReviewItems } from "@/lib/query/hooks/use-review-items";
-import { useSessionQuota } from "@/lib/query/hooks/use-session-quota";
-import { useUpdateReviewItemStatus } from "@/lib/query/hooks/use-update-review-item-status";
-import { useOfflineLock } from "@/lib/use-offline-lock";
 import { cn } from "@/lib/utils";
 import type { ReviewItem } from "@/types/review-items";
 
 import {
+  countArgumentFields,
   countDoneSteps,
   MAX_NOTE_LENGTH,
   ROADMAP_NOTE_FIELDS,
   ROADMAP_STEPS,
+  setArgumentField,
   setNote,
   toggleStep,
   type RoadmapState,
@@ -56,9 +51,18 @@ import {
 } from "./roadmap-state";
 import type { RoadmapSaveStatus } from "./roadmap-sync";
 import {
+  AnswerComparison,
+  ArgumentBuilder,
+  InterviewTips,
+  TOPIC_PRACTICE_ID,
+  TopicPracticeSection,
+  TopicProgressChips,
+} from "./topic-loop-sections";
+import {
   initialRoadmapFor,
   useStudyRoadmapQuery,
   useStudyRoadmapSync,
+  useTopicLoopQuery,
 } from "./use-study-roadmap";
 import {
   buildSearchQuery,
@@ -136,6 +140,11 @@ export function StudyRoadmapPage({ itemId }: { itemId: string }) {
   );
 }
 
+/** The first step not done yet, or null when all are done. */
+function firstOpenStep(state: RoadmapState): RoadmapStep | null {
+  return ROADMAP_STEPS.find((step) => !state.done[step]) ?? null;
+}
+
 function StudyRoadmap({
   item,
   translation,
@@ -148,14 +157,34 @@ function StudyRoadmap({
   const { translating } = translation;
   const { t, locale } = useAppLocale();
   const copy = t.study.roadmap;
+  const loopCopy = copy.loop;
   const { eyebrow, title } = getTopicCardLabels(item.topic, item.angle);
   // Mounted only on the client, after the item and its roadmap have loaded.
   const { state, update, status, localSaveFailed, retry } = useStudyRoadmapSync(
     item.id,
     initial,
   );
+  const loopQuery = useTopicLoopQuery(item.id);
   const done = countDoneSteps(state);
   const total = ROADMAP_STEPS.length;
+  const question = item.weakAnswer?.question.trim();
+  // Progressive reveal: only the step to do next starts open.
+  const [openSteps, setOpenSteps] = useState<Set<RoadmapStep>>(() => {
+    const first = firstOpenStep(initial.state);
+    return new Set(first ? [first] : []);
+  });
+
+  const practice = loopQuery.data?.practice ?? null;
+  const progress = {
+    studied:
+      (["watch", "understand", "notes", "alone"] as const).some(
+        (step) => state.done[step],
+      ) || ROADMAP_NOTE_FIELDS.some((field) => state.notes[field].trim() !== ""),
+    reviewed: loopQuery.data?.flashcardsReviewed ?? false,
+    argument: countArgumentFields(state) > 0,
+    practiced:
+      state.done.practice || Boolean(practice && practice.turns.length > 0),
+  };
 
   // From the item as shown, so it follows the translated topic and angle.
   const query = buildSearchQuery(
@@ -163,6 +192,31 @@ function StudyRoadmap({
     item.angle ? getTopicCardLabels(item.angle).title : null,
     locale,
   );
+
+  function handleToggle(step: RoadmapStep) {
+    const next = toggleStep(state, step);
+    update(next);
+    if (!next.done[step]) return;
+    // A finished step folds away and the next one to do opens.
+    setOpenSteps((current) => {
+      const updated = new Set(current);
+      updated.delete(step);
+      const after = ROADMAP_STEPS.slice(ROADMAP_STEPS.indexOf(step) + 1).find(
+        (candidate) => !next.done[candidate],
+      );
+      if (after) updated.add(after);
+      return updated;
+    });
+  }
+
+  function handleExpand(step: RoadmapStep) {
+    setOpenSteps((current) => {
+      const updated = new Set(current);
+      if (updated.has(step)) updated.delete(step);
+      else updated.add(step);
+      return updated;
+    });
+  }
 
   const steps: Record<RoadmapStep, ReactNode> = {
     watch: (
@@ -186,18 +240,20 @@ function StudyRoadmap({
       />
     ),
     alone: <AloneStep />,
-    practice: (
-      <PracticeStep
-        item={item}
-        title={title}
-        translating={translating}
-        onPractice={() => update(toggleStep(state, "practice", true))}
-      />
-    ),
+    practice: <PracticeStepHint />,
   };
 
+  const statusLabel =
+    status.kind === "pending" || status.kind === "saving"
+      ? copy.steps.notes.saving
+      : status.kind === "saved"
+        ? copy.steps.notes.saved
+        : status.kind === "error"
+          ? copy.steps.notes.notSaved
+          : null;
+
   return (
-    <article className="mx-auto max-w-3xl space-y-6 pb-6">
+    <article className="mx-auto max-w-3xl space-y-5 pb-6">
       <Link
         href="/study"
         className="manrope -ml-1 inline-flex min-h-11 items-center gap-1.5 rounded-full px-1 text-sm font-medium text-jade-deep transition-colors hover:text-ink-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-jade-deep motion-reduce:transition-none"
@@ -226,53 +282,121 @@ function StudyRoadmap({
           )}
         </div>
         <TranslatingText translating={translating}>
-          <h1 className="instrument-serif text-[1.75rem] leading-tight tracking-[-0.02em] wrap-break-word text-ink-black sm:text-4xl">
-            {title}
-          </h1>
+          {question ? (
+            <div className="space-y-2">
+              <p className="manrope text-xs font-semibold text-text-base">
+                {loopCopy.questionLabel}
+              </p>
+              <h1
+                data-testid="topic-question"
+                className="instrument-serif text-[1.5rem] leading-tight tracking-[-0.02em] wrap-break-word text-ink-black italic sm:text-[2rem]"
+              >
+                “{question}”
+              </h1>
+              <p className="manrope text-sm font-semibold wrap-break-word text-jade-deep">
+                {loopCopy.reinforceLine(title)}
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-2">
+              <h1 className="instrument-serif text-[1.75rem] leading-tight tracking-[-0.02em] wrap-break-word text-ink-black sm:text-4xl">
+                {title}
+              </h1>
+              {eyebrow && (
+                <p className="manrope text-sm font-semibold wrap-break-word text-jade-deep">
+                  {loopCopy.reinforceLine(title)}
+                </p>
+              )}
+            </div>
+          )}
         </TranslatingText>
-        <p className="manrope max-w-[60ch] text-sm leading-relaxed text-text-base">
-          {copy.intro}
-        </p>
-        <div className="manrope space-y-2 pt-1" data-testid="roadmap-progress">
-          <div className="flex items-baseline justify-between gap-3 text-sm">
-            <span className="font-semibold text-ink-black">
-              {copy.progress(done, total)}
-            </span>
-            {done === total ? (
-              <span className="text-jade-deep">{copy.allDone}</span>
-            ) : (
-              <SaveIndicator status={status} />
-            )}
-          </div>
-          <div
-            role="progressbar"
-            aria-label={copy.progressLabel(done, total)}
-            aria-valuemin={0}
-            aria-valuemax={total}
-            aria-valuenow={done}
-            className="h-2 w-full overflow-hidden rounded-full bg-mist-gray"
+        <div className="manrope flex flex-wrap items-end justify-between gap-3">
+          <TopicProgressChips progress={progress} />
+          <a
+            href={`#${TOPIC_PRACTICE_ID}`}
+            data-testid="topic-quick-practice"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-1 text-sm font-semibold text-jade-deep transition-colors hover:text-ink-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jade"
           >
-            <div
-              className="h-full rounded-full bg-jade transition-[width] duration-300 ease-out motion-reduce:transition-none"
-              style={{ width: `${(done / total) * 100}%` }}
-            />
-          </div>
+            <ArrowDown aria-hidden="true" className="h-4 w-4" />
+            {loopCopy.quickPractice}
+          </a>
         </div>
       </header>
 
-      <ol className="space-y-4">
-        {ROADMAP_STEPS.map((step, index) => (
-          <StepCard
-            key={step}
-            step={step}
-            number={index + 1}
-            done={state.done[step]}
-            onToggle={() => update(toggleStep(state, step))}
-          >
-            {steps[step]}
-          </StepCard>
-        ))}
-      </ol>
+      <InterviewTips item={item} translating={translating} />
+      <AnswerComparison item={item} translating={translating} />
+
+      <section aria-labelledby="topic-steps-title" className="space-y-3">
+        <div className="manrope space-y-2" data-testid="roadmap-progress">
+          <div className="flex items-baseline justify-between gap-3">
+            <h2
+              id="topic-steps-title"
+              className="text-base font-semibold text-ink-black"
+            >
+              {loopCopy.stepsTitle}
+            </h2>
+            <span className="text-sm font-semibold text-ink-black tabular-nums">
+              {copy.progress(done, total)}
+            </span>
+          </div>
+          <div className="space-y-1.5">
+            <div
+              role="progressbar"
+              aria-label={copy.progressLabel(done, total)}
+              aria-valuemin={0}
+              aria-valuemax={total}
+              aria-valuenow={done}
+              className="h-2 w-full overflow-hidden rounded-full bg-mist-gray"
+            >
+              <div
+                className="h-full rounded-full bg-jade transition-[width] duration-300 ease-out motion-reduce:transition-none"
+                style={{ width: `${(done / total) * 100}%` }}
+              />
+            </div>
+            <div className="flex items-baseline justify-between gap-3 text-xs text-text-base">
+              <span>{loopCopy.stepsHint}</span>
+              {done === total ? (
+                <span className="text-jade-deep">{copy.allDone}</span>
+              ) : (
+                <SaveIndicator status={status} />
+              )}
+            </div>
+          </div>
+        </div>
+
+        <ol className="space-y-3">
+          {ROADMAP_STEPS.map((step, index) => (
+            <StepCard
+              key={step}
+              step={step}
+              number={index + 1}
+              done={state.done[step]}
+              expanded={openSteps.has(step)}
+              onToggle={() => handleToggle(step)}
+              onExpand={() => handleExpand(step)}
+            >
+              {steps[step]}
+            </StepCard>
+          ))}
+        </ol>
+      </section>
+
+      <ArgumentBuilder
+        argument={state.argument}
+        statusLabel={statusLabel}
+        onChange={(field, value) =>
+          update(setArgumentField(state, field, value))
+        }
+      />
+
+      <TopicPracticeSection
+        item={item}
+        title={title}
+        translating={translating}
+        argument={state.argument}
+        practice={practice}
+        onPracticeStarted={() => update(toggleStep(state, "practice", true))}
+      />
     </article>
   );
 }
@@ -281,18 +405,24 @@ function StepCard({
   step,
   number,
   done,
+  expanded,
   onToggle,
+  onExpand,
   children,
 }: {
   step: RoadmapStep;
   number: number;
   done: boolean;
+  expanded: boolean;
   onToggle: () => void;
+  onExpand: () => void;
   children: ReactNode;
 }) {
   const { t } = useAppLocale();
   const copy = t.study.roadmap.steps[step];
+  const loopCopy = t.study.roadmap.loop;
   const titleId = useId();
+  const panelId = useId();
 
   return (
     <AppCard
@@ -300,10 +430,8 @@ function StepCard({
       aria-labelledby={titleId}
       data-step={step}
       data-done={done || undefined}
-      className={cn(
-        "manrope space-y-4 p-5 sm:p-6",
-        done && "ring-1 ring-jade/40",
-      )}
+      data-expanded={expanded || undefined}
+      className={cn("manrope p-4 sm:p-5", done && "ring-1 ring-jade/40")}
     >
       <div className="flex items-start gap-3">
         <label className="-m-2.5 flex shrink-0 cursor-pointer p-2.5">
@@ -315,23 +443,54 @@ function StepCard({
             className="h-6 w-6 cursor-pointer accent-jade focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jade focus-visible:ring-offset-2"
           />
         </label>
-        <div className="min-w-0 space-y-1">
-          <h2
-            id={titleId}
-            className={cn(
-              "text-base leading-snug font-semibold text-ink-black",
-              done && "text-jade-deep",
-            )}
-          >
-            <span className="text-jade-deep">{number}. </span>
-            {copy.title}
-          </h2>
-          <p className="text-sm leading-relaxed text-text-base">
-            {copy.description}
-          </p>
+        <div className="min-w-0 flex-1 space-y-1">
+          <h3 id={titleId}>
+            <button
+              type="button"
+              onClick={onExpand}
+              aria-expanded={expanded}
+              aria-controls={panelId}
+              title={
+                expanded
+                  ? loopCopy.hideStep(copy.title)
+                  : loopCopy.showStep(copy.title)
+              }
+              className={cn(
+                "-my-1 flex min-h-9 w-full cursor-pointer items-start gap-2 rounded-xl text-left text-base leading-snug font-semibold text-ink-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jade",
+                done && "text-jade-deep",
+              )}
+            >
+              <span className="min-w-0 flex-1">
+                <span className="text-jade-deep">{number}. </span>
+                {copy.title}
+                {done && (
+                  <span className="ml-2 inline-flex items-center gap-1 align-middle text-xs font-medium text-jade-deep">
+                    <Check aria-hidden="true" className="h-3.5 w-3.5" />
+                    {loopCopy.stepDone}
+                  </span>
+                )}
+              </span>
+              <ChevronDown
+                aria-hidden="true"
+                className={cn(
+                  "mt-1 h-4 w-4 shrink-0 text-text-base transition-transform motion-reduce:transition-none",
+                  expanded && "rotate-180",
+                )}
+              />
+            </button>
+          </h3>
+          {expanded && (
+            <p className="text-sm leading-relaxed text-text-base">
+              {copy.description}
+            </p>
+          )}
         </div>
       </div>
-      <div className="sm:pl-9">{children}</div>
+      {expanded && (
+        <div id={panelId} className="mt-4 sm:pl-9">
+          {children}
+        </div>
+      )}
     </AppCard>
   );
 }
@@ -543,7 +702,7 @@ function AloneStep() {
             setRunning(true);
           }}
           disabled={running}
-          className={topicCardPrimaryActionClass}
+          className={topicCardSecondaryActionClass}
         >
           <Timer aria-hidden="true" className="h-3.5 w-3.5" />
           {copy.start}
@@ -585,81 +744,16 @@ function AloneStep() {
   );
 }
 
-/** The study cards' practice and "Mark learned" actions, for this topic. */
-function PracticeStep({
-  item,
-  title,
-  translating,
-  onPractice,
-}: {
-  item: ReviewItem;
-  title: string;
-  /** The topic is being re-fetched in the new language: actions wait. */
-  translating: boolean;
-  onPractice: () => void;
-}) {
+/** Step 5 points to the practice section, which holds the page's action. */
+function PracticeStepHint() {
   const { t } = useAppLocale();
-  const { offline, hint } = useOfflineLock();
-  const startReviewSession = useStartReviewSession();
-  const updateStatus = useUpdateReviewItemStatus();
-  const quotaQuery = useSessionQuota();
-  const quotaExhausted =
-    quotaQuery.isSuccess && quotaQuery.data?.study.remaining === 0;
-  const isStarting = startReviewSession.isStartingItem(item.id);
-  const isUpdating =
-    updateStatus.isPending && updateStatus.variables?.itemId === item.id;
-  const isActive = item.status === "active";
-
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      {quotaExhausted ? (
-        <Link
-          href="/study"
-          title={t.study.item.practiceQuotaExhausted}
-          className={topicCardPrimaryActionClass}
-        >
-          <Play aria-hidden="true" className="h-3.5 w-3.5" />
-          {t.study.item.practice}
-        </Link>
-      ) : (
-        <button
-          type="button"
-          onClick={() => {
-            onPractice();
-            void startReviewSession.start([item.id]);
-          }}
-          disabled={startReviewSession.isStarting || offline || translating}
-          title={hint}
-          aria-busy={isStarting}
-          aria-label={t.study.item.practiceLabel(title)}
-          className={topicCardPrimaryActionClass}
-        >
-          {isStarting ? (
-            <Loader2
-              aria-hidden="true"
-              className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none"
-            />
-          ) : (
-            <Play aria-hidden="true" className="h-3.5 w-3.5" />
-          )}
-          {isStarting ? t.study.selection.starting : t.study.item.practice}
-        </button>
-      )}
-      {isActive && (
-        <button
-          type="button"
-          onClick={() =>
-            updateStatus.mutate({ itemId: item.id, status: "learned" })
-          }
-          disabled={isUpdating || isStarting || offline || translating}
-          title={hint}
-          aria-label={t.study.item.markLearnedLabel(title)}
-          className={topicCardSecondaryActionClass}
-        >
-          <Check aria-hidden="true" className="h-3.5 w-3.5" />
-          {t.study.item.markLearnedShort}
-        </button>
-      )}
-    </div>
+    <a
+      href={`#${TOPIC_PRACTICE_ID}`}
+      className={topicCardSecondaryActionClass}
+    >
+      <ArrowDown aria-hidden="true" className="h-3.5 w-3.5" />
+      {t.study.roadmap.loop.practice.title}
+    </a>
   );
 }
