@@ -7,11 +7,13 @@ import type { Router } from "express";
 import { makeFlashcardsController } from "@/factories/review-items/flashcards-controller-factory";
 import { makeReviewItemsController } from "@/factories/review-items/review-items-controller-factory";
 import { makeStudyRoadmapController } from "@/factories/review-items/study-roadmap-controller-factory";
+import { makeTopicLoopController } from "@/factories/review-items/topic-loop-controller-factory";
 
 export default function reviewItemsRoutes(router: Router): void {
   const controller = makeReviewItemsController();
   const roadmapController = makeStudyRoadmapController();
   const flashcardsController = makeFlashcardsController();
+  const topicLoopController = makeTopicLoopController();
 
   router.get("/", asyncHandler(controller.list));
   // Before "/:id" routes, so "flashcards" is never read as an item id.
@@ -33,4 +35,5 @@ export default function reviewItemsRoutes(router: Router): void {
     validate(putStudyRoadmapSchema),
     asyncHandler(roadmapController.put),
   );
+  router.get("/:id/loop", asyncHandler(topicLoopController.get));
 }
