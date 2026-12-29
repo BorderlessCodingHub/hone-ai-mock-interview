@@ -13,6 +13,7 @@ export const queryKeys = {
   studyRoadmap: (itemId: string) => ["study-roadmap", itemId] as const,
   topicLoop: (itemId: string) => ["topic-loop", itemId] as const,
   flashcards: ["flashcards"] as const,
+  dashboardEvolution: ["dashboard", "evolution"] as const,
   reviewSession: (sessionId: string) => ["review-sessions", sessionId] as const,
   reviewSessionsList: (filter: string) =>
     ["review-sessions", "list", filter] as const,

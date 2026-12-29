@@ -19,6 +19,16 @@ export const usersApi = {
       },
     );
   },
+  patchWeeklyGoal(token: string, weeklyGoal: number | null) {
+    return apiRequest<{ weeklyGoal: number | null }>(
+      "/api/users/me/weekly-goal",
+      {
+        method: "PATCH",
+        body: { weeklyGoal },
+        token,
+      },
+    );
+  },
   completeTutorial(token: string) {
     return apiRequest<{ hasCompletedTutorial: boolean }>(
       "/api/users/me/tutorial",
