@@ -27,9 +27,10 @@ import {
   buildSessionTitle,
   type SessionTitle,
 } from "@/features/feedback/lib/session-title";
+import { ScoreRing } from "@/features/feedback/score-ring";
 import { countSkippedQuestions } from "@/features/interview/lib/interview-actions";
 import { cn } from "@/lib/utils";
-import type { SessionMessage } from "@/types/interview";
+import type { SessionEvaluation, SessionMessage } from "@/types/interview";
 import { AppCard } from "@/components/app/app-card";
 import {
   AppEmptyState,
@@ -80,10 +81,13 @@ function SessionFeedbackDetail({
   sessionId,
   info,
   endedEarly,
+  evaluation,
 }: {
   sessionId: string;
   info: SessionTitle | null;
   endedEarly: boolean;
+  /** Missing on interviews finished before evaluations existed. */
+  evaluation?: SessionEvaluation | null;
 }) {
   const { t, locale } = useAppLocale();
   const messagesQuery = useSessionMessages(sessionId);
@@ -178,6 +182,8 @@ function SessionFeedbackDetail({
           />
         )}
       </div>
+
+      <ScoreRing evaluation={evaluation} />
 
       {closingFeedback ? (
         <div className="space-y-2 border-t border-border-hairline pt-4">
@@ -518,6 +524,7 @@ function FeedbackContent() {
             sessionId={resolvedSessionId}
             info={selectedInfo}
             endedEarly={selectedSession?.endedEarly ?? false}
+            evaluation={selectedSession?.evaluation}
           />
         ) : (
           <div className="flex flex-1 items-center justify-center bg-paper-white p-8">

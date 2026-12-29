@@ -43,6 +43,20 @@ export const feedback: FeedbackMessages = {
   selectDescription:
     "Escolha a avaliação de uma entrevista concluída para ver os detalhes e os tópicos gerados.",
   detail: {
+    score: {
+      title: "Nota da entrevista",
+      label: (score: number, band: string) => `Nota ${score} de 100, ${band}`,
+      outOf: "de 100",
+      bands: { developing: "Em desenvolvimento", good: "Boa", ready: "Pronto" },
+      deltaUp: (delta: number) =>
+        `+${delta} desde sua última entrevista neste nível`,
+      bandHint: {
+        developing: "Construindo os hábitos. Cada entrevista faz a nota andar.",
+        good: "Respostas sólidas. Poucos hábitos te separam do pronto.",
+        ready: "Pronto para a entrevista de verdade neste nível.",
+      },
+      howToImprove: "Como a nota funciona",
+    },
     title: "Detalhes do feedback",
     loading: "Carregando detalhes do feedback…",
     errorTitle: "Não foi possível carregar este feedback",

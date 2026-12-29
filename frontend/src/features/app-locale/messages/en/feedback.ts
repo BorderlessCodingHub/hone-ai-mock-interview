@@ -46,6 +46,20 @@ export const feedback = {
     "Choose a completed interview evaluation to review its details and generated topics.",
   detail: {
     title: "Feedback details",
+    score: {
+      title: "Interview score",
+      label: (score: number, band: string) => `Score ${score} of 100, ${band}`,
+      outOf: "of 100",
+      bands: { developing: "Developing", good: "Good", ready: "Ready" },
+      deltaUp: (delta: number) =>
+        `+${delta} since your last interview at this level`,
+      bandHint: {
+        developing: "Building the habits. Each interview moves it.",
+        good: "Solid answers. A few habits away from ready.",
+        ready: "Ready for the real interview at this level.",
+      },
+      howToImprove: "How the score works",
+    },
     loading: "Loading feedback details…",
     errorTitle: "We couldn't load this feedback",
     errorFallback: "Failed to load feedback details",
