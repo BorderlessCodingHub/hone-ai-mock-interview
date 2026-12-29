@@ -199,6 +199,28 @@ describe("FlashcardsService", () => {
       expect(result).toMatchObject({ dueCount: 2, totalCards: 3 });
     });
 
+    it("leaves new cards of a learned item out, but keeps the answered ones on schedule", async () => {
+      const learned = (id: string) => ({
+        ...item(id, "2026-12-01T00:00:00Z"),
+        status: "learned" as const,
+        learnedAt: NOW,
+      });
+      vi.mocked(reviewRepository.listByUserId).mockResolvedValue([
+        learned("a"),
+        learned("b"),
+        item("c", "2026-12-02T00:00:00Z"),
+      ]);
+      vi.mocked(flashcardReviewRepository.listByUserId).mockResolvedValue([
+        review("b", "auto", 7, new Date(NOW.getTime() - 1000)),
+      ]);
+
+      const result = await service.listDue(1, { now: NOW });
+
+      expect(result.cards.map((c) => c.reviewItemId)).toEqual(["b", "c"]);
+      expect(result.cards[0]).toMatchObject({ intervalDays: 7 });
+      expect(result).toMatchObject({ dueCount: 2, totalCards: 3 });
+    });
+
     it("counts a card due later today as due with the client's end of day", async () => {
       vi.mocked(reviewRepository.listByUserId).mockResolvedValue([
         item("a", "2026-12-01T00:00:00Z"),

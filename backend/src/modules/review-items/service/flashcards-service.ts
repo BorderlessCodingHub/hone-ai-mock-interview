@@ -130,7 +130,9 @@ export class FlashcardsService {
         const review = reviewByCard.get(cardKey(item.id, field));
         const schedule = toSchedule(item.id, field, review);
         if (!review) {
-          fresh.push(schedule);
+          // A topic already marked learned is not new study: its cards only
+          // come back once they have an answer, on their own schedule.
+          if (item.status !== "learned") fresh.push(schedule);
         } else if (review.dueAt.getTime() <= cutoff.getTime()) {
           overdue.push({ schedule, dueAt: review.dueAt.getTime() });
         } else if (nextDue === null || review.dueAt.getTime() < nextDue) {
