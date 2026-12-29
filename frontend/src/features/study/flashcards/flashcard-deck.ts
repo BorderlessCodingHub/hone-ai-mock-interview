@@ -4,13 +4,43 @@ import type {
   FlashcardResult,
   FlashcardSchedule,
 } from "@/types/flashcards";
-import type { ReviewItem } from "@/types/review-items";
+import type { ReviewItem, StudyRoadmapArgument } from "@/types/review-items";
 
 /** The copy that turns a topic into a card's question. */
 export type FlashcardFrontCopy = Record<
   FlashcardField,
   (topic: string) => string
 >;
+
+/** Labels of the four argument parts on the back of the argument card. */
+export type ArgumentPartsCopy = Record<keyof StudyRoadmapArgument, string>;
+
+const ARGUMENT_PARTS: (keyof StudyRoadmapArgument)[] = [
+  "direct",
+  "evidence",
+  "tradeOff",
+  "whenNot",
+];
+
+/** "Direct answer: …" lines for the parts the user wrote. */
+export function argumentBack(
+  argument: StudyRoadmapArgument | undefined,
+  labels: ArgumentPartsCopy,
+): string {
+  if (!argument) return "";
+  return ARGUMENT_PARTS.filter((part) => argument[part]?.trim())
+    .map((part) => `${labels[part]}: ${argument[part].trim()}`)
+    .join("\n");
+}
+
+/** The stronger-answer structure as one bullet per line. */
+export function strongerAnswerBack(bullets: string[] | undefined): string {
+  return (bullets ?? [])
+    .map((bullet) => bullet.trim())
+    .filter(Boolean)
+    .map((bullet) => `• ${bullet}`)
+    .join("\n");
+}
 
 export type Flashcard = {
   key: string;
@@ -29,7 +59,10 @@ export function flashcardKey(reviewItemId: string, field: FlashcardField) {
   return `${reviewItemId}:${field}`;
 }
 
-const NOTE_BY_FIELD = {
+const NOTE_BY_FIELD: Record<
+  "definition" | "example" | "trade_off",
+  "definition" | "example" | "tradeOff"
+> = {
   definition: "definition",
   example: "example",
   trade_off: "tradeOff",
@@ -39,34 +72,47 @@ const NOTE_BY_FIELD = {
  * The due cards with their text, in the order the server sent them. The
  * text comes from the (translated) review items: the automatic card's
  * answer is what the interview found missing, a note card's answer is the
- * user's own note. A card whose item or note is gone is left out.
+ * user's own note, the argument card's answer is the user's "Build your
+ * answer", and the question card asks the interviewer's real question with
+ * the stronger-answer structure behind it. A card whose item or text is
+ * gone is left out.
  */
 export function buildDeck(
   schedules: FlashcardSchedule[],
   items: ReviewItem[],
   front: FlashcardFrontCopy,
+  argumentParts?: ArgumentPartsCopy,
 ): Flashcard[] {
   const byId = new Map(items.map((item) => [item.id, item]));
   const deck: Flashcard[] = [];
   for (const schedule of schedules) {
     const item = byId.get(schedule.reviewItemId);
     if (!item) continue;
+    const field = schedule.field;
     const back =
-      schedule.field === "auto"
+      field === "auto"
         ? item.description
-        : (item.roadmap?.notes[NOTE_BY_FIELD[schedule.field]] ?? "");
+        : field === "question"
+          ? strongerAnswerBack(item.weakAnswer?.strongerAnswer)
+          : field === "argument"
+            ? argumentParts
+              ? argumentBack(item.roadmap?.argument, argumentParts)
+              : ""
+            : (item.roadmap?.notes[NOTE_BY_FIELD[field]] ?? "");
     if (back.trim() === "") continue;
     const { title: topic, eyebrow } = getTopicCardLabels(
       item.topic,
       item.angle,
     );
+    const question = item.weakAnswer?.question.trim();
+    if (field === "question" && !question) continue;
     deck.push({
       key: flashcardKey(item.id, schedule.field),
       reviewItemId: item.id,
       field: schedule.field,
       topic,
       eyebrow: eyebrow || null,
-      front: front[schedule.field](topic),
+      front: field === "question" ? question! : front[field](topic),
       back,
       intervalDays: schedule.intervalDays,
     });

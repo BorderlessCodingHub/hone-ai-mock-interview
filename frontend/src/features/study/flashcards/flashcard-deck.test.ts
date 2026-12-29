@@ -200,3 +200,70 @@ describe("parseFlashcardsSource", () => {
     expect(parseFlashcardsSource("email")).toBe("other");
   });
 });
+
+describe("buildDeck topic loop cards", () => {
+  const linked = item({
+    weakAnswer: {
+      id: "wa-1",
+      question: "How do you stop a payment from being charged twice?",
+      userAnswer: "I check the database.",
+      evaluation: "incomplete",
+      feedback: "Explain idempotency keys.",
+      topic: "payments",
+      strongerAnswer: [
+        "Start by saying you use an idempotency key per request.",
+        "Bring an example from your checkout work.",
+      ],
+    },
+    roadmap: {
+      ...item().roadmap!,
+      argument: {
+        direct: "One key per request, stored with the result.",
+        evidence: "",
+        tradeOff: "Keys cost storage.",
+        whenNot: "",
+      },
+    },
+  });
+
+  it("asks the interviewer's question with the stronger structure behind it", () => {
+    const [card] = buildDeck(
+      [schedule("question")],
+      [linked],
+      en.flashcards.front,
+      en.flashcards.argumentParts,
+    );
+    expect(card).toMatchObject({
+      field: "question",
+      front: "How do you stop a payment from being charged twice?",
+      back:
+        "• Start by saying you use an idempotency key per request.\n• Bring an example from your checkout work.",
+    });
+  });
+
+  it("turns the user's argument into labeled lines, skipping blank parts", () => {
+    const [card] = buildDeck(
+      [schedule("argument")],
+      [linked],
+      en.flashcards.front,
+      en.flashcards.argumentParts,
+    );
+    expect(card).toMatchObject({
+      field: "argument",
+      front: "How would you answer about Idempotency keys?",
+      back:
+        "Direct answer: One key per request, stored with the result.\nTrade-off: Keys cost storage.",
+    });
+  });
+
+  it("leaves out question and argument cards without text (older items)", () => {
+    expect(
+      buildDeck(
+        [schedule("question"), schedule("argument")],
+        [item()],
+        en.flashcards.front,
+        en.flashcards.argumentParts,
+      ),
+    ).toEqual([]);
+  });
+});

@@ -187,8 +187,8 @@ function FlashcardSession({
   const copy = t.study.flashcards;
   // Text follows the (translated) items; the order and due cards do not.
   const deck = useMemo(
-    () => buildDeck(snapshot.cards, items, copy.front),
-    [snapshot.cards, items, copy.front],
+    () => buildDeck(snapshot.cards, items, copy.front, copy.argumentParts),
+    [snapshot.cards, items, copy.front, copy.argumentParts],
   );
   const [state, dispatch] = useReducer(
     (

@@ -239,7 +239,16 @@ const TopCard = forwardRef(function TopCard(
                 {card.eyebrow}
               </p>
             )}
-            <p className="instrument-serif mt-3 text-[1.75rem] leading-tight tracking-[-0.02em] wrap-break-word text-ink-black sm:text-[2rem]">
+            <p
+              className={cn(
+                "instrument-serif mt-3 leading-tight tracking-[-0.02em] wrap-break-word text-ink-black",
+                // A real interview question can be long: a smaller size keeps it on the card.
+                card.front.length > 90
+                  ? "text-[1.375rem] sm:text-[1.625rem]"
+                  : "text-[1.75rem] sm:text-[2rem]",
+                card.field === "question" && "italic",
+              )}
+            >
               {card.front}
             </p>
           </TranslatingText>
@@ -276,7 +285,11 @@ const TopCard = forwardRef(function TopCard(
           <p className="manrope mt-4 text-sm font-semibold leading-snug text-ink-black">
             {card.front}
           </p>
-          <TranslatingText translating={translating && card.field === "auto"}>
+          <TranslatingText
+            translating={
+              translating && (card.field === "auto" || card.field === "question")
+            }
+          >
             <p className="manrope mt-3 text-base leading-relaxed whitespace-pre-line wrap-break-word text-ink-black">
               {card.back}
             </p>
