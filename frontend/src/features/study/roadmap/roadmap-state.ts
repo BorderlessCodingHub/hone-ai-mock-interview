@@ -24,12 +24,23 @@ export const ROADMAP_NOTE_FIELDS = [
 
 export type RoadmapNoteField = (typeof ROADMAP_NOTE_FIELDS)[number];
 
+/** "Build your answer": the four parts of the user's own argument. */
+export const ARGUMENT_FIELDS = [
+  "direct",
+  "evidence",
+  "tradeOff",
+  "whenNot",
+] as const;
+
+export type ArgumentField = (typeof ARGUMENT_FIELDS)[number];
+
 /** Long enough for a few sentences; keeps one item from filling the quota. */
 export const MAX_NOTE_LENGTH = 2_000;
 
 export type RoadmapState = {
   done: Record<RoadmapStep, boolean>;
   notes: Record<RoadmapNoteField, string>;
+  argument: Record<ArgumentField, string>;
 };
 
 export function emptyRoadmapState(): RoadmapState {
@@ -42,6 +53,7 @@ export function emptyRoadmapState(): RoadmapState {
       practice: false,
     },
     notes: { definition: "", example: "", tradeOff: "" },
+    argument: { direct: "", evidence: "", tradeOff: "", whenNot: "" },
   };
 }
 
@@ -73,6 +85,23 @@ export function setNote(
   };
 }
 
+export function setArgumentField(
+  state: RoadmapState,
+  field: ArgumentField,
+  value: string,
+): RoadmapState {
+  return {
+    ...state,
+    argument: { ...state.argument, [field]: value.slice(0, MAX_NOTE_LENGTH) },
+  };
+}
+
+/** How many of the four argument parts have text. */
+export function countArgumentFields(state: Pick<RoadmapState, "argument">): number {
+  return ARGUMENT_FIELDS.filter((field) => state.argument[field].trim() !== "")
+    .length;
+}
+
 /** Reads a stored value, keeping only the fields it understands. */
 export function parseRoadmapState(raw: string | null): RoadmapState {
   const state = emptyRoadmapState();
@@ -84,7 +113,11 @@ export function parseRoadmapState(raw: string | null): RoadmapState {
     return state;
   }
   if (!data || typeof data !== "object") return state;
-  const { done, notes } = data as { done?: unknown; notes?: unknown };
+  const { done, notes, argument } = data as {
+    done?: unknown;
+    notes?: unknown;
+    argument?: unknown;
+  };
   if (done && typeof done === "object") {
     for (const step of ROADMAP_STEPS) {
       state.done[step] = (done as Record<string, unknown>)[step] === true;
@@ -95,6 +128,14 @@ export function parseRoadmapState(raw: string | null): RoadmapState {
       const value = (notes as Record<string, unknown>)[field];
       if (typeof value === "string") {
         state.notes[field] = value.slice(0, MAX_NOTE_LENGTH);
+      }
+    }
+  }
+  if (argument && typeof argument === "object") {
+    for (const field of ARGUMENT_FIELDS) {
+      const value = (argument as Record<string, unknown>)[field];
+      if (typeof value === "string") {
+        state.argument[field] = value.slice(0, MAX_NOTE_LENGTH);
       }
     }
   }
@@ -140,17 +181,21 @@ export function saveRoadmapState(
   }
 }
 
-/** True when nothing is checked and every note is blank. */
+/** True when nothing is checked and every note and argument part is blank. */
 export function isRoadmapEmpty(state: RoadmapState): boolean {
   return (
     countDoneSteps(state) === 0 &&
-    ROADMAP_NOTE_FIELDS.every((field) => state.notes[field].trim() === "")
+    ROADMAP_NOTE_FIELDS.every((field) => state.notes[field].trim() === "") &&
+    countArgumentFields(state) === 0
   );
 }
 
 /** A roadmap from the API, keeping only the fields it understands. */
 export function fromServerRoadmap(
-  roadmap: { done?: unknown; notes?: unknown } | null | undefined,
+  roadmap:
+    | { done?: unknown; notes?: unknown; argument?: unknown }
+    | null
+    | undefined,
 ): RoadmapState | null {
   return roadmap ? parseRoadmapState(JSON.stringify(roadmap)) : null;
 }
@@ -244,6 +289,21 @@ export function savedNoteEvents(
     field: ANALYTICS_FIELD[field],
     is_first_note_for_item: !hadNotes,
   }));
+}
+
+/**
+ * The argument parts a save filled, for analytics: a count when the
+ * argument changed and has text, null otherwise (nothing to report).
+ */
+export function savedArgumentFields(
+  previous: RoadmapState,
+  next: RoadmapState,
+): number | null {
+  const changed = ARGUMENT_FIELDS.some(
+    (field) => previous.argument[field] !== next.argument[field],
+  );
+  const filled = countArgumentFields(next);
+  return changed && filled > 0 ? filled : null;
 }
 
 /** The roadmap page of one study topic. */

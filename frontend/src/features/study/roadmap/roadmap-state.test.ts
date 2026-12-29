@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  countArgumentFields,
   countDoneSteps,
+  isRoadmapEmpty,
+  savedArgumentFields,
+  setArgumentField,
   emptyRoadmapState,
   loadRoadmapState,
   MAX_NOTE_LENGTH,
@@ -109,5 +113,36 @@ describe("studyRoadmapHref", () => {
   it("links to the topic page, encoding the id", () => {
     expect(studyRoadmapHref("rv-1")).toBe("/study/topic/rv-1");
     expect(studyRoadmapHref("a/b")).toBe("/study/topic/a%2Fb");
+  });
+});
+
+describe("roadmap argument", () => {
+  it("reads the argument parts it understands and caps their length", () => {
+    const state = parseRoadmapState(
+      JSON.stringify({
+        argument: { direct: "Yes.", evidence: 3, whenNot: "x".repeat(MAX_NOTE_LENGTH + 5) },
+      }),
+    );
+    expect(state.argument).toEqual({
+      direct: "Yes.",
+      evidence: "",
+      tradeOff: "",
+      whenNot: "x".repeat(MAX_NOTE_LENGTH),
+    });
+  });
+
+  it("counts an argument as content and reports filled parts only when it changed", () => {
+    const empty = emptyRoadmapState();
+    const next = setArgumentField(
+      setArgumentField(empty, "direct", "Use it when reads dominate."),
+      "tradeOff",
+      "Slower writes.",
+    );
+    expect(isRoadmapEmpty(empty)).toBe(true);
+    expect(isRoadmapEmpty(next)).toBe(false);
+    expect(countArgumentFields(next)).toBe(2);
+    expect(savedArgumentFields(empty, next)).toBe(2);
+    expect(savedArgumentFields(next, next)).toBeNull();
+    expect(savedArgumentFields(empty, toggleStep(empty, "watch"))).toBeNull();
   });
 });

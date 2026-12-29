@@ -16,6 +16,7 @@ import {
   loadRoadmapState,
   resolveInitialRoadmap,
   saveRoadmapState,
+  savedArgumentFields,
   savedNoteEvents,
   setRoadmapPending,
   emptyRoadmapState,
@@ -40,6 +41,22 @@ export function useStudyRoadmapQuery(itemId: string) {
     staleTime: Infinity,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
+    retry: 1,
+  });
+}
+
+/**
+ * The topic's latest practice and whether its flashcards were reviewed.
+ * Refetched on each visit, so coming back from a practice shows it.
+ */
+export function useTopicLoopQuery(itemId: string) {
+  const { fetchWithAuth, isAuthenticated } = useAuth();
+  return useQuery({
+    queryKey: queryKeys.topicLoop(itemId),
+    queryFn: () =>
+      fetchWithAuth((token) => reviewItemsApi.getTopicLoop(token, itemId)),
+    enabled: isAuthenticated,
+    staleTime: 0,
     retry: 1,
   });
 }
@@ -98,6 +115,13 @@ export function useStudyRoadmapSync(
       onSaved: (saved) => {
         for (const properties of savedNoteEvents(confirmedRef.current, saved)) {
           trackEvent({ name: "study_note_saved", properties });
+        }
+        const argumentFields = savedArgumentFields(confirmedRef.current, saved);
+        if (argumentFields !== null) {
+          trackEvent({
+            name: "argument_saved",
+            properties: { fields_filled: argumentFields },
+          });
         }
         confirmedRef.current = saved;
       },
