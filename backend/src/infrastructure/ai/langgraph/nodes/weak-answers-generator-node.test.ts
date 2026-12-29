@@ -74,7 +74,48 @@ describe("createWeakAnswersGeneratorNode", () => {
     expect(content).toContain(baseInput.transcript);
     expect(content).toContain(PERSONA_SECTION_HEADER);
     expect(content).toContain("grading each answer");
-    expect(result).toEqual(generated);
+    expect(result).toEqual({
+      items: [{ ...generated.items[0], strongerAnswer: [] }],
+    });
+  });
+
+  it("cleans up the stronger-answer bullets and passes level and language to the prompt", async () => {
+    const invoke = vi.fn().mockResolvedValue({
+      items: [
+        {
+          question: "How do you cache reads?",
+          userAnswer: "With Redis.",
+          evaluation: "incomplete",
+          feedback: "Explain invalidation.",
+          topic: "Caching",
+          priority: "high",
+          strongerAnswer: [
+            "- Start by saying when a cache helps.",
+            "  ",
+            "2. Bring an example from your API work.",
+          ],
+        },
+      ],
+    });
+    const node = createWeakAnswersGeneratorNode({
+      structuredModel: RunnableLambda.from(
+        invoke,
+      ) as unknown as StructuredWeakAnswersModel,
+    });
+
+    const result = await node({
+      ...baseInput,
+      level: "senior",
+      interviewLocale: "pt",
+    });
+
+    expect(result.items[0]?.strongerAnswer).toEqual([
+      "Start by saying when a cache helps.",
+      "Bring an example from your API work.",
+    ]);
+    const content = humanMessageContentFromInvokeArg(invoke.mock.calls[0]?.[0]);
+    expect(content).toContain("senior —");
+    expect(content).toContain("in Portuguese only");
   });
 
   it("propagates rejected structuredModel.invoke errors with the original message", async () => {
