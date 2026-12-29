@@ -27,6 +27,7 @@ import {
   buildSessionTitle,
   type SessionTitle,
 } from "@/features/feedback/lib/session-title";
+import { hasScore } from "@/features/feedback/lib/score";
 import { ScoreRing } from "@/features/feedback/score-ring";
 import { countSkippedQuestions } from "@/features/interview/lib/interview-actions";
 import { cn } from "@/lib/utils";
@@ -105,6 +106,7 @@ function SessionFeedbackDetail({
     : [];
   const closingFeedback = getClosingFeedback(messages);
   const skippedCount = countSkippedQuestions(messages);
+  const hasScoreRing = hasScore(evaluation);
 
   const sessionItems =
     reviewQuery.data?.reviewItems.filter(
@@ -201,11 +203,15 @@ function SessionFeedbackDetail({
           </AppCard>
         </div>
       ) : (
-        <AppEmptyState
-          compact
-          headingLevel={3}
-          title={t.feedback.detail.noGeneralFeedback}
-        />
+        // Under a score ring the empty note reads as broken: the ring is
+        // the feedback. It stays when there is neither.
+        !hasScoreRing && (
+          <AppEmptyState
+            compact
+            headingLevel={3}
+            title={t.feedback.detail.noGeneralFeedback}
+          />
+        )
       )}
 
       <div className="space-y-3 border-t border-border-hairline pt-4">

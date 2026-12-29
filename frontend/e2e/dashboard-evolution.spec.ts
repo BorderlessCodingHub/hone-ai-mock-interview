@@ -236,6 +236,8 @@ test.describe("score ring", () => {
     await expect(ring.getByTestId("feedback-score-delta")).toHaveText(
       "+9 since your last interview at this level",
     );
+    // No closing feedback text: the ring stands alone, no empty note.
+    await expect(page.getByText("No general feedback found")).toHaveCount(0);
 
     // An interview finished before evaluations existed: no ring at all.
     await page
@@ -243,11 +245,8 @@ test.describe("score ring", () => {
       .filter({ hasText: "Mock interview" })
       .nth(1)
       .click();
-    await expect(
-      page
-        .getByRole("heading", { name: "General Feedback" })
-        .or(page.getByText("No general feedback found")),
-    ).toBeVisible();
+    // Neither a ring nor feedback text: the empty note stays.
+    await expect(page.getByText("No general feedback found")).toBeVisible();
     await expect(page.getByTestId("feedback-score")).toHaveCount(0);
   });
 });
