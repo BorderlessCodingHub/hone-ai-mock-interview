@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
   ArrowDown,
   ArrowLeft,
+  ArrowRight,
   Check,
   ChevronDown,
   CloudOff,
@@ -30,6 +31,7 @@ import {
   getTopicCardLabels,
   getTopicLoopLabels,
 } from "@/features/study/lib/format-topic-angle";
+import { criterionHref } from "@/features/guide/criteria";
 import { ReviewPriorityIndicator } from "@/features/study/review-priority-indicator";
 import { topicCardSecondaryActionClass } from "@/features/study/study-topic-card";
 import {
@@ -183,7 +185,8 @@ function StudyRoadmap({
     studied:
       (["watch", "understand", "notes", "alone"] as const).some(
         (step) => state.done[step],
-      ) || ROADMAP_NOTE_FIELDS.some((field) => state.notes[field].trim() !== ""),
+      ) ||
+      ROADMAP_NOTE_FIELDS.some((field) => state.notes[field].trim() !== ""),
     reviewed: loopQuery.data?.flashcardsReviewed ?? false,
     argument: countArgumentFields(state) > 0,
     practiced:
@@ -743,6 +746,14 @@ function AloneStep() {
         {finished ? copy.timeUp : ""}
       </p>
       <p className="text-sm text-text-base">{copy.tip}</p>
+      <Link
+        href={criterionHref("answersTheQuestion")}
+        data-testid="roadmap-alone-guide-link"
+        className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-jade-deep underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-jade-deep"
+      >
+        {copy.guideLink}
+        <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
+      </Link>
     </div>
   );
 }
@@ -751,10 +762,7 @@ function AloneStep() {
 function PracticeStepHint() {
   const { t } = useAppLocale();
   return (
-    <a
-      href={`#${TOPIC_PRACTICE_ID}`}
-      className={topicCardSecondaryActionClass}
-    >
+    <a href={`#${TOPIC_PRACTICE_ID}`} className={topicCardSecondaryActionClass}>
       <ArrowDown aria-hidden="true" className="h-3.5 w-3.5" />
       {t.study.roadmap.loop.practice.title}
     </a>

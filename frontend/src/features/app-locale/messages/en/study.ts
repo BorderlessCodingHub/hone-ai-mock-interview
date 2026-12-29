@@ -155,7 +155,8 @@ export const study = {
       tipsFeedback: "What to improve",
       tipsContext: "Why it came up",
       compareShow: "Your answer × Stronger answer",
-      compareHint: "A structure to follow in your own words, not a script to memorize.",
+      compareHint:
+        "A structure to follow in your own words, not a script to memorize.",
       yourAnswer: "Your answer",
       strongerAnswer: "Stronger answer",
       progressTitle: "Your progress on this topic",
@@ -203,6 +204,9 @@ export const study = {
         yourArgument: "Your argument",
         whatYouSaid: "What you answered",
         noArgument: "Write your argument above to compare it here.",
+        beforeAfterTitle: "Before and after",
+        before: "In the interview",
+        after: "In your last practice",
         wentWell: "Went well",
         workOn: "Work on",
         suggestLearned: "That went well. Mark this topic as learned?",
@@ -250,11 +254,12 @@ export const study = {
         running: (seconds: number) => `${seconds} s left`,
         timeUp: "Time's up. How did it go?",
         tip: "Tip: start with the answer, then the context.",
+        guideLink: "How to answer the question directly",
       },
       practice: {
         title: "Practice on Hone",
         description:
-          "A short session on this topic. Use \"Practice this topic\" below; when it feels solid, mark it as learned.",
+          'A short session on this topic. Use "Practice this topic" below; when it feels solid, mark it as learned.',
       },
     },
   },

@@ -157,7 +157,8 @@ export const study: StudyMessages = {
       tipsFeedback: "O que melhorar",
       tipsContext: "Por que apareceu",
       compareShow: "Sua resposta × Resposta mais forte",
-      compareHint: "Uma estrutura para seguir com suas palavras, não um roteiro para decorar.",
+      compareHint:
+        "Uma estrutura para seguir com suas palavras, não um roteiro para decorar.",
       yourAnswer: "Sua resposta",
       strongerAnswer: "Resposta mais forte",
       progressTitle: "Seu progresso neste tópico",
@@ -186,7 +187,8 @@ export const study: StudyMessages = {
         tradeOffHint: "O que você abre mão com essa escolha.",
         whenNot: "Quando não usar",
         whenNotHint: "O caso em que você escolheria outra coisa.",
-        filled: (count: number, total: number) => `${count} de ${total} preenchidos`,
+        filled: (count: number, total: number) =>
+          `${count} de ${total} preenchidos`,
       },
       practice: {
         title: "Praticar este tópico",
@@ -205,6 +207,9 @@ export const study: StudyMessages = {
         yourArgument: "Seu argumento",
         whatYouSaid: "O que você respondeu",
         noArgument: "Escreva seu argumento acima para comparar aqui.",
+        beforeAfterTitle: "Antes e depois",
+        before: "Na entrevista",
+        after: "Na última prática",
         wentWell: "Foi bem",
         workOn: "Trabalhar",
         suggestLearned: "Foi bem. Marcar este tópico como aprendido?",
@@ -223,7 +228,8 @@ export const study: StudyMessages = {
       },
       understand: {
         title: "Entenda",
-        description: "Enquanto assiste, procure a resposta para estas perguntas:",
+        description:
+          "Enquanto assiste, procure a resposta para estas perguntas:",
         whatIsIt: "O que é?",
         whyExists: "Por que existe? Que problema resolve?",
         whenNot: "Quando NÃO usar?",
@@ -231,15 +237,18 @@ export const study: StudyMessages = {
       },
       notes: {
         title: "Anote",
-        description: "Com as suas palavras. Fica salvo na sua conta enquanto você digita.",
+        description:
+          "Com as suas palavras. Fica salvo na sua conta enquanto você digita.",
         definition: "Definição em 1 frase",
         example: "Um exemplo do seu trabalho",
         tradeOff: "O trade-off principal",
         saving: "Salvando…",
         saved: "Salvo",
         notSaved: "Não salvo",
-        saveFailed: "Ainda não foi salvo. Suas anotações estão guardadas neste aparelho.",
-        saveFailedNoBackup: "Não deu para salvar. Copie suas anotações para outro lugar.",
+        saveFailed:
+          "Ainda não foi salvo. Suas anotações estão guardadas neste aparelho.",
+        saveFailedNoBackup:
+          "Não deu para salvar. Copie suas anotações para outro lugar.",
         saveFailedFallback: "Tente de novo.",
         retry: "Tentar de novo",
       },
@@ -251,11 +260,12 @@ export const study: StudyMessages = {
         running: (seconds: number) => `Faltam ${seconds} s`,
         timeUp: "Tempo! Como foi?",
         tip: "Dica: comece pela resposta, depois o contexto.",
+        guideLink: "Como responder direto à pergunta",
       },
       practice: {
         title: "Pratique no Hone",
         description:
-          "Uma sessão curta sobre este tópico. Use \"Praticar este tópico\" abaixo; quando estiver firme, marque como aprendido.",
+          'Uma sessão curta sobre este tópico. Use "Praticar este tópico" abaixo; quando estiver firme, marque como aprendido.',
       },
     },
   },
@@ -268,8 +278,7 @@ export const study: StudyMessages = {
         count === 1 ? "1 cartão para hoje" : `${count} cartões para hoje`,
       allDone: "Tudo revisado por hoje",
       open: "Revisar",
-      openLabel: (count: number) =>
-        `Revisar flashcards, ${count} para hoje`,
+      openLabel: (count: number) => `Revisar flashcards, ${count} para hoje`,
     },
     title: "Flashcards",
     back: "Voltar para Estudar",

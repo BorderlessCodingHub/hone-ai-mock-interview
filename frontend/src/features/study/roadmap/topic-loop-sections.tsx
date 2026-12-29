@@ -45,7 +45,12 @@ export type TopicProgress = {
   practiced: boolean;
 };
 
-const PROGRESS_STEPS = ["studied", "reviewed", "argument", "practiced"] as const;
+const PROGRESS_STEPS = [
+  "studied",
+  "reviewed",
+  "argument",
+  "practiced",
+] as const;
 
 /** Four small chips: estudou / revisou / argumento / praticou. */
 export function TopicProgressChips({ progress }: { progress: TopicProgress }) {
@@ -53,7 +58,9 @@ export function TopicProgressChips({ progress }: { progress: TopicProgress }) {
   const copy = t.study.roadmap.loop;
   return (
     <div className="space-y-1.5" data-testid="topic-progress">
-      <p className="text-xs font-semibold text-text-base">{copy.progressTitle}</p>
+      <p className="text-xs font-semibold text-text-base">
+        {copy.progressTitle}
+      </p>
       <ul className="flex flex-wrap gap-1.5">
         {PROGRESS_STEPS.map((step) => {
           const done = progress[step];
@@ -63,7 +70,9 @@ export function TopicProgressChips({ progress }: { progress: TopicProgress }) {
               key={step}
               data-step={step}
               data-done={done || undefined}
-              aria-label={done ? copy.progressDone(label) : copy.progressTodo(label)}
+              aria-label={
+                done ? copy.progressDone(label) : copy.progressTodo(label)
+              }
               className={cn(
                 "manrope inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium",
                 done
@@ -421,6 +430,8 @@ export function TopicPracticeSection({
     ? topicCardSecondaryActionClass
     : topicCardPrimaryActionClass;
   const lastAnswer = finished?.turns[finished.turns.length - 1]?.answer;
+  // Before / after: the weak interview answer next to the latest practice.
+  const interviewAnswer = item.weakAnswer?.userAnswer.trim() || null;
   const argumentLines = ARGUMENT_FIELDS.filter((field) =>
     argument[field].trim(),
   );
@@ -465,7 +476,34 @@ export function TopicPracticeSection({
           <h3 className="text-sm font-semibold text-ink-black">
             {copy.lastTitle}
           </h3>
-          <div className="grid gap-3 sm:grid-cols-2">
+          {interviewAnswer && (
+            <div className="space-y-2" data-testid="topic-before-after">
+              <p className="text-xs font-semibold text-text-base">
+                {copy.beforeAfterTitle}
+              </p>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="rounded-2xl bg-mist-gray px-4 py-3">
+                  <p className="text-xs font-semibold text-text-base">
+                    {copy.before}
+                  </p>
+                  <p className="mt-1 text-sm leading-relaxed whitespace-pre-line wrap-break-word text-ink-black">
+                    {interviewAnswer}
+                  </p>
+                </div>
+                <div className="rounded-2xl border border-jade-mist bg-jade-pale px-4 py-3">
+                  <p className="text-xs font-semibold text-jade-deep">
+                    {copy.after}
+                  </p>
+                  <p className="mt-1 text-sm leading-relaxed whitespace-pre-line wrap-break-word text-ink-black">
+                    {lastAnswer}
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+          <div
+            className={cn("grid gap-3", !interviewAnswer && "sm:grid-cols-2")}
+          >
             <div className="rounded-2xl border border-border-hairline px-4 py-3">
               <p className="text-xs font-semibold text-text-base">
                 {copy.yourArgument}
@@ -487,14 +525,16 @@ export function TopicPracticeSection({
                 <p className="mt-1 text-sm text-text-base">{copy.noArgument}</p>
               )}
             </div>
-            <div className="rounded-2xl border border-border-hairline px-4 py-3">
-              <p className="text-xs font-semibold text-text-base">
-                {copy.whatYouSaid}
-              </p>
-              <p className="mt-1 text-sm leading-relaxed whitespace-pre-line wrap-break-word text-ink-black">
-                {lastAnswer}
-              </p>
-            </div>
+            {!interviewAnswer && (
+              <div className="rounded-2xl border border-border-hairline px-4 py-3">
+                <p className="text-xs font-semibold text-text-base">
+                  {copy.whatYouSaid}
+                </p>
+                <p className="mt-1 text-sm leading-relaxed whitespace-pre-line wrap-break-word text-ink-black">
+                  {lastAnswer}
+                </p>
+              </div>
+            )}
           </div>
           <div className="rounded-2xl bg-mist-gray px-4 py-3">
             <p className="text-xs font-semibold text-text-base">
