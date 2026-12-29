@@ -13,6 +13,11 @@ export const weakAnswerResponseSchema = z.object({
   feedback: z.string(),
   topic: z.string(),
   priority: reviewPrioritySchema,
+  /**
+   * Structure of a stronger answer, as guidance bullets; empty for answers
+   * graded before it existed.
+   */
+  strongerAnswer: z.array(z.string()).optional(),
   createdAt: z.iso.datetime(),
 });
 

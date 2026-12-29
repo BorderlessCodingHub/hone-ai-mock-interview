@@ -13,5 +13,7 @@ export type WeakAnswerRecord = {
   feedback: string;
   topic: string;
   priority: ReviewPriority;
+  /** Stronger-answer guidance bullets; empty for older answers. */
+  strongerAnswer: string[];
   createdAt: Date;
 };

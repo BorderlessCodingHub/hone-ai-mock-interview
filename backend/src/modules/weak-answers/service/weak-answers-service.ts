@@ -10,7 +10,9 @@ const PRIORITY_RANK: Record<ReviewPriority, number> = {
   high: 2,
 };
 
-function toResponse(item: WeakAnswerRecord): WeakAnswerResponse {
+export function toWeakAnswerResponse(
+  item: WeakAnswerRecord,
+): WeakAnswerResponse {
   return {
     id: item.id,
     sessionId: item.sessionId,
@@ -20,6 +22,7 @@ function toResponse(item: WeakAnswerRecord): WeakAnswerResponse {
     feedback: item.feedback,
     topic: item.topic,
     priority: item.priority,
+    strongerAnswer: item.strongerAnswer,
     createdAt: item.createdAt.toISOString(),
   };
 }
@@ -39,7 +42,7 @@ export class WeakAnswersService {
 
   async listForUser(userId: number): Promise<WeakAnswerResponse[]> {
     const items = await this.weakAnswerRepository.listByUserId(userId);
-    return [...items].sort(compareWeakAnswers).map(toResponse);
+    return [...items].sort(compareWeakAnswers).map(toWeakAnswerResponse);
   }
 
   async deleteForUser(userId: number, id: string): Promise<void> {

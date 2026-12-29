@@ -23,6 +23,7 @@ function createWeakAnswer(
     feedback: "Mention caching, read replicas, and CDN strategies.",
     topic: overrides.topic ?? "topic",
     priority: overrides.priority ?? "medium",
+    strongerAnswer: [],
     createdAt: overrides.createdAt ?? baseDate,
   };
 }

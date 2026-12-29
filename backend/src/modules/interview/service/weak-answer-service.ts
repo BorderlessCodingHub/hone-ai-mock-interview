@@ -1,5 +1,8 @@
 import type { WeakAnswerRepository } from "@/modules/interview/repository/weak-answer-repository";
-import type { WeakAnswerItem } from "@/modules/interview/validations/interview-schemas";
+import {
+  normalizeStrongerAnswer,
+  type WeakAnswerItem,
+} from "@/modules/interview/validations/interview-schemas";
 
 export class WeakAnswerService {
   constructor(private readonly weakAnswerRepository: WeakAnswerRepository) {}
@@ -27,6 +30,7 @@ export class WeakAnswerService {
         feedback: item.feedback,
         topic: item.topic,
         priority: item.priority,
+        strongerAnswer: normalizeStrongerAnswer(item.strongerAnswer),
       })),
     );
   }

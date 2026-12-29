@@ -3,6 +3,35 @@ import type { ISourceLocaleReader } from "@/modules/content-translation/protocol
 import type { WeakAnswerResponse } from "@/modules/weak-answers/validations/weak-answers-schemas";
 import { logger, type InterviewLocale } from "@/shared";
 
+type WeakAnswerFields = {
+  question: string;
+  feedback: string;
+  topic: string;
+  strongerAnswer?: string[];
+};
+
+/**
+ * The AI-written fields of a weak answer. The stronger answer is only sent
+ * when there is one, so older answers keep their cached translation (the
+ * cache is keyed by a hash of these fields).
+ */
+export function weakAnswerTranslatableFields(item: {
+  question: string;
+  feedback: string;
+  topic: string;
+  strongerAnswer?: string[];
+}): WeakAnswerFields {
+  const fields: WeakAnswerFields = {
+    question: item.question,
+    feedback: item.feedback,
+    topic: item.topic,
+  };
+  if (item.strongerAnswer && item.strongerAnswer.length > 0) {
+    fields.strongerAnswer = item.strongerAnswer;
+  }
+  return fields;
+}
+
 /**
  * Returns weak answers with their AI-written text (interviewer question,
  * feedback, topic) in the UI locale. The candidate's answer is never
@@ -35,11 +64,7 @@ export class WeakAnswersLocalizer {
           sourceLocale: item.sessionId
             ? (sessions.get(item.sessionId)?.interviewLocale ?? null)
             : null,
-          fields: {
-            question: item.question,
-            feedback: item.feedback,
-            topic: item.topic,
-          },
+          fields: weakAnswerTranslatableFields(item),
           kinds: { topic: "label" as const },
         })),
       );

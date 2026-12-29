@@ -39,9 +39,23 @@ describe("WeakAnswerService", () => {
     await service.saveWeakAnswers(1, "session-1", items);
 
     expect(weakAnswerRepository.createMany).toHaveBeenCalledWith([
-      { userId: 1, sessionId: "session-1", ...items[0] },
-      { userId: 1, sessionId: "session-1", ...items[1] },
-      { userId: 1, sessionId: "session-1", ...items[2] },
+      { userId: 1, sessionId: "session-1", ...items[0], strongerAnswer: [] },
+      { userId: 1, sessionId: "session-1", ...items[1], strongerAnswer: [] },
+      { userId: 1, sessionId: "session-1", ...items[2], strongerAnswer: [] },
+    ]);
+  });
+
+  it("stores the cleaned stronger-answer bullets with the weak answer", async () => {
+    await service.saveWeakAnswers(1, "session-1", [
+      weakItem({
+        strongerAnswer: [" Start with the direct answer. ", "", "Name the trade-off."],
+      }),
+    ]);
+
+    expect(weakAnswerRepository.createMany).toHaveBeenCalledWith([
+      expect.objectContaining({
+        strongerAnswer: ["Start with the direct answer.", "Name the trade-off."],
+      }),
     ]);
   });
 
@@ -54,7 +68,7 @@ describe("WeakAnswerService", () => {
     await service.saveWeakAnswers(1, "session-1", items);
 
     expect(weakAnswerRepository.createMany).toHaveBeenCalledWith([
-      { userId: 1, sessionId: "session-1", ...items[1] },
+      { userId: 1, sessionId: "session-1", ...items[1], strongerAnswer: [] },
     ]);
   });
 

@@ -15,6 +15,7 @@ export type CreateWeakAnswerParams = {
   feedback: string;
   topic: string;
   priority: ReviewPriority;
+  strongerAnswer?: string[];
 };
 
 function toWeakAnswerRecord(row: PrismaWeakAnswer): WeakAnswerRecord {
@@ -28,6 +29,7 @@ function toWeakAnswerRecord(row: PrismaWeakAnswer): WeakAnswerRecord {
     feedback: row.feedback,
     topic: row.topic,
     priority: row.priority as ReviewPriority,
+    strongerAnswer: row.strongerAnswer ?? [],
     createdAt: row.createdAt,
   };
 }
@@ -45,6 +47,18 @@ export class WeakAnswerRepository {
     const rows = await prisma.weakAnswer.findMany({
       where: { userId },
       orderBy: { createdAt: "desc" },
+    });
+    return rows.map(toWeakAnswerRecord);
+  }
+
+  /** The user's weak answers of one interview, oldest first. */
+  async listByUserIdAndSessionId(
+    userId: number,
+    sessionId: string,
+  ): Promise<WeakAnswerRecord[]> {
+    const rows = await prisma.weakAnswer.findMany({
+      where: { userId, sessionId },
+      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
     });
     return rows.map(toWeakAnswerRecord);
   }
