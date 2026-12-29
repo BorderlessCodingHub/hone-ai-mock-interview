@@ -138,7 +138,7 @@ async function openStudyInEnglish(page: Page) {
   await signIn(page);
   await page.goto("/study");
   await expect(
-    page.getByRole("heading", { name: ITEMS[0].en.angle }),
+    page.getByRole("heading", { name: ITEMS[0].en.topic }),
   ).toBeVisible();
 }
 
@@ -176,10 +176,10 @@ test.describe("study items after a language switch", () => {
     translation.release();
 
     await expect(
-      page.getByRole("heading", { name: ITEMS[0].pt.angle }),
+      page.getByRole("heading", { name: ITEMS[0].pt.topic }),
     ).toBeVisible();
     await expect(
-      page.getByRole("heading", { name: ITEMS[1].pt.angle }),
+      page.getByRole("heading", { name: ITEMS[1].pt.topic }),
     ).toBeVisible();
     await expect(page.getByTestId("translating-badge")).toHaveCount(0);
     await expect(page.getByTestId("translation-skeleton")).toHaveCount(0);
@@ -209,7 +209,7 @@ test.describe("study items after a language switch", () => {
     });
     await expect(page.getByText("Internal server error")).toHaveCount(0);
     await expect(
-      page.getByRole("heading", { name: ITEMS[0].en.angle }),
+      page.getByRole("heading", { name: ITEMS[0].en.topic }),
     ).toBeVisible();
     await expect(page.getByTestId("translating-badge")).toHaveCount(0);
     await expect(

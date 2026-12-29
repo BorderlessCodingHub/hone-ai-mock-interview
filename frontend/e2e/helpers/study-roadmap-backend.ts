@@ -8,6 +8,7 @@ function item(
   angle: string,
   description: string,
   priority: "high" | "medium" | "low",
+  theme: string,
   status: "active" | "learned" = "active",
 ) {
   return {
@@ -15,6 +16,7 @@ function item(
     sessionId: "session-maya",
     topic,
     angle,
+    theme,
     description,
     priority,
     status,
@@ -28,33 +30,37 @@ const ITEMS = {
   en: [
     item(
       "rv-idem",
-      "Idempotency",
       "Idempotency keys",
+      "detecting a repeated payment request",
       "You said retries were safe but couldn't explain how a repeated payment request is detected.",
       "high",
+      "api-design",
     ),
     item(
       "rv-obs",
-      "Observability",
       "Distributed tracing",
+      "following one request across services",
       "Your answer covered logs but not how to follow one request across services.",
       "medium",
+      "observability",
     ),
   ],
   pt: [
     item(
       "rv-idem",
-      "Idempotência",
       "Chaves de idempotência",
+      "como detectar um pagamento repetido",
       "Você disse que retentar era seguro, mas não explicou como detectar um pagamento repetido.",
       "high",
+      "api-design",
     ),
     item(
       "rv-obs",
-      "Observabilidade",
       "Tracing distribuído",
+      "como seguir uma requisição entre serviços",
       "Sua resposta falou de logs, mas não de como seguir uma requisição entre serviços.",
       "medium",
+      "observability",
     ),
   ],
 };

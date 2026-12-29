@@ -103,7 +103,7 @@ test("the search links are built from the topic, in the app language", async ({
   const youtube = page.getByRole("link", { name: /Buscar no YouTube/ });
   await expect(youtube).toHaveAttribute(
     "href",
-    "https://www.youtube.com/results?search_query=Observabilidade+Tracing+distribu%C3%ADdo+explica%C3%A7%C3%A3o",
+    "https://www.youtube.com/results?search_query=Tracing+distribu%C3%ADdo+Como+seguir+uma+requisi%C3%A7%C3%A3o+entre+servi%C3%A7os+explica%C3%A7%C3%A3o",
   );
   await expect(youtube).toHaveAttribute("target", "_blank");
   await expect(youtube).toHaveAttribute("rel", "noopener noreferrer");
@@ -111,7 +111,7 @@ test("the search links are built from the topic, in the app language", async ({
     page.getByRole("link", { name: /Buscar no Google/ }),
   ).toHaveAttribute(
     "href",
-    "https://www.google.com/search?q=Observabilidade+Tracing+distribu%C3%ADdo+explica%C3%A7%C3%A3o",
+    "https://www.google.com/search?q=Tracing+distribu%C3%ADdo+Como+seguir+uma+requisi%C3%A7%C3%A3o+entre+servi%C3%A7os+explica%C3%A7%C3%A3o",
   );
 });
 

@@ -51,8 +51,14 @@ test("the study card is lean: topic, what to reinforce, the real question and St
   const linked = page.getByTestId("study-item-card").filter({
     hasText: "Idempotency keys",
   });
-  await expect(linked).toContainText("Idempotency");
-  await expect(linked).toContainText("Reinforce: Idempotency keys");
+  // Theme · priority, the topic as the heading, then the angle to reinforce.
+  await expect(linked.getByTestId("study-item-theme")).toHaveText("API design");
+  await expect(linked.getByRole("heading", { level: 2 })).toHaveText(
+    "Idempotency keys",
+  );
+  await expect(linked.getByTestId("study-item-reinforce")).toHaveText(
+    "Reinforce: Detecting a repeated payment request",
+  );
   await expect(linked.getByTestId("study-item-question")).toContainText(
     "how do you make sure the customer is charged only once?",
   );
@@ -85,7 +91,12 @@ test("the topic page reveals tips, the comparison and one open step", async ({
   await expect(page.getByTestId("topic-question")).toContainText(
     "charged only once",
   );
-  await expect(page.getByText("Reinforce: Idempotency keys")).toBeVisible();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Idempotency keys" }),
+  ).toBeVisible();
+  await expect(page.getByTestId("topic-reinforce")).toHaveText(
+    "Reinforce: Detecting a repeated payment request",
+  );
   await expect(page.getByTestId("topic-tips")).toContainText(
     "Explain idempotency keys",
   );

@@ -93,7 +93,7 @@ test("an English app shows a Portuguese topic in English, search included", asyn
   await page.goto(`/study/topic/${ITEM_ID}`);
 
   await expect(
-    page.getByRole("heading", { level: 1, name: COPY.en.angle }),
+    page.getByRole("heading", { level: 1, name: COPY.en.topic }),
   ).toBeVisible();
   await expect(page.getByText(COPY.en.description)).toBeVisible();
   await expect(page.getByText(COPY.pt.description)).toHaveCount(0);
@@ -115,7 +115,7 @@ test("switching to English translates the roadmap in place", async ({
   const translation = await stubTranslatedItems(page, true);
   await page.goto(`/study/topic/${ITEM_ID}`);
   await expect(
-    page.getByRole("heading", { level: 1, name: COPY.pt.angle }),
+    page.getByRole("heading", { level: 1, name: COPY.pt.topic }),
   ).toBeVisible();
 
   await page.getByRole("button", { name: "English" }).click();
@@ -124,13 +124,13 @@ test("switching to English translates the roadmap in place", async ({
   await expect(page.getByTestId("translating-badge")).toBeVisible();
   await expect(page.getByTestId("translation-skeleton").first()).toBeVisible();
   await expect(
-    page.getByRole("button", { name: `Practice "${COPY.pt.angle}"` }),
+    page.getByRole("button", { name: `Practice "${COPY.pt.topic}"` }),
   ).toBeDisabled();
 
   translation.release();
 
   await expect(
-    page.getByRole("heading", { level: 1, name: COPY.en.angle }),
+    page.getByRole("heading", { level: 1, name: COPY.en.topic }),
   ).toBeVisible();
   await expect(page.getByText(COPY.en.description)).toBeVisible();
   await expect(page.getByTestId("translating-badge")).toHaveCount(0);
@@ -141,6 +141,6 @@ test("switching to English translates the roadmap in place", async ({
     youtubeHref("Idempotency Idempotency keys explained"),
   );
   await expect(
-    page.getByRole("button", { name: `Practice "${COPY.en.angle}"` }),
+    page.getByRole("button", { name: `Practice "${COPY.en.topic}"` }),
   ).toBeEnabled();
 });
