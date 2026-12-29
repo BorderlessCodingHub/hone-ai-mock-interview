@@ -23,11 +23,18 @@ const input: StudyRoadmapInput = {
     example: "",
     tradeOff: "Slower writes.",
   },
+  argument: {
+    direct: "Use an index when reads dominate.",
+    evidence: "",
+    tradeOff: "",
+    whenNot: "",
+  },
 };
 
 const record: StudyRoadmapRecord = {
   reviewItemId: "item-1",
   ...input,
+  argument: input.argument!,
   updatedAt: new Date("2026-03-04T05:06:07.000Z"),
 };
 

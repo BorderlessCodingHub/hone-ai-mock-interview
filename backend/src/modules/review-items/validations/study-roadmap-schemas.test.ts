@@ -66,3 +66,31 @@ describe("putStudyRoadmapSchema", () => {
     expect(result).toEqual(valid);
   });
 });
+
+describe("putStudyRoadmapSchema argument", () => {
+  const argument = {
+    direct: "Use a queue when the producer must not wait.",
+    evidence: "",
+    tradeOff: "Harder to debug.",
+    whenNot: "",
+  };
+
+  it("accepts the four argument fields", () => {
+    expect(putStudyRoadmapSchema.parse({ ...valid, argument })).toEqual({
+      ...valid,
+      argument,
+    });
+  });
+
+  it("leaves the argument out for older clients that do not send it", () => {
+    expect(putStudyRoadmapSchema.parse(valid).argument).toBeUndefined();
+  });
+
+  it("rejects an argument field over 2000 characters", () => {
+    const result = putStudyRoadmapSchema.safeParse({
+      ...valid,
+      argument: { ...argument, whenNot: "x".repeat(MAX_STUDY_NOTE_LENGTH + 1) },
+    });
+    expect(result.success).toBe(false);
+  });
+});

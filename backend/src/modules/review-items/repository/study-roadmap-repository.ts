@@ -1,8 +1,12 @@
 import prisma from "@/infrastructure/database";
-import type { StudyRoadmapInput } from "@/modules/review-items/validations/study-roadmap-schemas";
+import type {
+  StudyRoadmapArgument,
+  StudyRoadmapInput,
+} from "@/modules/review-items/validations/study-roadmap-schemas";
 import type { StudyRoadmapProgress as PrismaStudyRoadmap } from "../../../../prisma/generated/client";
 
-export type StudyRoadmapRecord = StudyRoadmapInput & {
+export type StudyRoadmapRecord = Omit<StudyRoadmapInput, "argument"> & {
+  argument: StudyRoadmapArgument;
   reviewItemId: string;
   updatedAt: Date;
 };
@@ -22,6 +26,12 @@ function toRecord(row: PrismaStudyRoadmap): StudyRoadmapRecord {
       example: row.exampleNote,
       tradeOff: row.tradeOffNote,
     },
+    argument: {
+      direct: row.argumentDirect,
+      evidence: row.argumentEvidence,
+      tradeOff: row.argumentTradeOff,
+      whenNot: row.argumentWhenNot,
+    },
     updatedAt: row.updatedAt,
   };
 }
@@ -36,6 +46,13 @@ function toColumns(input: StudyRoadmapInput) {
     definitionNote: input.notes.definition,
     exampleNote: input.notes.example,
     tradeOffNote: input.notes.tradeOff,
+    // Absent from older clients: the stored argument is kept.
+    ...(input.argument && {
+      argumentDirect: input.argument.direct,
+      argumentEvidence: input.argument.evidence,
+      argumentTradeOff: input.argument.tradeOff,
+      argumentWhenNot: input.argument.whenNot,
+    }),
   };
 }
 

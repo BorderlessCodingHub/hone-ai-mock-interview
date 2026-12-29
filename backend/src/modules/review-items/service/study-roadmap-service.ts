@@ -15,6 +15,7 @@ export function toStudyRoadmapResponse(
   return {
     done: { ...record.done },
     notes: { ...record.notes },
+    argument: { ...record.argument },
     updatedAt: record.updatedAt.toISOString(),
   };
 }
