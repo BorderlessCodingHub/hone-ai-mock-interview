@@ -59,6 +59,59 @@ const ITEMS = {
   ],
 };
 
+/** The interview answers the topics came from (topic loop), by locale. */
+export const WEAK_ANSWERS = {
+  en: {
+    "rv-idem": {
+      id: "wa-idem",
+      question:
+        "If a client retries a payment request after a timeout, how do you make sure the customer is charged only once?",
+      userAnswer:
+        "I would check in the database if the payment already exists before charging again.",
+      evaluation: "incomplete",
+      feedback:
+        "Explain idempotency keys: who generates the key, where it is stored and what the server returns on a repeat.",
+      topic: "payments",
+      strongerAnswer: [
+        "Start by saying each request carries an idempotency key the server stores with the result.",
+        "Bring an example from your checkout API work, like the retry after a gateway timeout.",
+        "Name the trade-off: keys cost storage and need an expiry.",
+        "Go one level deeper into what happens when two retries arrive at the same time.",
+      ],
+    },
+  },
+  pt: {
+    "rv-idem": {
+      id: "wa-idem",
+      question:
+        "Se um cliente repete uma requisição de pagamento depois de um timeout, como você garante que ele seja cobrado uma vez só?",
+      userAnswer:
+        "Eu verificaria no banco se o pagamento já existe antes de cobrar de novo.",
+      evaluation: "incomplete",
+      feedback:
+        "Explique chaves de idempotência: quem gera a chave, onde ela fica e o que o servidor devolve numa repetição.",
+      topic: "pagamentos",
+      strongerAnswer: [
+        "Comece dizendo que cada requisição leva uma chave de idempotência que o servidor guarda com o resultado.",
+        "Traga um exemplo do seu trabalho na API de checkout, como a retentativa depois de um timeout do gateway.",
+        "Cite o trade-off: as chaves ocupam espaço e precisam expirar.",
+        "Aprofunde no que acontece quando duas retentativas chegam ao mesmo tempo.",
+      ],
+    },
+  },
+} as const;
+
+export type TopicPracticeStub = {
+  reviewSessionId: string;
+  sessionStatus: "in_progress" | "pending_review" | "completed";
+  skipped: boolean;
+  turns: { question: string; answer: string }[];
+  wentWell: string[];
+  workOn: string[];
+  suggestedStatus: "active" | "learned" | null;
+  createdAt: string;
+};
+
 export const REVIEW_SESSION_ID = "review-maya-1";
 
 export type RoadmapCalls = {
@@ -73,6 +126,7 @@ export type RoadmapCalls = {
 export type StoredRoadmap = {
   done: Record<string, boolean>;
   notes: Record<string, string>;
+  argument?: Record<string, string>;
   updatedAt: string;
 };
 
@@ -85,6 +139,10 @@ export type RoadmapBackendOptions = {
   noItems?: boolean;
   /** Every card was already reviewed today; the next ones are due then. */
   flashcardsNextDueAt?: string;
+  /** Link "rv-idem" to its interview answer (with a stronger answer). */
+  linked?: boolean;
+  /** The latest practice of each topic (GET /api/review-items/:id/loop). */
+  practices?: Record<string, TopicPracticeStub>;
 };
 
 export function studyRoadmapBackend(
@@ -99,9 +157,17 @@ export function studyRoadmapBackend(
     ? []
     : ITEMS[locale].map((entry) => ({ ...entry }));
   const answered = new Set<string>();
+  const weakAnswers: Record<string, unknown> = options.linked
+    ? WEAK_ANSWERS[locale]
+    : {};
   const cardFields = (id: string) => {
     const notes = roadmaps[id]?.notes ?? {};
+    const argument = roadmaps[id]?.argument ?? {};
     return [
+      ...(Object.values(argument).some((value) => value.trim() !== "")
+        ? ["argument"]
+        : []),
+      ...(weakAnswers[id] ? ["question"] : []),
       "auto",
       ...(["definition", "example", "trade_off"] as const).filter(
         (field) =>
@@ -130,7 +196,9 @@ export function studyRoadmapBackend(
           cards: due,
           dueCount: due.length,
           totalCards: all.length,
-          noteCards: all.filter((card) => card.field !== "auto").length,
+          noteCards: all.filter(
+            (card) => card.field !== "auto" && card.field !== "question",
+          ).length,
           nextDueAt: options.flashcardsNextDueAt ?? null,
         },
       };
@@ -150,6 +218,18 @@ export function studyRoadmapBackend(
               Date.now() + intervalDays * 86_400_000,
             ).toISOString(),
           },
+        },
+      };
+    }
+    const loop = path.match(/^\/api\/review-items\/([^/]+)\/loop$/);
+    if (method === "GET" && loop) {
+      const id = decodeURIComponent(loop[1]);
+      return {
+        json: {
+          practice: options.practices?.[id] ?? null,
+          flashcardsReviewed: [...answered].some((key) =>
+            key.startsWith(`${id}:`),
+          ),
         },
       };
     }
@@ -203,6 +283,7 @@ export function studyRoadmapBackend(
             ).map((entry) => ({
               ...entry,
               roadmap: roadmaps[entry.id] ?? null,
+              weakAnswer: weakAnswers[entry.id] ?? null,
             })),
           },
         };

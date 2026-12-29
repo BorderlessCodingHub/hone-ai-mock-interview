@@ -142,10 +142,7 @@ async function openStudyInEnglish(page: Page) {
   ).toBeVisible();
 }
 
-const cards = (page: Page) =>
-  page.locator("main li").filter({
-    has: page.getByRole("button", { name: /practice|praticar/i }),
-  });
+const cards = (page: Page) => page.getByTestId("study-item-card");
 
 test.describe("study items after a language switch", () => {
   // Route stubs do not see requests a service worker makes.
@@ -172,11 +169,6 @@ test.describe("study items after a language switch", () => {
         .getByRole("status")
         .filter({ hasText: "Traduzindo itens de estudo" }),
     ).toHaveCount(1);
-    await expect(
-      cards(page)
-        .first()
-        .getByRole("button", { name: /praticar/i }),
-    ).toBeDisabled();
     const during = await cards(page).first().boundingBox();
     expect(during?.height).toBeCloseTo(before?.height ?? 0, 0);
     expect(translation.ptRequests()).toBeGreaterThan(0);
@@ -186,15 +178,17 @@ test.describe("study items after a language switch", () => {
     await expect(
       page.getByRole("heading", { name: ITEMS[0].pt.angle }),
     ).toBeVisible();
-    await expect(page.getByText(ITEMS[1].pt.description)).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: ITEMS[1].pt.angle }),
+    ).toBeVisible();
     await expect(page.getByTestId("translating-badge")).toHaveCount(0);
     await expect(page.getByTestId("translation-skeleton")).toHaveCount(0);
     await expect(page.locator("main li[aria-busy]")).toHaveCount(0);
     await expect(
       cards(page)
         .first()
-        .getByRole("button", { name: /praticar/i }),
-    ).toBeEnabled();
+        .getByRole("link", { name: /estudar/i }),
+    ).toBeVisible();
     expect(unhandled).toEqual([]);
   });
 
@@ -221,8 +215,8 @@ test.describe("study items after a language switch", () => {
     await expect(
       cards(page)
         .first()
-        .getByRole("button", { name: /praticar/i }),
-    ).toBeEnabled();
+        .getByRole("link", { name: /estudar/i }),
+    ).toBeVisible();
     expect(unhandled).toEqual([]);
   });
 });

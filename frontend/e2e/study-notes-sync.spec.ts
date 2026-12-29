@@ -13,6 +13,8 @@ import {
 
 test.use({ serviceWorkers: "block" });
 
+const EMPTY_ARGUMENT = { direct: "", evidence: "", tradeOff: "", whenNot: "" };
+
 const EMPTY_DONE = {
   watch: false,
   understand: false,
@@ -20,6 +22,14 @@ const EMPTY_DONE = {
   alone: false,
   practice: false,
 };
+
+/** Opens a collapsed roadmap step (only the next one to do starts open). */
+async function openStep(page: Page, title: RegExp) {
+  const toggle = page.getByRole("button", { name: title });
+  if ((await toggle.getAttribute("aria-expanded")) !== "true") {
+    await toggle.click();
+  }
+}
 
 async function open(
   page: Page,
@@ -63,6 +73,7 @@ async function open(
 test("notes are saved to the account once typing pauses", async ({ page }) => {
   const { calls, unhandled } = await open(page, "/study/topic/rv-idem");
 
+  await openStep(page, /Take notes/);
   const definition = page.getByLabel("Definition in one sentence");
   await definition.pressSequentially("Same effect", { delay: 30 });
   // Still typing: nothing sent yet.
@@ -84,6 +95,7 @@ test("notes are saved to the account once typing pauses", async ({ page }) => {
         example: "",
         tradeOff: "",
       },
+      argument: EMPTY_ARGUMENT,
     },
   });
 
@@ -128,6 +140,7 @@ test("notes saved on another device are loaded", async ({ page }) => {
   });
 
   await expect(page.getByTestId("roadmap-progress")).toContainText("3 de 5");
+  await openStep(page, /Anote/);
   await expect(page.getByLabel("Definição em 1 frase")).toHaveValue(
     "Seguir uma requisição entre serviços.",
   );
@@ -147,14 +160,19 @@ test("a roadmap kept only on this device is uploaded once", async ({
     localRoadmap: { itemId: "rv-idem", value: local },
   });
 
+  await openStep(page, /Take notes/);
   await expect(page.getByLabel("Definition in one sentence")).toHaveValue(
     "Written before sync.",
   );
   await expect.poll(() => calls.roadmapSaves.length).toBe(1);
-  expect(calls.roadmapSaves[0]).toEqual({ id: "rv-idem", body: local });
+  expect(calls.roadmapSaves[0]).toEqual({
+    id: "rv-idem",
+    body: { ...local, argument: EMPTY_ARGUMENT },
+  });
 
   // The server has it now: a reload does not upload it again.
   await page.reload();
+  await openStep(page, /Take notes/);
   await expect(page.getByLabel("Definition in one sentence")).toHaveValue(
     "Written before sync.",
   );
@@ -167,6 +185,7 @@ test("a failed save keeps the text and offers a retry", async ({ page }) => {
     failSaves: { status: 500, count: 1 },
   });
 
+  await openStep(page, /Take notes/);
   await page.getByLabel("The main trade-off").fill("Storing keys costs space.");
 
   const error = page.getByTestId("roadmap-save-error");

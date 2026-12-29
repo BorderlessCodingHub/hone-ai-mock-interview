@@ -13,6 +13,14 @@ import {
 
 test.use({ serviceWorkers: "block" });
 
+/** Opens a collapsed roadmap step (only the next one to do starts open). */
+async function openStep(page: Page, title: RegExp) {
+  const toggle = page.getByRole("button", { name: title });
+  if ((await toggle.getAttribute("aria-expanded")) !== "true") {
+    await toggle.click();
+  }
+}
+
 async function open(page: Page, path: string, locale: "en" | "pt" = "en") {
   const calls: RoadmapCalls = { reviewSessions: [], statusChanges: [] };
   await signIn(page, { ...E2E_USER, interviewLocale: locale });
@@ -35,13 +43,10 @@ test("Study opens the roadmap from the card's primary action", async ({
     .filter({ hasText: "Idempotency keys" });
   const study = card.getByRole("link", { name: 'Study "Idempotency keys"' });
   await expect(study).toBeVisible();
-  // Study comes first, before Practice.
-  const practice = card.getByRole("button", {
-    name: 'Practice "Idempotency keys"',
-  });
-  const studyBox = await study.boundingBox();
-  const practiceBox = await practice.boundingBox();
-  expect(studyBox!.x).toBeLessThan(practiceBox!.x);
+  // Study is the card's only action; practice lives on the topic page.
+  await expect(
+    card.getByRole("button", { name: 'Practice "Idempotency keys"' }),
+  ).toHaveCount(0);
   await study.click();
 
   await expect(page).toHaveURL(/\/study\/topic\/rv-idem$/);
@@ -61,6 +66,7 @@ test("steps and notes are kept after a reload", async ({ page }) => {
     .check();
   await expect(page.getByTestId("roadmap-progress")).toContainText("2 of 5");
 
+  await openStep(page, /Take notes/);
   await page
     .getByLabel("Definition in one sentence")
     .fill("Repeating the request has the same effect as sending it once.");
@@ -73,6 +79,8 @@ test("steps and notes are kept after a reload", async ({ page }) => {
 
   await page.reload();
   await expect(page.getByTestId("roadmap-progress")).toContainText("2 of 5");
+  // After a reload the next step to do (notes) is the one open.
+  await openStep(page, /Take notes/);
   await expect(
     page.getByRole("checkbox", { name: 'Mark "Watch" as done' }),
   ).toBeChecked();
@@ -110,6 +118,7 @@ test("the search links are built from the topic, in the app language", async ({
 test("the timer counts down and resets", async ({ page }) => {
   await page.clock.install();
   await open(page, "/study/topic/rv-idem");
+  await openStep(page, /Do it on your own/);
   const timer = page.getByTestId("roadmap-timer");
   await expect(timer).toHaveText("60 s left");
   await page.getByRole("button", { name: "Start 60 s" }).click();
