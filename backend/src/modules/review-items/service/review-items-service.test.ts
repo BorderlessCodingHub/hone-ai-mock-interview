@@ -34,6 +34,8 @@ function createReviewItem(
     priority: overrides.priority ?? "medium",
     status: overrides.status ?? "active",
     learnedAt: overrides.learnedAt ?? null,
+    sourceQuestion: null,
+    weakAnswerId: null,
     createdAt: baseDate,
     updatedAt: overrides.updatedAt ?? baseDate,
   };
@@ -194,6 +196,7 @@ describe("ReviewItemsService", () => {
             example: "",
             tradeOff: "",
           },
+          argument: { direct: "", evidence: "", tradeOff: "", whenNot: "" },
           updatedAt: new Date("2026-02-01T10:00:00.000Z"),
         },
       ]);
@@ -215,9 +218,62 @@ describe("ReviewItemsService", () => {
           example: "",
           tradeOff: "",
         },
+        argument: { direct: "", evidence: "", tradeOff: "", whenNot: "" },
         updatedAt: "2026-02-01T10:00:00.000Z",
       });
       expect(byId["without-roadmap"]?.roadmap).toBeNull();
+    });
+
+    it("attaches the stored weak-answer link, matches older items strictly and leaves the rest unlinked", async () => {
+      const weakAnswer = (id: string, question: string, topic: string) => ({
+        id,
+        userId: 42,
+        sessionId: "session-id",
+        question,
+        userAnswer: "I would add more servers.",
+        evaluation: "insufficient" as const,
+        feedback: "Talk about caching.",
+        topic,
+        priority: "high" as const,
+        strongerAnswer: ["Start with the direct answer."],
+        createdAt: baseDate,
+      });
+      const weakAnswerRepository = {
+        listByUserId: vi.fn().mockResolvedValue([
+          weakAnswer("wa-linked", "How do you scale reads?", "scaling"),
+          weakAnswer("wa-question", "When would you add an index to a table?", "databases"),
+          weakAnswer("wa-other", "Explain eventual consistency.", "distributed systems"),
+        ]),
+      };
+      service = new ReviewItemsService(
+        reviewRepository,
+        studyRoadmapRepository,
+        weakAnswerRepository,
+      );
+      vi.mocked(reviewRepository.listByUserId).mockResolvedValue([
+        { ...createReviewItem({ id: "stored" }), weakAnswerId: "wa-linked" },
+        {
+          ...createReviewItem({ id: "by-question", topic: "indexes" }),
+          sourceQuestion: "When would you add an index to a table",
+        },
+        {
+          ...createReviewItem({ id: "unmatched-question", topic: "scaling" }),
+          sourceQuestion: "Tell me about your last project.",
+        },
+        createReviewItem({ id: "no-match", topic: "testing" }),
+      ]);
+
+      const result = await service.listForUser(42);
+      const byId = Object.fromEntries(result.map((item) => [item.id, item]));
+
+      expect(byId.stored?.weakAnswer).toMatchObject({
+        id: "wa-linked",
+        question: "How do you scale reads?",
+        strongerAnswer: ["Start with the direct answer."],
+      });
+      expect(byId["by-question"]?.weakAnswer?.id).toBe("wa-question");
+      expect(byId["unmatched-question"]?.weakAnswer).toBeNull();
+      expect(byId["no-match"]?.weakAnswer).toBeNull();
     });
   });
 

@@ -1,9 +1,15 @@
 import type { ReviewRepository } from "@/modules/interview/repository/review-repository";
+import type { WeakAnswerRepository } from "@/modules/interview/repository/weak-answer-repository";
 import type { ReviewItemRecord } from "@/modules/interview/types/review-item-record";
+import type { WeakAnswerRecord } from "@/modules/interview/types/weak-answer-record";
+import { matchWeakAnswers } from "@/modules/review-items/linking/weak-answer-matcher";
 import type { ReviewPriority } from "@/modules/interview/validations/interview-schemas";
 import type { StudyRoadmapRepository } from "@/modules/review-items/repository/study-roadmap-repository";
 import { toStudyRoadmapResponse } from "@/modules/review-items/service/study-roadmap-service";
-import type { ReviewItemResponse } from "@/modules/review-items/validations/review-items-schemas";
+import type {
+  LinkedWeakAnswer,
+  ReviewItemResponse,
+} from "@/modules/review-items/validations/review-items-schemas";
 import type { ReviewItemStatus } from "../../../../prisma/generated/client";
 import { NotFoundError } from "@/shared";
 
@@ -29,6 +35,45 @@ function toResponse(item: ReviewItemRecord): ReviewItemResponse {
     createdAt: item.createdAt.toISOString(),
     updatedAt: item.updatedAt.toISOString(),
   };
+}
+
+export function toLinkedWeakAnswer(answer: WeakAnswerRecord): LinkedWeakAnswer {
+  return {
+    id: answer.id,
+    question: answer.question,
+    userAnswer: answer.userAnswer,
+    evaluation: answer.evaluation,
+    feedback: answer.feedback,
+    topic: answer.topic,
+    strongerAnswer: answer.strongerAnswer,
+  };
+}
+
+/**
+ * The weak answer of each item: the stored link first; items without one
+ * (created before linking existed, or whose jobs raced) get a strict match
+ * made here, without writing it.
+ */
+export function resolveWeakAnswers(
+  items: ReviewItemRecord[],
+  weakAnswers: WeakAnswerRecord[],
+): Map<string, WeakAnswerRecord> {
+  const byId = new Map(weakAnswers.map((answer) => [answer.id, answer]));
+  const resolved = new Map<string, WeakAnswerRecord>();
+  const unlinked: ReviewItemRecord[] = [];
+  for (const item of items) {
+    const linked = item.weakAnswerId ? byId.get(item.weakAnswerId) : undefined;
+    if (linked) resolved.set(item.id, linked);
+    else unlinked.push(item);
+  }
+  for (const [itemId, answer] of matchWeakAnswers(
+    unlinked,
+    weakAnswers,
+    items,
+  )) {
+    resolved.set(itemId, answer);
+  }
+  return resolved;
 }
 
 function compareReviewItems(a: ReviewItemRecord, b: ReviewItemRecord): number {
@@ -76,26 +121,37 @@ export class ReviewItemsService {
   constructor(
     private readonly reviewRepository: ReviewRepository,
     private readonly studyRoadmapRepository: StudyRoadmapRepository,
+    private readonly weakAnswerRepository?: Pick<
+      WeakAnswerRepository,
+      "listByUserId"
+    >,
   ) {}
 
-  /** The items with their study roadmap: two queries, whatever the count. */
+  /**
+   * The items with their study roadmap and the weak answer they came from:
+   * three queries, whatever the count.
+   */
   async listForUser(
     userId: number,
     status: ReviewItemListStatus = "active",
   ): Promise<ReviewItemResponse[]> {
-    const [items, roadmaps] = await Promise.all([
+    const [items, roadmaps, weakAnswers] = await Promise.all([
       this.reviewRepository.listByUserId(userId),
       this.studyRoadmapRepository.listByUserId(userId),
+      this.weakAnswerRepository?.listByUserId(userId) ?? Promise.resolve([]),
     ]);
+    const weakAnswerByItemId = resolveWeakAnswers(items, weakAnswers);
     const roadmapByItemId = new Map(
       roadmaps.map((roadmap) => [roadmap.reviewItemId, roadmap]),
     );
     return sortReviewItems(filterByStatus(items, status), status).map(
       (item) => {
         const roadmap = roadmapByItemId.get(item.id);
+        const weakAnswer = weakAnswerByItemId.get(item.id);
         return {
           ...toResponse(item),
           roadmap: roadmap ? toStudyRoadmapResponse(roadmap) : null,
+          weakAnswer: weakAnswer ? toLinkedWeakAnswer(weakAnswer) : null,
         };
       },
     );
