@@ -52,6 +52,12 @@ export const dashboard = {
     newInterview: "New interview",
     continueInterviewShort: "Continue interview",
     viewFeedback: "View feedback",
+    reviewFlashcards: {
+      title: (count: number) => `Review flashcards (${count} for today)`,
+      reason:
+        "A few minutes of spaced review keeps what you studied fresh before the next interview.",
+      action: "Review flashcards",
+    },
   },
   explainer: {
     title: "How Hone works",
@@ -93,6 +99,8 @@ export const dashboard = {
       allLearned: "You've learned every topic so far. Nice work.",
       empty: "Topics to study show up here after each finished interview.",
       goToStudy: "Go to study",
+      inProgress: (count: number) => `${count} in progress`,
+      inProgressHint: "Argument built or practiced, not marked learned yet.",
     },
     rhythm: {
       eyebrow: "Practice",
@@ -113,6 +121,123 @@ export const dashboard = {
     },
   },
   /** Display labels for the interview level values sent by the API. */
+  evolution: {
+    eyebrow: "Progress",
+    title: "Your evolution",
+    ariaLabel: "Your evolution",
+    empty: {
+      title: "Do one more interview to see your evolution",
+      description:
+        "Your score line starts once two interviews have a score. Meanwhile, your study and flashcard progress shows below.",
+      action: "Start interview",
+    },
+    celebration: {
+      record: (score: number) => `New record: ${score}`,
+      mastered: (count: number) =>
+        `${count} ${count === 1 ? "topic" : "topics"} mastered`,
+      dismiss: "Dismiss",
+    },
+    goal: {
+      title: "Weekly goal",
+      progress: (done: number, goal: number) =>
+        `${done} of ${goal} ${goal === 1 ? "interview" : "interviews"} this week`,
+      reached: "Goal reached this week. Nice work.",
+      remaining: (count: number) => `${count} more to reach your goal.`,
+      noGoal: "Pick how many interviews you want to do each week.",
+      set: "Set a goal",
+      edit: "Change goal",
+      save: "Save",
+      cancel: "Cancel",
+      clear: "Remove goal",
+      inputLabel: "Interviews per week",
+      decrease: "One less",
+      increase: "One more",
+      perWeek: (count: number) => `${count} per week`,
+      saveError: "We couldn't save your goal. Try again.",
+    },
+    score: {
+      title: "Interview score",
+      trendUp: (from: number, to: number, count: number) =>
+        `From ${from} to ${to} in ${count} interviews`,
+      trendSteady: (average: number, count: number) =>
+        `Averaging ${average} over your last ${count} interviews`,
+      best: (best: number) => `Best so far: ${best}`,
+      sameLevel: (level: string) => `${level} interviews`,
+      allLevels: "All levels",
+      chartLabel: "Interview score over time, with the score bands",
+      point: (date: string, score: number, band: string) =>
+        `${date}: ${score} (${band})`,
+      tableCaption: "Scores by interview",
+      date: "Date",
+      level: "Level",
+      scoreColumn: "Score",
+    },
+    interviews: {
+      title: "Interviews",
+      total: (count: number) => `${count} finished in the last 6 months`,
+      chartLabel: "Interviews finished per month",
+      monthOf: (month: string, count: number) =>
+        `${month}: ${count} ${count === 1 ? "interview" : "interviews"}`,
+      levels: "Levels practiced",
+      levelCount: (count: number) =>
+        `${count} ${count === 1 ? "interview" : "interviews"}`,
+    },
+    study: {
+      title: "Study topics",
+      generated: (count: number) => `${count} generated`,
+      reviewed: (count: number) => `${count} reviewed`,
+      learned: (count: number) => `${count} learned`,
+      conversion: (percent: number) =>
+        `${percent}% of your generated topics are learned`,
+      chartLabel: "Study topics over time, cumulative",
+      series: {
+        generated: "Generated",
+        reviewed: "Reviewed",
+        learned: "Learned",
+      },
+      weekOf: (
+        date: string,
+        generated: number,
+        reviewed: number,
+        learned: number,
+      ) =>
+        `Week of ${date}: ${generated} generated, ${reviewed} reviewed, ${learned} learned`,
+      empty: "Topics to study show up here after each finished interview.",
+    },
+    flashcards: {
+      title: "Flashcards",
+      due: (count: number) =>
+        count === 0 ? "Nothing due today" : `${count} due today`,
+      inRotation: (count: number) =>
+        `${count} ${count === 1 ? "card" : "cards"} in rotation`,
+      chartLabel: "Flashcards reviewed per week",
+      weekOf: (date: string, count: number) =>
+        `Week of ${date}: ${count} ${count === 1 ? "card" : "cards"}`,
+      review: "Review now",
+      empty: "Review your first flashcards and they show up here.",
+    },
+    themes: {
+      title: "By theme",
+      description: "Your first interview on each theme vs the latest one.",
+      outcome: {
+        covered: "Covered",
+        partial: "Partial",
+        missed: "Missed",
+        skipped: "Skipped",
+      },
+      comparison: (theme: string, first: string, latest: string) =>
+        `${theme}: ${first} at first, ${latest} in the latest`,
+      first: "First",
+      latest: "Latest",
+      empty: "A theme shows up here once it comes up in two interviews.",
+    },
+    topics: {
+      title: "Mastered topics",
+      description: "Studied, reviewed, argued and practiced.",
+      inProgress: (count: number) => `${count} on the way`,
+    },
+    thisWeek: "This week",
+  },
   levels: {
     entry: "Entry",
     mid: "Mid",

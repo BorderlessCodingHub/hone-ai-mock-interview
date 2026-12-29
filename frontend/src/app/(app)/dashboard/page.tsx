@@ -24,12 +24,15 @@ import {
 import { derivePracticeRhythm } from "@/features/dashboard/lib/practice-rhythm";
 import { deriveStudyProgress } from "@/features/dashboard/lib/study-progress";
 import { NextStepCard } from "@/features/dashboard/next-step-card";
+import { EvolutionSection } from "@/features/dashboard/evolution/evolution-section";
 import { FirstRunGate } from "@/features/onboarding/first-run-gate";
 import {
   ReviewItemsGrid,
   ReviewItemsSectionHeader,
 } from "@/features/dashboard/review-items-grid";
 import { SessionsTable } from "@/features/dashboard/sessions-table";
+import { useDashboardEvolution } from "@/lib/query/hooks/use-dashboard-evolution";
+import { useFlashcards } from "@/lib/query/hooks/use-flashcards";
 import { useResumes } from "@/lib/query/hooks/use-resumes";
 import { useReviewItems } from "@/lib/query/hooks/use-review-items";
 import { useContentTranslation } from "@/lib/query/hooks/use-content-translation";
@@ -72,6 +75,10 @@ export default function DashboardPage() {
   // Learned topics too, only counted for the progress card.
   const allReviewQuery = useReviewItems("all");
   const resumesQuery = useResumes();
+  // Secondary: a failure hides their parts instead of blocking the page.
+  const evolutionQuery = useDashboardEvolution();
+  const flashcardsQuery = useFlashcards();
+  const dueFlashcards = flashcardsQuery.data?.dueCount ?? null;
 
   const sessions = sessionsQuery.data?.sessions ?? [];
   const reviewItems = reviewQuery.data?.reviewItems ?? [];
@@ -80,7 +87,12 @@ export default function DashboardPage() {
   const latestFinishedLevel = latestFinished(sessions)?.level ?? null;
   // A failed résumé list skips that rule instead of blocking the page.
   const resumes = resumesQuery.data?.resumes ?? null;
-  const nextStep = deriveNextStep({ resumes, sessions, reviewItems });
+  const nextStep = deriveNextStep({
+    resumes,
+    sessions,
+    reviewItems,
+    dueFlashcards,
+  });
   const unfinished = findUnfinishedInterview(sessions);
   const clock = { now: new Date(), timeZone: defaultTimeZone() };
   // Without the full list the learned count is unknown: no study card.
@@ -212,8 +224,19 @@ export default function DashboardPage() {
                     study={studyProgress}
                     rhythm={practiceRhythm}
                     hasFinished={hasFinished}
+                    inProgressTopics={
+                      evolutionQuery.data?.topics.inProgress ?? null
+                    }
                   />
                 </div>
+
+                {evolutionQuery.data && (
+                  <EvolutionSection
+                    evolution={evolutionQuery.data}
+                    rhythm={practiceRhythm}
+                    dueFlashcards={dueFlashcards}
+                  />
+                )}
 
                 <div data-tour="tour-review-items" className="space-y-4">
                   <ReviewItemsSectionHeader />

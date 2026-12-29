@@ -31,12 +31,15 @@ export function DashboardProgress({
   study,
   rhythm,
   hasFinished,
+  inProgressTopics = null,
 }: {
   /** Null when the learned topics could not be loaded. */
   study: StudyProgress | null;
   rhythm: PracticeRhythm;
   /** Without a finished interview the chart is a labeled sketch. */
   hasFinished: boolean;
+  /** Open topics mid-cycle (argument built or practiced); null if unknown. */
+  inProgressTopics?: number | null;
 }) {
   const { t } = useAppLocale();
   return (
@@ -44,7 +47,9 @@ export function DashboardProgress({
       aria-label={t.dashboard.progress.ariaLabel}
       className={cn("grid gap-4", study && "lg:grid-cols-2")}
     >
-      {study && <StudyProgressCard progress={study} />}
+      {study && (
+        <StudyProgressCard progress={study} inProgress={inProgressTopics} />
+      )}
       <PracticeRhythmCard rhythm={rhythm} hasFinished={hasFinished} />
     </section>
   );
@@ -61,7 +66,14 @@ function CardHeader({ eyebrow, title }: { eyebrow: string; title: string }) {
   );
 }
 
-export function StudyProgressCard({ progress }: { progress: StudyProgress }) {
+export function StudyProgressCard({
+  progress,
+  inProgress = null,
+}: {
+  progress: StudyProgress;
+  /** Open topics with an argument built or a practice done. */
+  inProgress?: number | null;
+}) {
   const { t, locale } = useAppLocale();
   const copy = t.dashboard.progress.study;
   const n = (value: number) => formatNumber(locale, value);
@@ -106,6 +118,18 @@ export function StudyProgressCard({ progress }: { progress: StudyProgress }) {
                 <span className="font-medium text-ink-black">
                   {copy.open(progress.open)}
                 </span>
+                {inProgress !== null && inProgress > 0 && (
+                  <>
+                    <span aria-hidden="true"> · </span>
+                    <span
+                      className="font-medium text-jade-deep"
+                      title={copy.inProgressHint}
+                      data-testid="dashboard-study-in-progress"
+                    >
+                      {copy.inProgress(inProgress)}
+                    </span>
+                  </>
+                )}
               </p>
             </div>
             <div
