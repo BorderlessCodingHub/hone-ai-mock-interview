@@ -21,6 +21,8 @@ export class WeakAnswersGeneratorAdapter implements IWeakAnswersGenerator {
         transcript: params.transcript,
         structuredSummary: params.structuredSummary,
         jobDescription: params.jobDescription,
+        level: params.level,
+        interviewLocale: params.interviewLocale,
       },
       options?.callbacks ? { callbacks: options.callbacks } : undefined,
     );

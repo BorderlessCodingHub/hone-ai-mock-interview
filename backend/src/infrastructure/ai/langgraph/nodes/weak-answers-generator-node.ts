@@ -5,15 +5,20 @@ import type { ChatOpenAI } from "@langchain/openai";
 import { createReviewModel } from "@/infrastructure/ai/openai-models";
 import { buildWeakAnswersGeneratorPrompt } from "@/modules/interview/prompts/weak-answers-generator-prompt";
 import {
+  normalizeStrongerAnswer,
   weakAnswersGeneratorOutputSchema,
+  type InterviewLevel,
   type WeakAnswersGeneratorOutput,
 } from "@/modules/interview/validations/interview-schemas";
+import type { InterviewLocale } from "@/shared/interview-locale/interview-locale";
 import type { StructuredSummary } from "@/modules/resumes/validations/resume-schemas";
 
 export type WeakAnswersGeneratorInput = {
   transcript: string;
   structuredSummary: StructuredSummary;
   jobDescription?: string | null;
+  level?: InterviewLevel;
+  interviewLocale?: InterviewLocale;
 };
 
 export type StructuredWeakAnswersModel = {
@@ -42,6 +47,8 @@ export function createWeakAnswersGeneratorNode(
       transcript: input.transcript,
       structuredSummary: input.structuredSummary,
       jobDescription: input.jobDescription,
+      level: input.level,
+      interviewLocale: input.interviewLocale,
     });
 
     // Pass prompt as a template variable so transcript content is not parsed
@@ -54,6 +61,12 @@ export function createWeakAnswersGeneratorNode(
     const raw = config
       ? await chain.invoke(invokeInput, config)
       : await chain.invoke(invokeInput);
-    return weakAnswersGeneratorOutputSchema.parse(raw);
+    const output = weakAnswersGeneratorOutputSchema.parse(raw);
+    return {
+      items: output.items.map((item) => ({
+        ...item,
+        strongerAnswer: normalizeStrongerAnswer(item.strongerAnswer),
+      })),
+    };
   };
 }

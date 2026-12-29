@@ -1,5 +1,9 @@
 import type { BaseCallbackHandler } from "@langchain/core/callbacks/base";
-import type { WeakAnswersGeneratorOutput } from "@/modules/interview/validations/interview-schemas";
+import type {
+  InterviewLevel,
+  WeakAnswersGeneratorOutput,
+} from "@/modules/interview/validations/interview-schemas";
+import type { InterviewLocale } from "@/shared/interview-locale/interview-locale";
 import type { StructuredSummary } from "@/modules/resumes/validations/resume-schemas";
 
 export type WeakAnswersGeneratorParams = {
@@ -8,6 +12,8 @@ export type WeakAnswersGeneratorParams = {
   transcript: string;
   structuredSummary: StructuredSummary;
   jobDescription?: string | null;
+  level?: InterviewLevel;
+  interviewLocale?: InterviewLocale;
 };
 
 export type WeakAnswersGeneratorOptions = {

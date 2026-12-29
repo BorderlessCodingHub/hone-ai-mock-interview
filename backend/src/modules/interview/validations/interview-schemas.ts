@@ -80,6 +80,9 @@ const reviewItemSchema = z.object({
   theme: z.string().trim().nullish(),
   description: z.string().trim().min(1, "Description is required"),
   priority: reviewPrioritySchema,
+  // The interviewer question that exposed the gap, used only to link the item
+  // to its weak answer. Optional: a missing question never fails the review.
+  question: z.string().trim().nullish(),
 });
 
 export const reviewItemsGeneratorOutputSchema = z.object({
@@ -100,7 +103,32 @@ const weakAnswerItemSchema = z.object({
   feedback: z.string().trim().min(1, "Feedback is required"),
   topic: z.string().trim().min(1, "Topic is required"),
   priority: reviewPrioritySchema,
+  // Guidance bullets for a stronger answer. Optional and cleaned up in code
+  // (see normalizeStrongerAnswer), so a missing or odd value never fails the
+  // whole grading.
+  strongerAnswer: z.array(z.string()).nullish(),
 });
+
+/** At most this many bullets of at most this many characters are kept. */
+export const MAX_STRONGER_ANSWER_BULLETS = 5;
+export const MAX_STRONGER_ANSWER_BULLET_LENGTH = 280;
+
+/** Trimmed, non-empty bullets, capped in count and length. */
+export function normalizeStrongerAnswer(
+  bullets: readonly string[] | null | undefined,
+): string[] {
+  if (!Array.isArray(bullets)) return [];
+  return bullets
+    .filter((bullet): bullet is string => typeof bullet === "string")
+    .map((bullet) =>
+      bullet
+        .replace(/^\s*(?:[-*•]|\d+[.)])\s+/, "")
+        .trim()
+        .slice(0, MAX_STRONGER_ANSWER_BULLET_LENGTH),
+    )
+    .filter((bullet) => bullet.length > 0)
+    .slice(0, MAX_STRONGER_ANSWER_BULLETS);
+}
 
 export const weakAnswersGeneratorOutputSchema = z.object({
   items: z.array(weakAnswerItemSchema),

@@ -7,6 +7,7 @@ import type { SessionRepository } from "@/modules/interview/repository/session-r
 import type { WeakAnswerService } from "@/modules/interview/service/weak-answer-service";
 import type { ResumeRepository } from "@/modules/resumes/repository/resume-repository";
 import type { StructuredSummary } from "@/modules/resumes/validations/resume-schemas";
+import type { IWeakAnswerLinker } from "@/modules/review-items/linking/weak-answer-linker";
 
 export type WeakAnswerGenerationResult =
   | { status: "ready"; sessionId: string }
@@ -20,6 +21,7 @@ export class WeakAnswerGenerationService {
     private readonly weakAnswersGenerator: IWeakAnswersGenerator,
     private readonly weakAnswerService: WeakAnswerService,
     private readonly tokenUsageService: TokenUsageService,
+    private readonly weakAnswerLinker?: IWeakAnswerLinker,
   ) {}
 
   async process(sessionId: string): Promise<WeakAnswerGenerationResult> {
@@ -56,6 +58,8 @@ export class WeakAnswerGenerationService {
         transcript,
         structuredSummary,
         jobDescription: session.jobDescription,
+        level: session.level,
+        interviewLocale: session.interviewLocale,
       },
       { callbacks: [usageCapture.callback] },
     );
@@ -70,6 +74,9 @@ export class WeakAnswerGenerationService {
       sessionId,
       weakAnswers.items,
     );
+
+    // The review items may already be saved by the parallel review job.
+    await this.weakAnswerLinker?.linkSession(session.userId, sessionId);
 
     return { status: "ready", sessionId };
   }
