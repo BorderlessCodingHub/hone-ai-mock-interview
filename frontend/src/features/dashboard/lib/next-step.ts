@@ -10,6 +10,7 @@ export type NextStep =
       resumeProcessing: boolean;
     }
   | { kind: "continueInterview"; session: SessionSummary }
+  | { kind: "reviewFlashcards"; dueCount: number }
   | { kind: "studyTopic"; item: ReviewItem }
   | {
       kind: "startInterview";
@@ -22,6 +23,8 @@ type NextStepInput = {
   resumes: Pick<ResumePreview, "status">[] | null;
   sessions: SessionSummary[];
   reviewItems: ReviewItem[];
+  /** Flashcards due today; null or 0 skips that rule. */
+  dueFlashcards?: number | null;
 };
 
 function time(value: string): number {
@@ -32,13 +35,14 @@ function time(value: string): number {
 /**
  * Picks the dashboard's next step, first match wins:
  * no ready résumé → upload one; an unfinished interview → continue the most
- * recent; an open high-priority topic → study the oldest; else a new
- * interview.
+ * recent; flashcards due today → review them; an open high-priority topic
+ * → study the oldest; else a new interview.
  */
 export function deriveNextStep({
   resumes,
   sessions,
   reviewItems,
+  dueFlashcards = null,
 }: NextStepInput): NextStep {
   if (resumes && !resumes.some((resume) => resume.status === "ready")) {
     return {
@@ -51,6 +55,10 @@ export function deriveNextStep({
 
   const unfinished = findUnfinishedInterview(sessions);
   if (unfinished) return { kind: "continueInterview", session: unfinished };
+
+  if (dueFlashcards && dueFlashcards > 0) {
+    return { kind: "reviewFlashcards", dueCount: dueFlashcards };
+  }
 
   const topic = reviewItems
     .filter((item) => item.status === "active" && item.priority === "high")

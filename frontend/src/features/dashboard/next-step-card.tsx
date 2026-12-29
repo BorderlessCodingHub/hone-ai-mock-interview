@@ -1,10 +1,12 @@
 "use client";
 
+import { useEffect } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
   BookOpen,
   FileUp,
+  Layers,
   Loader2,
   MessageSquare,
   Play,
@@ -17,6 +19,7 @@ import { toDisplayTurns } from "@/features/interview/lib/display-turns";
 import { getTopicCardLabels } from "@/features/study/lib/format-topic-angle";
 import { useStartReviewSession } from "@/features/study/use-start-review-session";
 import { useSessionQuota } from "@/lib/query/hooks/use-session-quota";
+import { trackEvent } from "@/lib/analytics";
 import { useOfflineLock } from "@/lib/use-offline-lock";
 import type { InterviewLevel, SessionSummary } from "@/types/interview";
 
@@ -30,6 +33,7 @@ const secondaryClass =
 const ICONS: Record<NextStep["kind"], LucideIcon> = {
   uploadResume: FileUp,
   continueInterview: MessageSquare,
+  reviewFlashcards: Layers,
   studyTopic: BookOpen,
   startInterview: Play,
 };
@@ -59,6 +63,14 @@ export function NextStepCard({
   const copy = t.dashboard.nextStep;
   const { title, reason } = describe(step, t);
   const Icon = ICONS[step.kind];
+  const dueCount = step.kind === "reviewFlashcards" ? step.dueCount : 0;
+
+  useEffect(() => {
+    trackEvent({
+      name: "next_step_shown",
+      properties: { kind: step.kind, due_flashcards: dueCount },
+    });
+  }, [step.kind, dueCount]);
 
   const secondary =
     unfinished && step.kind !== "continueInterview"
@@ -155,6 +167,11 @@ function describe(step: NextStep, t: Messages) {
         ),
       };
     }
+    case "reviewFlashcards":
+      return {
+        title: copy.reviewFlashcards.title(step.dueCount),
+        reason: copy.reviewFlashcards.reason,
+      };
     case "studyTopic": {
       const { title } = getTopicCardLabels(step.item.topic, step.item.angle);
       return {
@@ -186,6 +203,13 @@ function PrimaryAction({ step }: { step: NextStep }) {
       return (
         <Link href={`/interview/${step.session.id}`} className={primaryClass}>
           {copy.continueInterview.action}
+          {arrow}
+        </Link>
+      );
+    case "reviewFlashcards":
+      return (
+        <Link href="/study/flashcards?from=dashboard" className={primaryClass}>
+          {copy.reviewFlashcards.action}
           {arrow}
         </Link>
       );

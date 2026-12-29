@@ -83,6 +83,38 @@ describe("deriveNextStep", () => {
     expect(step).toEqual({ kind: "studyTopic", item: oldest });
   });
 
+  it("reviews due flashcards before studying a topic", () => {
+    const step = deriveNextStep({
+      resumes: READY,
+      sessions: [makeSession()],
+      reviewItems: [makeReviewItem({ priority: "high" })],
+      dueFlashcards: 4,
+    });
+    expect(step).toEqual({ kind: "reviewFlashcards", dueCount: 4 });
+  });
+
+  it("keeps an unfinished interview ahead of due flashcards", () => {
+    const step = deriveNextStep({
+      resumes: READY,
+      sessions: [makeSession({ isFinished: false })],
+      reviewItems: [],
+      dueFlashcards: 4,
+    });
+    expect(step.kind).toBe("continueInterview");
+  });
+
+  it("skips the flashcards rule when none are due or the count is unknown", () => {
+    for (const dueFlashcards of [0, null]) {
+      const step = deriveNextStep({
+        resumes: READY,
+        sessions: [makeSession()],
+        reviewItems: [],
+        dueFlashcards,
+      });
+      expect(step.kind).toBe("startInterview");
+    }
+  });
+
   it("starts a new interview when nothing is pending", () => {
     expect(
       deriveNextStep({
