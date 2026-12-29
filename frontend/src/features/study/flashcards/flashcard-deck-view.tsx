@@ -136,6 +136,8 @@ const TopCard = forwardRef(function TopCard(
   const rotate = useTransform(x, [-240, 240], [-14, 14]);
   const rememberOpacity = useTransform(x, [24, SWIPE_DISTANCE], [0, 1]);
   const forgetOpacity = useTransform(x, [-SWIPE_DISTANCE, -24], [1, 0]);
+  // The chip row fades out before a stamp fades in, so they never overlap.
+  const chipsOpacity = useTransform(x, [-40, -12, 12, 40], [0, 1, 1, 0]);
   const frontRef = useRef<HTMLButtonElement>(null);
   const backRef = useRef<HTMLDivElement>(null);
   const draggedRef = useRef(false);
@@ -262,12 +264,15 @@ const TopCard = forwardRef(function TopCard(
             "bg-jade-pale focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jade focus-visible:ring-offset-2",
           )}
         >
-          <div className="flex items-center gap-2">
+          <motion.div
+            style={{ opacity: chipsOpacity }}
+            className="flex items-center gap-2"
+          >
             <CardChip>{copy.types[card.field]}</CardChip>
             <span className="manrope text-xs font-medium text-jade-deep">
               {copy.backLabel[card.field]}
             </span>
-          </div>
+          </motion.div>
           <p className="manrope mt-4 text-sm font-semibold leading-snug text-ink-black">
             {card.front}
           </p>
