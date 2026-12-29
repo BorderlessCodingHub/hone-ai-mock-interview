@@ -1,3 +1,4 @@
+import { makeWeakAnswerLinker } from "@/factories/review-items/weak-answer-linker-factory";
 import { makeTokenUsageService } from "@/factories/token-usage/token-usage-service-factory";
 import { createReviewItemsGeneratorNode } from "@/infrastructure/ai/langgraph/nodes/review-items-generator-node";
 import { ReviewItemsGeneratorAdapter } from "@/infrastructure/ai/langgraph/review-items-generator-adapter";
@@ -28,5 +29,6 @@ export function makeReviewGenerationService(): ReviewGenerationService {
     reviewGenerationQueue,
     makeInterviewEvaluationService(),
     makeSessionSummaryService(),
+    makeWeakAnswerLinker(),
   );
 }

@@ -11,6 +11,7 @@ import type { SessionSummary } from "@/modules/interview/service/session-summary
 import type { SessionSummaryService } from "@/modules/interview/service/session-summary-service";
 import type { ResumeRepository } from "@/modules/resumes/repository/resume-repository";
 import type { StructuredSummary } from "@/modules/resumes/validations/resume-schemas";
+import type { IWeakAnswerLinker } from "@/modules/review-items/linking/weak-answer-linker";
 import {
   ConflictError,
   NotFoundError,
@@ -52,6 +53,7 @@ export class ReviewGenerationService {
     private readonly reviewGenerationQueue: IReviewGenerationQueue,
     private readonly interviewEvaluationService: InterviewEvaluationService,
     private readonly sessionSummaryService: SessionSummaryService,
+    private readonly weakAnswerLinker?: IWeakAnswerLinker,
   ) {}
 
   async process(sessionId: string): Promise<ReviewGenerationProcessResult> {
@@ -157,6 +159,9 @@ export class ReviewGenerationService {
         sessionId,
         review.items,
       );
+
+      // The weak answers may already be saved by the parallel weak-answer job.
+      await this.weakAnswerLinker?.linkSession(session.userId, sessionId);
     } finally {
       // Settle the evaluation before the job ends, even when the review
       // items failed (it never rejects).

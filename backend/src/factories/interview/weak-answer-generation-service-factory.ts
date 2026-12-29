@@ -1,3 +1,4 @@
+import { makeWeakAnswerLinker } from "@/factories/review-items/weak-answer-linker-factory";
 import { makeTokenUsageService } from "@/factories/token-usage/token-usage-service-factory";
 import { createWeakAnswersGeneratorNode } from "@/infrastructure/ai/langgraph/nodes/weak-answers-generator-node";
 import { WeakAnswersGeneratorAdapter } from "@/infrastructure/ai/langgraph/weak-answers-generator-adapter";
@@ -16,5 +17,6 @@ export function makeWeakAnswerGenerationService(): WeakAnswerGenerationService {
     new WeakAnswersGeneratorAdapter(createWeakAnswersGeneratorNode()),
     new WeakAnswerService(new WeakAnswerRepository()),
     makeTokenUsageService(),
+    makeWeakAnswerLinker(),
   );
 }
