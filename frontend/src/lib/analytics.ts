@@ -31,7 +31,13 @@ export type AnalyticsEvent =
       name: "flashcard_answered";
       properties: {
         result: "remembered" | "forgot";
-        card_type: "auto" | "definition" | "example" | "trade_off";
+        card_type:
+          | "auto"
+          | "definition"
+          | "example"
+          | "trade_off"
+          | "argument"
+          | "question";
         interval_days_after: number;
       };
     }
@@ -51,7 +57,26 @@ export type AnalyticsEvent =
         field: "definition" | "example" | "trade_off";
         is_first_note_for_item: boolean;
       };
-    };
+    }
+  // Topic learning loop: counts and enums only, never the user's text.
+  | {
+      name: "topic_tips_viewed";
+      properties: { has_weak_answer: boolean; has_stronger_answer: boolean };
+    }
+  | { name: "stronger_answer_viewed"; properties: { bullets: number } }
+  | { name: "argument_saved"; properties: { fields_filled: number } }
+  | {
+      name: "topic_practice_started";
+      properties: { source: "topic_page"; has_original_question: boolean };
+    }
+  | {
+      name: "topic_practice_completed";
+      properties: {
+        answers: number;
+        suggested_status: "active" | "learned" | "none";
+      };
+    }
+  | { name: "topic_marked_learned_from_loop"; properties: { practiced: boolean } };
 
 export function trackEvent(event: AnalyticsEvent): void {
   if (!process.env.NEXT_PUBLIC_POSTHOG_KEY) return;

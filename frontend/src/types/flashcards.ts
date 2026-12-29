@@ -1,5 +1,14 @@
-/** The automatic card of a review item, or one of its three note cards. */
-export type FlashcardField = "auto" | "definition" | "example" | "trade_off";
+/**
+ * The cards of a review item: the automatic one, one per roadmap note, the
+ * user's argument and the interviewer's question (stronger answer behind).
+ */
+export type FlashcardField =
+  | "auto"
+  | "definition"
+  | "example"
+  | "trade_off"
+  | "argument"
+  | "question";
 
 export type FlashcardResult = "remembered" | "forgot";
 

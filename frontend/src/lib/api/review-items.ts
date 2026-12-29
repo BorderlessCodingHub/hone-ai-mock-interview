@@ -5,6 +5,7 @@ import type {
   ReviewItemsStatusFilter,
   StudyRoadmap,
   StudyRoadmapResponse,
+  TopicLoopResponse,
 } from "@/types/review-items";
 
 import type {
@@ -42,15 +43,27 @@ export const reviewItemsApi = {
   putRoadmap(
     token: string,
     id: string,
-    roadmap: Pick<StudyRoadmap, "done" | "notes">,
+    roadmap: Pick<StudyRoadmap, "done" | "notes" | "argument">,
   ) {
     return apiRequest<StudyRoadmapResponse>(
       `/api/review-items/${encodeURIComponent(id)}/roadmap`,
       {
         method: "PUT",
-        body: { done: roadmap.done, notes: roadmap.notes },
+        body: {
+          done: roadmap.done,
+          notes: roadmap.notes,
+          ...(roadmap.argument && { argument: roadmap.argument }),
+        },
         token,
       },
+    );
+  },
+
+  /** The topic's latest practice and whether its flashcards were reviewed. */
+  getTopicLoop(token: string, id: string) {
+    return apiRequest<TopicLoopResponse>(
+      `/api/review-items/${encodeURIComponent(id)}/loop`,
+      { token },
     );
   },
 
