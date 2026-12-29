@@ -1,4 +1,8 @@
 import type { ReviewRepository } from "@/modules/interview/repository/review-repository";
+import type { WeakAnswerRepository } from "@/modules/interview/repository/weak-answer-repository";
+import type { ReviewItemRecord } from "@/modules/interview/types/review-item-record";
+import type { WeakAnswerRecord } from "@/modules/interview/types/weak-answer-record";
+import { resolveWeakAnswers } from "@/modules/review-items/service/review-items-service";
 import type {
   FlashcardReviewRecord,
   FlashcardReviewRepository,
@@ -33,8 +37,10 @@ export function nextIntervalDays(
   return next ?? MAX_INTERVAL_DAYS;
 }
 
+type NoteCardField = "definition" | "example" | "trade_off";
+
 const NOTE_FIELD_BY_CARD: Record<
-  Exclude<FlashcardField, "auto">,
+  NoteCardField,
   keyof StudyRoadmapRecord["notes"]
 > = {
   definition: "definition",
@@ -42,11 +48,25 @@ const NOTE_FIELD_BY_CARD: Record<
   trade_off: "tradeOff",
 };
 
-/** The cards of one item: always the automatic one, plus one per note. */
+/** True when at least one part of the user's argument is written. */
+export function hasArgument(roadmap: StudyRoadmapRecord | undefined): boolean {
+  if (!roadmap?.argument) return false;
+  return Object.values(roadmap.argument).some((value) => value.trim() !== "");
+}
+
+/**
+ * The cards of one item: the user's argument first (the topic's main card,
+ * when written), the interviewer's question (when its weak answer has a
+ * stronger-answer structure), always the automatic card, then one per note.
+ */
 export function cardFieldsFor(
   roadmap: StudyRoadmapRecord | undefined,
+  options: { questionCard?: boolean } = {},
 ): FlashcardField[] {
-  const fields: FlashcardField[] = ["auto"];
+  const fields: FlashcardField[] = [];
+  if (hasArgument(roadmap)) fields.push("argument");
+  if (options.questionCard) fields.push("question");
+  fields.push("auto");
   if (!roadmap) return fields;
   for (const field of ["definition", "example", "trade_off"] as const) {
     if (roadmap.notes[NOTE_FIELD_BY_CARD[field]].trim() !== "") {
@@ -93,7 +113,27 @@ export class FlashcardsService {
     private readonly reviewRepository: ReviewRepository,
     private readonly studyRoadmapRepository: StudyRoadmapRepository,
     private readonly flashcardReviewRepository: FlashcardReviewRepository,
+    private readonly weakAnswerRepository?: Pick<
+      WeakAnswerRepository,
+      "listByUserId"
+    >,
   ) {}
+
+  /** Items whose linked weak answer has a stronger-answer structure. */
+  private async itemsWithQuestionCard(
+    userId: number,
+    items: ReviewItemRecord[],
+  ): Promise<Set<string>> {
+    if (!this.weakAnswerRepository || items.length === 0) return new Set();
+    const weakAnswers: WeakAnswerRecord[] =
+      await this.weakAnswerRepository.listByUserId(userId);
+    const resolved = resolveWeakAnswers(items, weakAnswers);
+    return new Set(
+      [...resolved]
+        .filter(([, answer]) => answer.strongerAnswer.length > 0)
+        .map(([itemId]) => itemId),
+    );
+  }
 
   async listDue(
     userId: number,
@@ -107,6 +147,7 @@ export class FlashcardsService {
       this.flashcardReviewRepository.listByUserId(userId),
     ]);
     const roadmapByItem = new Map(roadmaps.map((r) => [r.reviewItemId, r]));
+    const withQuestionCard = await this.itemsWithQuestionCard(userId, items);
     const reviewByCard = new Map(
       reviews.map((r) => [cardKey(r.reviewItemId, r.field), r]),
     );
@@ -124,9 +165,12 @@ export class FlashcardsService {
         a.id.localeCompare(b.id),
     );
     for (const item of ordered) {
-      for (const field of cardFieldsFor(roadmapByItem.get(item.id))) {
+      const fields = cardFieldsFor(roadmapByItem.get(item.id), {
+        questionCard: withQuestionCard.has(item.id),
+      });
+      for (const field of fields) {
         totalCards += 1;
-        if (field !== "auto") noteCards += 1;
+        if (field !== "auto" && field !== "question") noteCards += 1;
         const review = reviewByCard.get(cardKey(item.id, field));
         const schedule = toSchedule(item.id, field, review);
         if (!review) {
@@ -164,7 +208,16 @@ export class FlashcardsService {
     );
     if (!owns) throw new NotFoundError("Flashcard not found");
 
-    if (field !== "auto") {
+    if (field === "question") {
+      const items = await this.reviewRepository.listByUserId(userId);
+      const item = items.find((entry) => entry.id === reviewItemId);
+      const withQuestionCard = item
+        ? await this.itemsWithQuestionCard(userId, items)
+        : new Set<string>();
+      if (!withQuestionCard.has(reviewItemId)) {
+        throw new NotFoundError("Flashcard not found");
+      }
+    } else if (field !== "auto") {
       const roadmap =
         await this.studyRoadmapRepository.findByUserIdAndReviewItemId(
           userId,

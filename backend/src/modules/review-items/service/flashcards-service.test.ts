@@ -34,6 +34,8 @@ function item(id: string, createdAt: string): ReviewItemRecord {
     priority: "medium",
     status: "active",
     learnedAt: null,
+    sourceQuestion: null,
+    weakAnswerId: null,
     createdAt: new Date(createdAt),
     updatedAt: new Date(createdAt),
   };
@@ -53,6 +55,7 @@ function roadmap(
       practice: false,
     },
     notes: { definition: "", example: "", tradeOff: "", ...notes },
+    argument: { direct: "", evidence: "", tradeOff: "", whenNot: "" },
     updatedAt: NOW,
   };
 }
@@ -90,6 +93,27 @@ describe("cardFieldsFor", () => {
         roadmap("a", { definition: "x", tradeOff: "y", example: "  " }),
       ),
     ).toEqual(["auto", "definition", "trade_off"]);
+  });
+});
+
+describe("cardFieldsFor with the topic loop cards", () => {
+  it("puts the argument first, then the question card, then the rest", () => {
+    const withArgument: StudyRoadmapRecord = {
+      ...roadmap("a", { example: "ex" }),
+      argument: { direct: "Say when.", evidence: "", tradeOff: "", whenNot: "" },
+    };
+    expect(cardFieldsFor(withArgument, { questionCard: true })).toEqual([
+      "argument",
+      "question",
+      "auto",
+      "example",
+    ]);
+  });
+
+  it("has no argument card while every argument field is blank", () => {
+    expect(cardFieldsFor(roadmap("a", {}), { questionCard: false })).toEqual([
+      "auto",
+    ]);
   });
 });
 
@@ -325,5 +349,73 @@ describe("FlashcardsService", () => {
       ).rejects.toBeInstanceOf(NotFoundError);
       expect(flashcardReviewRepository.save).not.toHaveBeenCalled();
     });
+  });
+});
+
+describe("FlashcardsService question card", () => {
+  function setup(strongerAnswer: string[]) {
+    const reviewRepository = {
+      listByUserId: vi.fn().mockResolvedValue([
+        { ...item("a", "2026-12-01T00:00:00Z"), sessionId: "s1", weakAnswerId: "w1" },
+      ]),
+      existsByIdAndUserId: vi.fn().mockResolvedValue(true),
+    } as unknown as ReviewRepository;
+    const studyRoadmapRepository = {
+      listByUserId: vi.fn().mockResolvedValue([]),
+      findByUserIdAndReviewItemId: vi.fn().mockResolvedValue(null),
+    } as unknown as StudyRoadmapRepository;
+    const flashcardReviewRepository = {
+      listByUserId: vi.fn().mockResolvedValue([]),
+      findOne: vi.fn().mockResolvedValue(null),
+      save: vi.fn(async (_userId, reviewItemId, field, params) => ({
+        reviewItemId,
+        field,
+        intervalDays: params.intervalDays,
+        dueAt: params.dueAt,
+        lastReviewedAt: params.reviewedAt,
+      })),
+    } as unknown as FlashcardReviewRepository;
+    const weakAnswerRepository = {
+      listByUserId: vi.fn().mockResolvedValue([
+        {
+          id: "w1",
+          userId: 1,
+          sessionId: "s1",
+          question: "How do you cache reads?",
+          userAnswer: "Redis.",
+          evaluation: "incomplete",
+          feedback: "Explain invalidation.",
+          topic: "caching",
+          priority: "high",
+          strongerAnswer,
+          createdAt: NOW,
+        },
+      ]),
+    };
+    return new FlashcardsService(
+      reviewRepository,
+      studyRoadmapRepository,
+      flashcardReviewRepository,
+      weakAnswerRepository,
+    );
+  }
+
+  it("adds the question card when the linked answer has a stronger structure", async () => {
+    const service = setup(["Start with the direct answer."]);
+    const result = await service.listDue(1, { now: NOW });
+    expect(result.cards.map((card) => card.field)).toEqual(["question", "auto"]);
+    expect(result.noteCards).toBe(0);
+    await expect(
+      service.answer(1, { reviewItemId: "a", field: "question", result: "remembered" }, NOW),
+    ).resolves.toMatchObject({ field: "question", intervalDays: 1 });
+  });
+
+  it("has no question card for an older answer without the structure", async () => {
+    const service = setup([]);
+    const result = await service.listDue(1, { now: NOW });
+    expect(result.cards.map((card) => card.field)).toEqual(["auto"]);
+    await expect(
+      service.answer(1, { reviewItemId: "a", field: "question", result: "remembered" }, NOW),
+    ).rejects.toBeInstanceOf(NotFoundError);
   });
 });

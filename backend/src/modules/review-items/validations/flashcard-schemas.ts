@@ -1,11 +1,17 @@
 import { z } from "zod";
 
-/** The automatic card of a review item, or one of its three note cards. */
+/**
+ * The cards of a review item: the automatic one, one per roadmap note, the
+ * user's own argument ("Build your answer") and the interviewer's question
+ * with the stronger-answer structure on the back.
+ */
 export const FLASHCARD_FIELDS = [
   "auto",
   "definition",
   "example",
   "trade_off",
+  "argument",
+  "question",
 ] as const;
 
 export const flashcardFieldSchema = z.enum(FLASHCARD_FIELDS);
