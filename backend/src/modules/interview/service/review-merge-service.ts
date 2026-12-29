@@ -13,6 +13,8 @@ export type ReviewItemInput = {
   theme?: string | null;
   description: string;
   priority: ReviewPriority;
+  /** The interviewer question behind the gap, verbatim; null when unknown. */
+  question?: string | null;
 };
 
 const RANK: Record<ReviewPriority, number> = {
@@ -128,6 +130,7 @@ export class ReviewMergeService {
         theme: item.theme ?? null,
         description: item.description,
         priority: item.priority,
+        sourceQuestion: item.question ?? null,
       });
     }
   }

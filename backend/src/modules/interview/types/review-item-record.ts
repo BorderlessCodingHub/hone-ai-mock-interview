@@ -11,6 +11,10 @@ export type ReviewItemRecord = {
   theme: string | null;
   description: string;
   priority: ReviewPriority;
+  /** The interviewer question behind the gap, verbatim; null when unknown. */
+  sourceQuestion: string | null;
+  /** The weak answer this gap came from; null when none matched for sure. */
+  weakAnswerId: string | null;
   status: ReviewItemStatus;
   learnedAt: Date | null;
   createdAt: Date;

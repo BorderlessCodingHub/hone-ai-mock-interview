@@ -21,6 +21,8 @@ export type UpsertReviewItemParams = {
   theme?: string | null;
   description: string;
   priority: ReviewPriority;
+  /** The interviewer question behind the gap; null/absent when unknown. */
+  sourceQuestion?: string | null;
 };
 
 function normalizeLabel(value: string): string {
@@ -37,6 +39,8 @@ function toReviewItemRecord(row: PrismaReviewItem): ReviewItemRecord {
     theme: row.theme,
     description: row.description,
     priority: row.priority as ReviewPriority,
+    sourceQuestion: row.sourceQuestion,
+    weakAnswerId: row.weakAnswerId,
     status: row.status,
     learnedAt: row.learnedAt,
     createdAt: row.createdAt,
@@ -129,6 +133,8 @@ export class ReviewRepository {
         "theme",
         "description",
         "priority"::text AS "priority",
+        "source_question" AS "sourceQuestion",
+        "weak_answer_id" AS "weakAnswerId",
         "status"::text AS "status",
         "learned_at" AS "learnedAt",
         "created_at" AS "createdAt",
@@ -275,6 +281,48 @@ export class ReviewRepository {
     return row ? toReviewItemRecord(row) : null;
   }
 
+  /** Items of one interview that are not linked to a weak answer yet. */
+  async listUnlinkedByUserIdAndSessionId(
+    userId: number,
+    sessionId: string,
+  ): Promise<ReviewItemRecord[]> {
+    const rows = await prisma.reviewItem.findMany({
+      where: { userId, sessionId, weakAnswerId: null },
+      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+    });
+    return rows.map(toReviewItemRecord);
+  }
+
+  /** All items of one interview (linked or not), oldest first. */
+  async listByUserIdAndSessionId(
+    userId: number,
+    sessionId: string,
+  ): Promise<ReviewItemRecord[]> {
+    const rows = await prisma.reviewItem.findMany({
+      where: { userId, sessionId },
+      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+    });
+    return rows.map(toReviewItemRecord);
+  }
+
+  /**
+   * Links an item to a weak answer of the same user, only while it has no
+   * link: a link is never replaced, and `updatedAt` is left alone so the
+   * study list order does not change.
+   */
+  async linkWeakAnswer(
+    id: string,
+    userId: number,
+    weakAnswerId: string,
+  ): Promise<boolean> {
+    // Raw SQL: Prisma would bump the @updatedAt column on any update.
+    const count = await prisma.$executeRaw`
+      UPDATE "review_items"
+      SET "weak_answer_id" = ${weakAnswerId}
+      WHERE "id" = ${id} AND "user_id" = ${userId} AND "weak_answer_id" IS NULL`;
+    return count > 0;
+  }
+
   async upsert(params: UpsertReviewItemParams): Promise<ReviewItemRecord> {
     const { userId, sessionId, description, priority } = params;
     const topic = normalizeLabel(params.topic);
@@ -292,12 +340,16 @@ export class ReviewRepository {
         theme: params.theme ?? null,
         description,
         priority,
+        sourceQuestion: params.sourceQuestion ?? null,
       },
       update: {
         sessionId,
         description,
         priority,
         ...(params.theme ? { theme: params.theme } : {}),
+        // A new interview: the question and the weak-answer link are its own.
+        sourceQuestion: params.sourceQuestion ?? null,
+        weakAnswerId: null,
       },
     });
     return toReviewItemRecord(row);

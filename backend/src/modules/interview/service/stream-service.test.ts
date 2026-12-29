@@ -407,6 +407,8 @@ describe("InterviewStreamService", () => {
         priority: "high",
         status: "active",
         learnedAt: null,
+        sourceQuestion: null,
+        weakAnswerId: null,
         createdAt: new Date(),
         updatedAt: new Date(),
       },

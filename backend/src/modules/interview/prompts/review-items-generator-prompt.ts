@@ -91,6 +91,7 @@ A skipped question is not evidence of a wrong answer; at most, its topic may bec
 - theme: exactly one value from this list, copied as is (never invent one; pick the closest):
   ${THEMES.join(", ")}
 - description: coaching narrative — what to practice and why.
+- question: the interviewer question that exposed this gap, copied verbatim from the transcript in its original language (never translated or rephrased). Use null when the gap does not come from one specific question.
 - New (topic, angle) not in existing list: create with a priority calibrated to the interview level bar above:
   - high: a gap in something this level is expected to master — it would likely fail a real interview at this level.
   - medium: expected at this level but only partially demonstrated, or shown with noticeable imprecision.
