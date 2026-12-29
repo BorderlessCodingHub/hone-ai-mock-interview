@@ -36,13 +36,14 @@ import { WeeklyGoalCard } from "./weekly-goal-card";
 const cardClass = "landing-mist-card flex min-w-0 flex-col gap-4 p-5! sm:p-6!";
 
 const BAND_FILL = {
-  developing: "fill-paper-white/70",
+  // Neutral status surface: a visible warm gray in light, a soft veil in dark.
+  developing: "fill-(--status-neutral-surface)",
   good: "fill-jade-pale",
   ready: "fill-jade-mist",
 } as const;
 
 const BAND_SWATCH = {
-  developing: "bg-paper-white/70",
+  developing: "bg-(--status-neutral-surface)",
   good: "bg-jade-pale",
   ready: "bg-jade-mist",
 } as const;
