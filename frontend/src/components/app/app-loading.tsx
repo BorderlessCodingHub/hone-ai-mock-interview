@@ -49,7 +49,7 @@ export function AppLoading({
       className={cn(
         "manrope flex w-full flex-col items-center justify-center text-center",
         size === "page"
-          ? "h-full min-h-[calc(var(--app-height,100dvh)*0.5)] flex-1 gap-5 px-6 py-12 doc-scroll:h-auto"
+          ? "h-full min-h-[calc(var(--app-height,100dvh)-14rem)] flex-1 gap-5 px-6 py-12 doc-scroll:h-auto"
           : "gap-4 px-4 py-10",
         className,
       )}
