@@ -22,7 +22,9 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
   if (!isReady) {
     return (
       <div className="app-canvas flex h-[var(--app-height,100dvh)] bg-paper-white pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
-        <AppLoading label={t.common.loading} />
+        {/* The prerendered page does not know the language cookie yet, so
+            the label stays for screen readers and never flips EN → PT. */}
+        <AppLoading label={t.common.loading} hideLabel />
       </div>
     );
   }
