@@ -138,6 +138,7 @@ export const study = {
     notFoundTitle: "We couldn't find this topic",
     notFoundDescription:
       "It may have been deleted. Go back to Study to pick another one.",
+    loading: "Loading topic…",
     loadError: "We couldn't load this topic",
     learnedBadge: "Learned",
     card: {

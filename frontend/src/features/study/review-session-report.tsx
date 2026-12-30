@@ -12,6 +12,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
+import { AppLoading } from "@/components/app/app-loading";
 import { useAppLocale } from "@/features/app-locale/app-locale-provider";
 import { useAuth } from "@/features/auth/session-provider";
 import { EndedEarlyBadge } from "@/features/interview/ended-early-badge";
@@ -324,15 +325,7 @@ export function ReviewSessionReport({ sessionId }: ReviewSessionReportProps) {
   }
 
   if (sessionQuery.isLoading || session?.status !== "pending_review") {
-    return (
-      <div
-        className="flex min-h-[40vh] items-center justify-center gap-2 text-sm text-text-base"
-        role="status"
-      >
-        <Loader2 className="h-5 w-5 animate-spin text-jade-deep" />
-        {t.review.report.loading}
-      </div>
-    );
+    return <AppLoading label={t.review.report.loading} />;
   }
 
   return (

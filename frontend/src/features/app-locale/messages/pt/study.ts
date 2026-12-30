@@ -140,6 +140,7 @@ export const study: StudyMessages = {
     notFoundTitle: "Não encontramos este tópico",
     notFoundDescription:
       "Talvez ele tenha sido excluído. Volte para Estudar e escolha outro.",
+    loading: "Carregando tópico…",
     loadError: "Não conseguimos carregar este tópico",
     learnedBadge: "Aprendido",
     card: {

@@ -17,6 +17,7 @@ import {
   AppErrorState,
   getErrorMessage,
 } from "@/components/app/app-error-state";
+import { AppLoading } from "@/components/app/app-loading";
 import { useAppLocale } from "@/features/app-locale/app-locale-provider";
 import { useAuth } from "@/features/auth/session-provider";
 import { useInterviewLocale } from "@/features/interview-locale/use-interview-locale";
@@ -904,11 +905,7 @@ function ReviewSessionChatContent({ sessionId }: ReviewSessionChatProps) {
   );
 
   if (sessionQuery.isLoading) {
-    return (
-      <p className="text-sm text-text-base" role="status">
-        {t.review.chat.loading}
-      </p>
-    );
+    return <AppLoading label={t.review.chat.loading} />;
   }
 
   // 404 redirects to /study (effect above); any other failure gets a retry.

@@ -2,11 +2,11 @@
 
 import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { useAppLocale } from "@/features/app-locale/app-locale-provider";
 import { AppErrorState } from "@/components/app/app-error-state";
+import { AppLoading } from "@/components/app/app-loading";
 import { ApiError } from "@/lib/api/client";
 import { useReviewSession } from "@/lib/query/hooks/use-review-session";
 import { cn } from "@/lib/utils";
@@ -14,18 +14,6 @@ import { cn } from "@/lib/utils";
 import { StudyHistorySidebar } from "./study-history-sidebar";
 import { StudyHubContent } from "./study-hub-content";
 import { StudySessionTranscript } from "./study-session-transcript";
-
-function MainPanelLoading({ label }: { label: string }) {
-  return (
-    <div
-      className="flex flex-1 items-center justify-center gap-2 bg-paper-white p-8"
-      role="status"
-    >
-      <Loader2 className="h-5 w-5 animate-spin text-jade-deep" />
-      <span className="text-sm text-text-base">{label}</span>
-    </div>
-  );
-}
 
 export function StudyHubShell() {
   const router = useRouter();
@@ -129,7 +117,7 @@ export function StudyHubShell() {
             className="m-3 flex-1 sm:m-6"
           />
         ) : showSessionLoading ? (
-          <MainPanelLoading
+          <AppLoading
             label={
               isRedirecting ? t.study.session.opening : t.study.session.loading
             }

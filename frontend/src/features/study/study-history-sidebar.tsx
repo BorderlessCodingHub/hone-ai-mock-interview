@@ -5,6 +5,7 @@ import { toast } from "sonner";
 
 import { useAppLocale } from "@/features/app-locale/app-locale-provider";
 import { AppEmptyState } from "@/components/app/app-empty-state";
+import { AppLoading } from "@/components/app/app-loading";
 import { MobilePanelToggle } from "@/components/app/mobile-panel-toggle";
 import { cn } from "@/lib/utils";
 import { useDeleteReviewSession } from "@/lib/query/hooks/use-delete-review-session";
@@ -86,10 +87,7 @@ export function StudyHistorySidebar({
       >
         <div className="divide-y divide-border-hairline">
           {isLoading ? (
-            <div className="flex items-center justify-center gap-2 py-8 text-xs text-text-base">
-              <Loader2 className="h-4 w-4 animate-spin" />
-              {t.study.history.loading}
-            </div>
+            <AppLoading size="section" label={t.study.history.loading} />
           ) : showListError ? (
             <AppErrorState
               variant="inline"

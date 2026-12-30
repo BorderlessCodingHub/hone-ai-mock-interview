@@ -19,7 +19,7 @@ import {
   AppErrorState,
   getErrorMessage,
 } from "@/components/app/app-error-state";
-import { Skeleton } from "@/components/ui/skeleton";
+import { AppLoading } from "@/components/app/app-loading";
 import { useAppLocale } from "@/features/app-locale/app-locale-provider";
 import {
   ContentTranslationAnnouncer,
@@ -87,14 +87,7 @@ export function StudyRoadmapPage({ itemId }: { itemId: string }) {
   const roadmapQuery = useStudyRoadmapQuery(itemId);
 
   if (query.isLoading || roadmapQuery.isLoading) {
-    return (
-      <div className="mx-auto max-w-3xl space-y-4" aria-hidden="true">
-        <Skeleton className="h-5 w-32 rounded-full" />
-        <Skeleton className="h-10 w-3/4 rounded-2xl" />
-        <Skeleton className="h-40 w-full rounded-3xl" />
-        <Skeleton className="h-40 w-full rounded-3xl" />
-      </div>
-    );
+    return <AppLoading label={copy.loading} />;
   }
 
   // A failed translation keeps the original text on screen with a note.

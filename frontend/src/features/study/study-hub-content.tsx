@@ -3,7 +3,7 @@
 import { useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { AlertTriangle, BookOpen, Loader2 } from "lucide-react";
+import { AlertTriangle, BookOpen } from "lucide-react";
 
 import { useAppLocale } from "@/features/app-locale/app-locale-provider";
 import { useOfflineLock } from "@/lib/use-offline-lock";
@@ -38,6 +38,7 @@ import {
 } from "@/components/app/empty-state-preview";
 import { AppPageHeader } from "@/components/app/app-page-header";
 import { AppErrorState } from "@/components/app/app-error-state";
+import { AppLoading } from "@/components/app/app-loading";
 import {
   ContentTranslationAnnouncer,
   ContentTranslationNotice,
@@ -205,13 +206,11 @@ export function StudyHubContent() {
         )}
 
         {activeTab !== "insufficient" && reviewQuery.isLoading && (
-          <div
-            className="flex items-center gap-2 py-12 text-sm text-text-base"
-            role="status"
-          >
-            <Loader2 className="h-4 w-4 animate-spin" />
-            {t.study.hub.loadingTopics}
-          </div>
+          <AppLoading
+            size="section"
+            label={t.study.hub.loadingTopics}
+            className="py-16"
+          />
         )}
 
         {activeTab !== "insufficient" && reviewError && (
@@ -322,13 +321,11 @@ export function StudyHubContent() {
         )}
 
         {activeTab === "insufficient" && weakAnswersQuery.isLoading && (
-          <div
-            className="flex items-center gap-2 py-12 text-sm text-text-base"
-            role="status"
-          >
-            <Loader2 className="h-4 w-4 animate-spin" />
-            {t.study.hub.loadingAnswers}
-          </div>
+          <AppLoading
+            size="section"
+            label={t.study.hub.loadingAnswers}
+            className="py-16"
+          />
         )}
 
         {activeTab === "insufficient" && weakAnswersError && (

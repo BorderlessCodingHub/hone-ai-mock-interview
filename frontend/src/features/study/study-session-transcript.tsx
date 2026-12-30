@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { ArrowLeft, Loader2 } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 
 import { useAppLocale } from "@/features/app-locale/app-locale-provider";
 import { AppEmptyState } from "@/components/app/app-empty-state";
@@ -21,6 +21,7 @@ import { ReviewHistoryResultCard } from "./review-history-result-card";
 import { ReviewTranscriptMessage } from "./review-transcript-message";
 import { EndedEarlyBadge } from "@/features/interview/ended-early-badge";
 import { AppErrorState } from "@/components/app/app-error-state";
+import { AppLoading } from "@/components/app/app-loading";
 
 type StudySessionTranscriptProps = {
   sessionId: string;
@@ -95,13 +96,7 @@ export function StudySessionTranscript({
       </div>
 
       {sessionQuery.isLoading && (
-        <div
-          className="flex items-center gap-2 py-12 text-sm text-text-base"
-          role="status"
-        >
-          <Loader2 className="h-4 w-4 animate-spin" />
-          {t.study.transcript.loading}
-        </div>
+        <AppLoading size="section" label={t.study.transcript.loading} />
       )}
 
       {sessionQuery.error && (
