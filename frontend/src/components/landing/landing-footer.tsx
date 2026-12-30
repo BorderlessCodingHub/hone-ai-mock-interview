@@ -1,6 +1,8 @@
 "use client";
 
 import { Linkedin } from "lucide-react";
+
+import { FOUNDER } from "@/components/info/founder";
 import Link from "next/link";
 
 import { BORDERLESS_SOCIALS } from "@/components/info/borderless-socials";
@@ -23,10 +25,6 @@ const LINKS = {
 } as const;
 
 type LinkGroup = keyof typeof LINKS;
-
-const FOUNDER_NAME = "Pablo Cruz";
-const FOUNDER_LINKEDIN_URL =
-  "https://www.linkedin.com/in/pablo-cruz-5b937525b/";
 
 export default function LandingFooter() {
   const year = new Date().getFullYear();
@@ -94,13 +92,13 @@ export default function LandingFooter() {
             <p className="flex items-center gap-1.5">
               <span>{t.footer.founderLabel}:</span>
               <a
-                href={FOUNDER_LINKEDIN_URL}
+                href={FOUNDER.linkedinUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label={t.footer.founderLinkedinAriaLabel}
                 className="inline-flex items-center gap-1.5 text-[var(--color-ash-gray)] transition-colors hover:text-[var(--color-ink-black)]"
               >
-                {FOUNDER_NAME}
+                {FOUNDER.name}
                 <Linkedin size={14} strokeWidth={1.5} aria-hidden="true" />
               </a>
             </p>
