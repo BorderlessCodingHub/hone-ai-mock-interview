@@ -3,6 +3,7 @@
 import { Suspense, useState, type KeyboardEvent } from "react";
 import { cn } from "@/lib/utils";
 import { AppErrorState } from "@/components/app/app-error-state";
+import { AppLoading } from "@/components/app/app-loading";
 
 import { useAppLocale } from "@/features/app-locale/app-locale-provider";
 import { useAuth } from "@/features/auth/session-provider";
@@ -12,10 +13,6 @@ import { DashboardProgress } from "@/features/dashboard/dashboard-progress";
 import { DashboardProgressPreview } from "@/features/dashboard/dashboard-progress-preview";
 import { GetStartedTips } from "@/features/dashboard/get-started-tips";
 import { shouldShowGetStartedTips } from "@/features/dashboard/lib/get-started";
-import {
-  DashboardFeedbackSkeleton,
-  DashboardOverviewSkeleton,
-} from "@/features/dashboard/dashboard-skeleton";
 import { defaultTimeZone } from "@/features/dashboard/lib/local-date";
 import {
   deriveNextStep,
@@ -186,7 +183,7 @@ export default function DashboardPage() {
         hidden={activeTab !== "overview"}
         className="space-y-6 sm:space-y-7 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-jade-deep"
       >
-        {isLoading && <DashboardOverviewSkeleton />}
+        {isLoading && <AppLoading label={t.dashboard.loading} />}
         {error && !isLoading && (
           <AppErrorState
             title={t.dashboard.loadError}
@@ -278,7 +275,7 @@ export default function DashboardPage() {
         hidden={activeTab !== "feedback"}
         className="space-y-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-jade-deep"
       >
-        {isLoading && <DashboardFeedbackSkeleton />}
+        {isLoading && <AppLoading label={t.dashboard.loading} />}
         {error && !isLoading && (
           <AppErrorState
             title={t.dashboard.loadError}

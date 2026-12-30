@@ -5,6 +5,7 @@ export const dashboard = {
     feedback: "Feedback",
   },
   sectionsLabel: "Dashboard sections",
+  loading: "Loading your dashboard…",
   loadError: "We couldn't load your dashboard",
   hero: {
     greeting: (name: string) => `Welcome back, ${name}.`,

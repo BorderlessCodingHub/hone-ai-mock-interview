@@ -7,6 +7,7 @@ export const dashboard: DashboardMessages = {
     feedback: "Feedback",
   },
   sectionsLabel: "Seções do painel",
+  loading: "Carregando seu painel…",
   loadError: "Não conseguimos carregar seu painel",
   hero: {
     greeting: (name: string) => `Que bom te ver de novo, ${name}.`,
