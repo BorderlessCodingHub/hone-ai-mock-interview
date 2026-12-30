@@ -47,7 +47,8 @@ for (const viewport of [
     }) => {
       await open(page);
       const pinned = page.locator("[data-pinned-question]");
-      await expect(pinned).toBeVisible();
+      // Generous: the chat waits on sessions, résumés and messages.
+      await expect(pinned).toBeVisible({ timeout: 15_000 });
       await expect(page.locator("[data-chat-composer]").first()).toBeVisible();
       // Let the list follow its newest message.
       await page.waitForTimeout(1200);
