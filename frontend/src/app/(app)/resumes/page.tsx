@@ -48,6 +48,7 @@ import {
   setStoredResumeId,
 } from "@/features/auth/session-storage";
 import { AppCard } from "@/components/app/app-card";
+import { AppLoading } from "@/components/app/app-loading";
 import {
   AppEmptyState,
   appEmptyStateActionClass,
@@ -424,15 +425,7 @@ export default function ResumesPage() {
             {copy.list.title}
           </h2>
 
-          {isLoading && (
-            <div
-              className="flex items-center justify-center gap-2 py-8 text-sm text-text-base"
-              role="status"
-            >
-              <Loader2 className="h-5 w-5 animate-spin" />
-              {copy.list.loading}
-            </div>
-          )}
+          {isLoading && <AppLoading size="section" label={copy.list.loading} />}
 
           {error && (
             <AppErrorState

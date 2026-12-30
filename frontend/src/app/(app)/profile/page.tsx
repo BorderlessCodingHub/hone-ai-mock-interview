@@ -7,7 +7,6 @@ import {
   Code,
   FolderGit2,
   Award,
-  Loader2,
   FileText,
   AlertCircle,
 } from "lucide-react";
@@ -20,6 +19,7 @@ import { useResume } from "@/lib/query/hooks/use-resume";
 import { getStoredResumeId } from "@/features/auth/session-storage";
 import { cn } from "@/lib/utils";
 import { AppCard } from "@/components/app/app-card";
+import { AppLoading } from "@/components/app/app-loading";
 import { AppEmptyState } from "@/components/app/app-empty-state";
 import { AppPageHeader } from "@/components/app/app-page-header";
 import { AppErrorState } from "@/components/app/app-error-state";
@@ -141,13 +141,7 @@ export default function ProfilePage() {
         <PracticePreferencesCard />
 
         {isLoadingList && (
-          <div
-            className="flex items-center justify-center gap-2 py-12 text-sm text-text-base"
-            role="status"
-          >
-            <Loader2 className="h-5 w-5 animate-spin" />
-            {copy.loadingProfiles}
-          </div>
+          <AppLoading size="section" label={copy.loadingProfiles} />
         )}
 
         {!isLoadingList && listError && (
@@ -228,13 +222,7 @@ export default function ProfilePage() {
                   className="min-h-[300px] p-4 sm:p-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jade focus-visible:ring-offset-2"
                 >
                   {isLoadingResume && (
-                    <div
-                      className="flex items-center justify-center gap-2 py-12 text-sm text-text-base"
-                      role="status"
-                    >
-                      <Loader2 className="h-5 w-5 animate-spin" />
-                      {copy.parsing}
-                    </div>
+                    <AppLoading size="section" label={copy.parsing} />
                   )}
                   {!isLoadingResume && resumeError && (
                     <AppErrorState
@@ -276,8 +264,7 @@ export default function ProfilePage() {
                               {copy.about}
                             </h3>
                             <p className="whitespace-pre-line text-sm leading-relaxed text-text-base">
-                              {parsed.personal_info.about ||
-                                copy.noSummary}
+                              {parsed.personal_info.about || copy.noSummary}
                             </p>
                           </div>
 
