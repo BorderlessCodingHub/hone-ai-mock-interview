@@ -33,6 +33,7 @@ import { countSkippedQuestions } from "@/features/interview/lib/interview-action
 import { cn } from "@/lib/utils";
 import type { SessionEvaluation, SessionMessage } from "@/types/interview";
 import { AppCard } from "@/components/app/app-card";
+import { AppLoading } from "@/components/app/app-loading";
 import {
   AppEmptyState,
   appEmptyStateActionClass,
@@ -114,15 +115,7 @@ function SessionFeedbackDetail({
     ) ?? [];
 
   if (messagesQuery.isLoading) {
-    return (
-      <div
-        className="flex h-full items-center justify-center gap-2 py-12 text-sm text-text-base doc-scroll:h-auto"
-        role="status"
-      >
-        <Loader2 className="h-5 w-5 animate-spin text-jade-deep" />
-        {t.feedback.detail.loading}
-      </div>
-    );
+    return <AppLoading label={t.feedback.detail.loading} />;
   }
 
   if (messagesQuery.error) {
@@ -219,9 +212,7 @@ function SessionFeedbackDetail({
           {t.feedback.detail.studyTopics}
         </h3>
         {reviewQuery.isLoading && (
-          <p className="text-xs text-text-base" role="status">
-            {t.feedback.detail.loadingTopics}
-          </p>
+          <AppLoading size="section" label={t.feedback.detail.loadingTopics} />
         )}
         {!reviewQuery.isLoading && reviewError && (
           <AppErrorState
@@ -367,7 +358,13 @@ function FeedbackContent() {
     ? buildSessionTitle(selectedSession, t.feedback, locale)
     : null;
 
-  if (!isLoadingSessions && !sessionsError && finishedSessions.length === 0) {
+  // One loader for the whole screen until the list is in: the sidebar and
+  // the details appear together, without an empty state flashing first.
+  if (isLoadingSessions) {
+    return <AppLoading label={t.feedback.list.loading} />;
+  }
+
+  if (!sessionsError && finishedSessions.length === 0) {
     return (
       <FeedbackEmptyState
         unfinishedId={findUnfinishedInterview(sessions)?.id ?? null}
@@ -431,15 +428,7 @@ function FeedbackContent() {
             !isMobileListOpen && "max-lg:hidden",
           )}
         >
-          {isLoadingSessions ? (
-            <div
-              className="flex items-center justify-center gap-2 py-12 text-xs text-text-base"
-              role="status"
-            >
-              <Loader2 className="h-4 w-4 animate-spin" />
-              {t.feedback.list.loading}
-            </div>
-          ) : sessionsError ? (
+          {sessionsError ? (
             <AppErrorState
               variant="inline"
               title={t.feedback.list.errorTitle}
