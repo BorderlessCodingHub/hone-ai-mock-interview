@@ -43,18 +43,23 @@ export type StubHandler = (request: {
 /**
  * Stubs the whole API with `handler`. Preflights are answered here; a call
  * the handler does not know gets a 501 and is listed in the returned array,
- * so a test can assert that nothing reached the API unstubbed.
+ * so a test can assert that nothing reached the API unstubbed. `delayMs`
+ * holds every answer back, like a slow network.
  */
 export async function stubApi(
   page: Page,
   handler: StubHandler,
+  { delayMs = 0 }: { delayMs?: number } = {},
 ): Promise<string[]> {
   const unhandled: string[] = [];
-  await page.route(`${API}/**`, (route) => {
+  await page.route(`${API}/**`, async (route) => {
     const request = route.request();
     const method = request.method();
     if (method === "OPTIONS") {
       return route.fulfill({ status: 204, headers: apiHeaders });
+    }
+    if (delayMs > 0) {
+      await new Promise((resolve) => setTimeout(resolve, delayMs));
     }
     const url = new URL(request.url());
     const response = handler({
