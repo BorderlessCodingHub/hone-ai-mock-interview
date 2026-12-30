@@ -134,7 +134,7 @@ function PracticeContent() {
 
   const {
     data: resumesData,
-    isLoading: isLoadingResumes,
+    isPending: isLoadingResumes,
     error: resumesError,
   } = useResumes();
   const resumes = resumesData?.resumes ?? [];

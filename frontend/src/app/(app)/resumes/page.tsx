@@ -107,7 +107,15 @@ export default function ResumesPage() {
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
   const downloadingIdRef = useRef<string | null>(null);
 
-  const { data, isLoading, error, refetch, isFetching } = useResumes();
+  // isPending, not isLoading: the list must not read as empty in the
+  // moment before its first fetch starts.
+  const {
+    data,
+    isPending: isLoading,
+    error,
+    refetch,
+    isFetching,
+  } = useResumes();
   const resumes = data?.resumes ?? [];
   const deletingId = deleteResumeMutation.isPending
     ? (deleteResumeMutation.variables ?? null)

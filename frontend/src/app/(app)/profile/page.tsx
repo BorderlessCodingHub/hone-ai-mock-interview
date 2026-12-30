@@ -39,7 +39,7 @@ export default function ProfilePage() {
   const copy = t.profile;
   const {
     data: resumesData,
-    isLoading: isLoadingList,
+    isPending: isLoadingList,
     error: listError,
     refetch: refetchList,
     isFetching: isFetchingList,
