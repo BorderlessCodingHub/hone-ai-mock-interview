@@ -2,19 +2,24 @@ import { devices, expect, test } from "@playwright/test";
 
 import { ORIGIN } from "./helpers/api";
 
-// The blog introduces the founder with a LinkedIn link that opens in a new
+// The blog and contact pages introduce the founder with a LinkedIn link that opens in a new
 // tab and never leaks the opener.
 
 const SHOTS = process.env.E2E_SHOTS_DIR;
 const { defaultBrowserType: _browser, ...iPhone } = devices["iPhone 13"];
 
-for (const locale of ["pt", "en"] as const) {
-  test(`blog shows the founder contact (${locale})`, async ({ page }) => {
+for (const [path, locale] of [
+  ["/blog", "pt"],
+  ["/blog", "en"],
+  ["/contact", "pt"],
+  ["/contact", "en"],
+] as const) {
+  test(`${path} shows the founder contact (${locale})`, async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page
       .context()
       .addCookies([{ name: "hone-site-locale", value: locale, url: ORIGIN }]);
-    await page.goto("/blog");
+    await page.goto(path);
 
     const card = page.getByRole("complementary", { name: "Pablo Cruz" });
     await card.scrollIntoViewIfNeeded();
@@ -34,7 +39,7 @@ for (const locale of ["pt", "en"] as const) {
 
     if (SHOTS) {
       await page.screenshot({
-        path: `${SHOTS}/blog-desktop-${locale}.png`,
+        path: `${SHOTS}${path}-desktop-${locale}.png`,
         fullPage: true,
       });
     }
@@ -44,22 +49,23 @@ for (const locale of ["pt", "en"] as const) {
 test.describe("on a phone", () => {
   test.use({ ...iPhone });
 
-  test("blog founder card fits the screen", async ({ page }) => {
-    await page
-      .context()
-      .addCookies([{ name: "hone-site-locale", value: "pt", url: ORIGIN }]);
-    await page.goto("/blog");
-    const card = page.getByRole("complementary", { name: "Pablo Cruz" });
-    await card.scrollIntoViewIfNeeded();
-    const box = await card.boundingBox();
-    expect(box!.x).toBeGreaterThanOrEqual(0);
-    expect(box!.x + box!.width).toBeLessThanOrEqual(390);
-    if (SHOTS) {
-      await card.screenshot({ path: `${SHOTS}/blog-iphone-card.png` });
-      await page.screenshot({
-        path: `${SHOTS}/blog-iphone-pt.png`,
-        fullPage: true,
-      });
-    }
-  });
+  for (const path of ["/blog", "/contact"] as const) {
+    test(`${path} founder card fits the screen`, async ({ page }) => {
+      await page
+        .context()
+        .addCookies([{ name: "hone-site-locale", value: "pt", url: ORIGIN }]);
+      await page.goto(path);
+      const card = page.getByRole("complementary", { name: "Pablo Cruz" });
+      await card.scrollIntoViewIfNeeded();
+      const box = await card.boundingBox();
+      expect(box!.x).toBeGreaterThanOrEqual(0);
+      expect(box!.x + box!.width).toBeLessThanOrEqual(390);
+      if (SHOTS) {
+        await page.screenshot({
+          path: `${SHOTS}${path}-iphone-pt.png`,
+          fullPage: true,
+        });
+      }
+    });
+  }
 });
