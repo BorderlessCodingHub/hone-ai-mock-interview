@@ -127,7 +127,13 @@ export function useStickToBottom(
     }
 
     if (target !== window) {
-      bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+      // Scroll the list itself: scrollIntoView would also scroll every
+      // scrollable ancestor (the shell, the page) and push the pinned
+      // question and the setup panel above the screen.
+      target.scrollTo({
+        top: metricsOf(target).scrollHeight,
+        behavior: "smooth",
+      });
       return;
     }
 
