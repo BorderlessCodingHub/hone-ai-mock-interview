@@ -18,8 +18,8 @@ import {
 import { Download, Loader2, X, ZoomIn, ZoomOut } from "lucide-react";
 
 import { AppErrorState } from "@/components/app/app-error-state";
+import { AppLoading } from "@/components/app/app-loading";
 import { useAppLocale } from "@/features/app-locale/app-locale-provider";
-import { HoneLoader } from "@/features/onboarding/hone-loader";
 
 import { MIN_ZOOM, clampZoom } from "./canvas-size";
 import { PdfPageCanvas } from "./pdf-page-canvas";
@@ -407,12 +407,11 @@ export function ResumePdfViewer({
           className="relative min-h-0 flex-1 touch-pan-x touch-pan-y overflow-auto overscroll-contain pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]"
         >
           {pdf.status === "loading" && (
-            <div className="flex h-full flex-col items-center justify-center gap-5 px-6 pb-[env(safe-area-inset-bottom)]">
-              <HoneLoader />
-              <p className="text-sm font-medium text-white/80" role="status">
-                {copy.loading}
-              </p>
-            </div>
+            <AppLoading
+              label={copy.loading}
+              tone="dark"
+              className="min-h-0 py-0 pb-[env(safe-area-inset-bottom)]"
+            />
           )}
 
           {pdf.status === "error" && (
