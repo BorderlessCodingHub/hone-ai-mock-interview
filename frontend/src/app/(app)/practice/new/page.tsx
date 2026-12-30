@@ -38,6 +38,7 @@ import {
   MIN_INTERVIEW_TURNS,
 } from "@/types/interview";
 import { AppCard } from "@/components/app/app-card";
+import { AppLoading } from "@/components/app/app-loading";
 import { AppEmptyState } from "@/components/app/app-empty-state";
 import { AppPageHeader } from "@/components/app/app-page-header";
 import {
@@ -312,9 +313,7 @@ export default function NewSessionPage() {
   const { t } = useAppLocale();
   return (
     <AppShell>
-      <Suspense
-        fallback={<p className="text-sm text-text-base">{t.common.loading}</p>}
-      >
+      <Suspense fallback={<AppLoading label={t.common.loading} />}>
         <NewSessionContent />
       </Suspense>
     </AppShell>

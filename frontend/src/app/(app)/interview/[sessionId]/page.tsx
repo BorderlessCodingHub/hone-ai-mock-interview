@@ -2,8 +2,8 @@
 
 import { use, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { Loader2 } from "lucide-react";
 
+import { AppLoading } from "@/components/app/app-loading";
 import { useAppLocale } from "@/features/app-locale/app-locale-provider";
 
 export default function InterviewPage({
@@ -20,16 +20,8 @@ export default function InterviewPage({
   }, [sessionId, router]);
 
   return (
-    <div
-      className="manrope flex h-dvh items-center justify-center gap-2 bg-paper-white text-sm text-text-base"
-      role="status"
-      aria-live="polite"
-    >
-      <Loader2
-        className="h-6 w-6 animate-spin text-jade-deep"
-        aria-hidden="true"
-      />
-      <span>{t.interview.redirecting}</span>
+    <div className="flex h-[var(--app-height,100dvh)] bg-paper-white pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
+      <AppLoading label={t.interview.redirecting} />
     </div>
   );
 }
