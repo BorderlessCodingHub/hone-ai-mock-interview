@@ -48,13 +48,14 @@ test("practice setup shows what the picked level is judged on", async ({
   await expect(card).toHaveAttribute("data-level", "senior");
   await expect(card).toContainText("architecture and trade-offs");
   await expect(card).not.toContainText("Focus on fundamentals");
-  // Desktop lists the bullets; the phone disclosure copy stays hidden.
-  await expect(
-    card.getByText("Trade-offs and risks raised on your own").first(),
-  ).toBeVisible();
+  // The bullets fold away on desktop too, so the start button stays close.
+  const bullet = card.getByText("Trade-offs and risks raised on your own");
+  await expect(bullet).toBeHidden();
+  await card.locator("summary").click();
+  await expect(bullet).toBeVisible();
 });
 
-test("on a phone the bullets fold away under the sentence", async ({
+test("on a phone the bullets fold away under the sentence too", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });

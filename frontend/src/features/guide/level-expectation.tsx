@@ -33,8 +33,8 @@ function Bullets({
 
 /**
  * "What the interviewer expects from you" for the level picked on practice
- * setup. The sentence is always visible; on phones the bullets fold into a
- * disclosure so the start button stays close.
+ * setup. The sentence is always visible; the bullets fold into a disclosure
+ * (closed by default) so the start button stays close, laptops included.
  */
 export function LevelExpectationCard({
   level,
@@ -67,12 +67,8 @@ export function LevelExpectationCard({
         {copy.title}
       </p>
       <p className="text-ink-black">{item.sentence}</p>
-      <Bullets
-        bullets={Object.values(item.bullets)}
-        className="mt-2 hidden md:block"
-      />
-      <details className="group mt-1.5 md:hidden">
-        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1 font-medium text-jade-deep focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-jade-deep [&::-webkit-details-marker]:hidden">
+      <details className="group mt-1.5">
+        <summary className="flex min-h-11 cursor-pointer list-none md:min-h-8 items-center gap-1 font-medium text-jade-deep focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-jade-deep [&::-webkit-details-marker]:hidden">
           {copy.showMore}
           <ChevronDown
             aria-hidden="true"
