@@ -5,7 +5,11 @@ import { useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import { Flag } from "lucide-react";
 import { toast } from "sonner";
 
-import { AppErrorState, getErrorMessage } from "@/components/app/app-error-state";
+import {
+  AppErrorState,
+  getErrorMessage,
+} from "@/components/app/app-error-state";
+import { AppLoading } from "@/components/app/app-loading";
 import { useAppLocale } from "@/features/app-locale/app-locale-provider";
 import { useAuth } from "@/features/auth/session-provider";
 import { trackEvent } from "@/lib/analytics";
@@ -79,7 +83,6 @@ import { InterviewReviewPanel } from "./interview-review-panel";
 const TURN_CHECK_TIMEOUT_MS = 10_000;
 
 type LostTurn = {
-
   turn: InterviewTurnInput;
   turnId: string;
   /** The answer, when the server may not have it (it is not in the chat). */
@@ -185,11 +188,7 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
     : null;
   const showConnectionLost =
     lostTurn !== null && !isStreaming && !lostTurnOnServer?.replySaved;
-  if (
-    showConnectionLost &&
-    lostTurn.pending &&
-    !lostTurnOnServer?.humanSaved
-  ) {
+  if (showConnectionLost && lostTurn.pending && !lostTurnOnServer?.humanSaved) {
     displayMessages.push(lostTurn.pending);
   }
 
@@ -260,9 +259,7 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
             turnCount: meta.turnCount,
             maxTurns: meta.maxTurns,
             isFinished: meta.isFinished,
-            ...(meta.endedEarly != null
-              ? { endedEarly: meta.endedEarly }
-              : {}),
+            ...(meta.endedEarly != null ? { endedEarly: meta.endedEarly } : {}),
             ...(meta.reviewGenerationStatus != null
               ? {
                   reviewGenerationStatus: meta.reviewGenerationStatus,
@@ -536,9 +533,7 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
                   properties: { turns: meta.maxTurns },
                 });
                 toast.success(
-                  meta.endedEarly
-                    ? actionCopy.endedToast
-                    : copy.finishedToast,
+                  meta.endedEarly ? actionCopy.endedToast : copy.finishedToast,
                   // A replayed final turn must not toast twice.
                   { id: `interview-finished-${sessionId}` },
                 );
@@ -558,7 +553,9 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
         } catch (err) {
           watchdog.stop();
           // A stalled stream was aborted by the watchdog, not the user.
-          const kind = watchdog.stalled ? "interrupted" : classifyTurnError(err);
+          const kind = watchdog.stalled
+            ? "interrupted"
+            : classifyTurnError(err);
 
           if (kind === "aborted") return true;
 
@@ -832,11 +829,7 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
   const isEditorOpen = isEditorExpanded && !isCompleted;
 
   if (messagesQuery.isLoading) {
-    return (
-      <p className="text-sm text-text-base" role="status">
-        {copy.loading}
-      </p>
-    );
+    return <AppLoading label={copy.loading} />;
   }
 
   if (messagesQuery.error && !messagesQuery.data) {
@@ -846,11 +839,7 @@ export function InterviewChat({ sessionId }: { sessionId: string }) {
 
     return (
       <AppErrorState
-        title={
-          isNotFound
-            ? copy.notFound
-            : copy.loadFailed
-        }
+        title={isNotFound ? copy.notFound : copy.loadFailed}
         error={messagesQuery.error}
         fallbackMessage={copy.loadFailedMessage}
         onRetry={isNotFound ? undefined : () => void messagesQuery.refetch()}
