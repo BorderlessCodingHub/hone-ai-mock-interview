@@ -1,5 +1,6 @@
 "use client";
 
+import { FounderCard } from "@/components/info/founder-card";
 import { InfoHero } from "@/components/info/info-hero";
 import { SocialCards } from "@/components/info/social-cards";
 import { useSiteLocale } from "@/features/site-locale/site-locale-provider";
@@ -36,6 +37,7 @@ export default function ContactContent() {
       <InfoHero eyebrow={copy.eyebrow} title={copy.title} intro={copy.intro} />
       <section className="px-6 pb-[var(--section-gap)] md:px-10">
         <SocialCards cta={copy.cta} />
+        <FounderCard className="mt-5" />
         <div className="mx-auto mt-12 max-w-[760px] rounded-[20px] border border-[var(--color-border-hairline)] p-6 md:p-8">
           <h2 className="manrope text-lg font-medium text-ink-black">
             {copy.accountTitle}
