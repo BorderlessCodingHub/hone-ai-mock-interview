@@ -647,31 +647,36 @@ function PracticeContent() {
                     : null
                 }
               />
-              <button
-                ref={startButtonRef}
-                type="button"
-                aria-describedby={
-                  quotaExhausted ? PRACTICE_QUOTA_NOTICE_ID : undefined
-                }
-                title={offlineHint}
-                disabled={
-                  offline ||
-                  isCreatingSession ||
-                  Boolean(resumesError) ||
-                  readyResumes.length === 0 ||
-                  quotaExhausted
-                }
-                onClick={handleStartNewInterview}
-                className="flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-jade-deep px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-ink-black disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jade focus-visible:ring-offset-2"
-              >
-                {isCreatingSession ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <Plus className="h-4 w-4" />
-                )}
-                {copy.panel.startNew}
-              </button>
-              <EvaluationGuideLink className="w-full justify-center" />
+              {/* From lg up the panel scrolls on its own: the start button
+                  sticks to its bottom edge so it is reachable without
+                  scrolling on short laptop screens. */}
+              <div className="space-y-2 lg:sticky lg:bottom-0 lg:z-10 lg:-mx-4 lg:-mb-4 lg:border-t lg:border-border-hairline lg:bg-fog-white lg:px-4 lg:py-3">
+                <button
+                  ref={startButtonRef}
+                  type="button"
+                  aria-describedby={
+                    quotaExhausted ? PRACTICE_QUOTA_NOTICE_ID : undefined
+                  }
+                  title={offlineHint}
+                  disabled={
+                    offline ||
+                    isCreatingSession ||
+                    Boolean(resumesError) ||
+                    readyResumes.length === 0 ||
+                    quotaExhausted
+                  }
+                  onClick={handleStartNewInterview}
+                  className="flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-jade-deep px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-ink-black disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jade focus-visible:ring-offset-2"
+                >
+                  {isCreatingSession ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Plus className="h-4 w-4" />
+                  )}
+                  {copy.panel.startNew}
+                </button>
+                <EvaluationGuideLink className="w-full justify-center" />
+              </div>
             </div>
           </div>
 
