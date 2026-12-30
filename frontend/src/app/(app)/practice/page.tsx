@@ -29,6 +29,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { AppLoading } from "@/components/app/app-loading";
 import { useAppLocale } from "@/features/app-locale/app-locale-provider";
 import { useOfflineLock } from "@/lib/use-offline-lock";
 import { formatDate } from "@/features/app-locale/lib/format";
@@ -694,10 +695,7 @@ function PracticeContent() {
 
             <div className="divide-y divide-border-hairline">
               {isLoadingSessions ? (
-                <div className="flex items-center justify-center gap-2 py-8 text-xs text-text-base">
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  {copy.history.loading}
-                </div>
+                <AppLoading size="section" label={copy.history.loading} />
               ) : sessionsError ? (
                 <p
                   className="px-4 py-8 text-center text-xs text-(--status-critical-foreground)"
@@ -860,6 +858,9 @@ function PracticeContent() {
               sessionId={resolvedSessionId}
             />
           </div>
+        ) : isLoadingSessions || isLoadingResumes ? (
+          // Not the "upload a resume first" empty state before the data is in.
+          <AppLoading label={t.practice.panel.loading} />
         ) : resumesError ? (
           <div className="flex flex-1 items-center justify-center bg-paper-white p-8">
             <p
@@ -904,16 +905,7 @@ export default function PracticePage() {
   const { t } = useAppLocale();
   return (
     <AppShell noPadding={true}>
-      <Suspense
-        fallback={
-          <div className="flex h-dvh items-center justify-center gap-2 doc-scroll:h-auto">
-            <Loader2 className="h-6 w-6 animate-spin text-jade-deep" />
-            <span className="text-sm text-text-base">
-              {t.practice.panel.loading}
-            </span>
-          </div>
-        }
-      >
+      <Suspense fallback={<AppLoading label={t.practice.panel.loading} />}>
         <PracticeContent />
       </Suspense>
     </AppShell>
