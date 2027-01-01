@@ -7,6 +7,13 @@
 
 ## Recent Decisions (Last 60 days)
 
+### AD-027: Backfill missing review item themes once per deploy in the worker (2027-01-01)
+
+**Decision:** A BullMQ job (`review-item-theme-backfill`, own queue, concurrency 1) is queued when the worker starts, with job id `theme-backfill-{RAILWAY_DEPLOYMENT_ID}`, so every replica and restart of one deploy shares one run. It reads `theme IS NULL` items across users in batches of 25 (keyset by id), classifies each batch with one structured call to the review model (60 s timeout, model retries), keeps only `isTheme` answers, and writes with `UPDATE … WHERE theme IS NULL` (no `updatedAt` bump). At most 500 items per run; the first error logs and ends the run.
+**Reason:** Items created before themes (commit 841b3c2) show only the priority on /study. Nobody needs production DB access to fix them.
+**Trade-off:** Tokens are logged, not charged to users' monthly quota (system job). Items the model cannot classify stay null and are retried on the next deploy. Without `RAILWAY_DEPLOYMENT_ID` (local) it runs on every worker start.
+**Impact:** `ReviewRepository.listWithoutTheme` / `setThemeIfMissing`, prompt 5 in `backend/docs/prompts-catalog.md`, optional env `RAILWAY_DEPLOYMENT_ID` (set by Railway). No migration, no frontend change.
+
 ### AD-026: Hone signs its own access token; the API verifies every JWT (2026-11-06)
 
 **Decision:** After Borderless accepts the email and password, the Next.js server mints a Hone access token: HS256, `iss=hone-web`, `aud=hone-api`, `sub`=Borderless user id, `jti`, `exp` ≤ 24h, signed with `HONE_JWT_SECRET`. The Borderless token stays on the server. Express verifies signature, algorithm, issuer, audience and `exp`; logout revokes the `jti` in Redis until expiry. The unsigned `jwt.decode` parser is deleted. Legacy opaque tokens still resolve through Redis.
