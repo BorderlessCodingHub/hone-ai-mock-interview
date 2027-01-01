@@ -25,6 +25,23 @@ export function toSentenceCase(text: string | null | undefined): string {
 const normalizeLabel = (text: string) =>
   text.normalize("NFKC").toLocaleLowerCase().replace(/\s+/g, " ").trim();
 
+/** normalizeLabel that also ignores accents ("Domínio" = "dominio"). */
+const foldLabel = (text: string) =>
+  normalizeLabel(text).normalize("NFD").replace(/\p{Diacritic}/gu, "");
+
+/**
+ * The theme label shown above a study card, or undefined when there is none
+ * or it only repeats the card title (case- and accent-insensitive), e.g. theme
+ * "Modelagem de domínio" over the title "Modelagem de domínio".
+ */
+export function getVisibleThemeLabel(
+  themeLabel: string | null | undefined,
+  title: string,
+): string | undefined {
+  if (!themeLabel?.trim()) return undefined;
+  return foldLabel(themeLabel) === foldLabel(title) ? undefined : themeLabel;
+}
+
 /**
  * Labels for the topic learning loop: the topic is the heading and the angle,
  * the facet that exposed the gap, is what to reinforce. No reinforce line

@@ -4,6 +4,7 @@ import {
   formatTopicAngleLabel,
   getTopicCardLabels,
   getTopicLoopLabels,
+  getVisibleThemeLabel,
   toSentenceCase,
 } from "./format-topic-angle";
 
@@ -77,6 +78,35 @@ describe("getTopicCardLabels", () => {
       eyebrow: null,
       title: "Write-path invalidation",
     });
+  });
+});
+
+describe("getVisibleThemeLabel", () => {
+  it("keeps a theme that differs from the title", () => {
+    expect(getVisibleThemeLabel("Design de APIs", "Idempotency keys")).toBe(
+      "Design de APIs",
+    );
+    expect(getVisibleThemeLabel("API design", "Idempotency keys")).toBe(
+      "API design",
+    );
+  });
+
+  it("hides a theme that repeats the title, ignoring case and accents", () => {
+    expect(
+      getVisibleThemeLabel("Modelagem de domínio", "Modelagem de domínio"),
+    ).toBeUndefined();
+    expect(
+      getVisibleThemeLabel("Modelagem de domínio", "modelagem de dominio"),
+    ).toBeUndefined();
+    expect(
+      getVisibleThemeLabel("Domain modeling", "  DOMAIN   modeling "),
+    ).toBeUndefined();
+    expect(getVisibleThemeLabel("Cache", "Caché")).toBeUndefined();
+  });
+
+  it("returns undefined without a theme", () => {
+    expect(getVisibleThemeLabel(undefined, "Caching")).toBeUndefined();
+    expect(getVisibleThemeLabel("  ", "Caching")).toBeUndefined();
   });
 });
 

@@ -11,7 +11,10 @@ import {
   TranslatingBadge,
   TranslatingText,
 } from "@/features/study/content-translation-ui";
-import { getTopicLoopLabels } from "@/features/study/lib/format-topic-angle";
+import {
+  getTopicLoopLabels,
+  getVisibleThemeLabel,
+} from "@/features/study/lib/format-topic-angle";
 import { ReviewPriorityIndicator } from "@/features/study/review-priority-indicator";
 import { RoadmapCardSummary } from "@/features/study/roadmap/roadmap-card-summary";
 import { studyRoadmapHref } from "@/features/study/roadmap/roadmap-state";
@@ -57,7 +60,11 @@ export function StudyItemCard({
   const confirmDialog = useConfirmDialog();
   const isActive = item.status === "active";
   const { title, reinforce } = getTopicLoopLabels(item.topic, item.angle);
-  const theme = item.theme ? t.study.themes[item.theme] : undefined;
+  // No theme line when it only repeats the title ("Modelagem de domínio").
+  const theme = getVisibleThemeLabel(
+    item.theme ? t.study.themes[item.theme] : undefined,
+    title,
+  );
   const question = item.weakAnswer?.question.trim();
   const copy = t.study.roadmap;
 
