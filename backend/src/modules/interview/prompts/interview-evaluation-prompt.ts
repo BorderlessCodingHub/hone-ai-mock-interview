@@ -12,7 +12,7 @@ import {
   buildInterviewLocalePromptBlock,
   type InterviewLocale,
 } from "@/shared/interview-locale/interview-locale";
-import { THEMES } from "@/shared/interview-themes/interview-themes";
+import { buildThemeRuleForPrompt } from "@/shared/interview-themes/interview-themes";
 
 export const EVALUATION_ROLE_HEADER = "## Role";
 export const EVALUATION_TRANSCRIPT_HEADER = "## Interview transcript";
@@ -123,8 +123,7 @@ function buildTopicsBlock(): string {
   return `${EVALUATION_TOPICS_HEADER}
 List the distinct topics the interviewer asked about, in the order they came up (at most ${MAX_EVALUATION_TOPICS}).
 For each topic:
-- theme: exactly one value from this list, copied as is. Never invent a theme; pick the closest one.
-  ${THEMES.join(", ")}
+${buildThemeRuleForPrompt()}
 - topic: short human label of the subject (2-5 words, sentence case).
 - outcome:
   - "covered": answered correctly with adequate depth for the level.

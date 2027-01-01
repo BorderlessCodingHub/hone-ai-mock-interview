@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { THEMES } from "@/shared/interview-themes/interview-themes";
+import {
+  THEME_DESCRIPTIONS,
+  THEMES,
+  buildThemeRuleForPrompt,
+} from "@/shared/interview-themes/interview-themes";
 
 import {
   buildReviewItemThemeClassifierPrompt,
@@ -30,13 +34,13 @@ describe("buildReviewItemThemeClassifierPrompt", () => {
     expect(instructions).toBeGreaterThan(items);
   });
 
-  it("lists every theme and the generator's theme rule", () => {
+  it("lists every theme with its description, as the generator does", () => {
     const prompt = buildReviewItemThemeClassifierPrompt([item]);
 
-    expect(prompt).toContain(THEMES.join(", "));
-    expect(prompt).toContain(
-      "exactly one value from this list, copied as is (never invent one; pick the closest)",
-    );
+    expect(prompt).toContain(buildThemeRuleForPrompt());
+    for (const theme of THEMES) {
+      expect(prompt).toContain(`- ${theme}: ${THEME_DESCRIPTIONS[theme]}`);
+    }
   });
 
   it("sends id, topic, angle and description of each item as JSON", () => {

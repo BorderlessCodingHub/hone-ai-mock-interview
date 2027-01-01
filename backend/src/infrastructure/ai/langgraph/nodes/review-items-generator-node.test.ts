@@ -107,7 +107,7 @@ describe("createReviewItemsGeneratorNode", () => {
     ]);
     expect(
       humanMessageContentFromInvokeArg(invoke.mock.calls[0]?.[0]),
-    ).toContain("- theme: exactly one value from this list");
+    ).toContain("- theme: exactly one id from this list");
   });
 
   it("renders existing review items JSON without LangChain template variable errors", async () => {

@@ -12,6 +12,7 @@ import {
   buildInterviewLocalePromptBlock,
   LANGUAGE_SECTION_HEADER,
 } from "@/shared/interview-locale/interview-locale";
+import { buildThemeRuleForPrompt } from "@/shared/interview-themes/interview-themes";
 
 const sampleResumeSummary = {
   personal_info: { name: "Jane", title: "Engineer", about: "" },
@@ -20,6 +21,20 @@ const sampleResumeSummary = {
   projects: [],
   certifications: [],
 };
+
+describe("buildReviewItemsGeneratorPrompt themes", () => {
+  it("asks for a theme with the shared described list", () => {
+    const prompt = buildReviewItemsGeneratorPrompt({
+      transcript: "Human: hi",
+      existingItems: [],
+      structuredSummary: sampleResumeSummary,
+      level: "mid",
+    });
+
+    expect(prompt).toContain(buildThemeRuleForPrompt());
+    expect(prompt).toContain("- machine-learning: ");
+  });
+});
 
 describe("buildReviewItemsGeneratorPrompt interviewLocale", () => {
   const baseParams = {

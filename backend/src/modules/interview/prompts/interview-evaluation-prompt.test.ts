@@ -6,7 +6,7 @@ import { REVIEW_LEVEL_BAR } from "@/modules/interview/prompts/review-items-gener
 import { RUBRIC_CRITERIA } from "@/modules/interview/validations/interview-evaluation-schemas";
 import type { StructuredSummary } from "@/modules/resumes/validations/resume-schemas";
 import { buildInterviewLocalePromptBlock } from "@/shared/interview-locale/interview-locale";
-import { THEMES } from "@/shared/interview-themes/interview-themes";
+import { buildThemeRuleForPrompt } from "@/shared/interview-themes/interview-themes";
 
 import {
   buildInterviewEvaluationPrompt,
@@ -48,7 +48,7 @@ describe("buildInterviewEvaluationPrompt", () => {
     const prompt = buildInterviewEvaluationPrompt(baseParams);
 
     expect(prompt).toContain(EVALUATION_TOPICS_HEADER);
-    expect(prompt).toContain(THEMES.join(", "));
+    expect(prompt).toContain(buildThemeRuleForPrompt());
     for (const outcome of ["covered", "partial", "missed", "skipped"]) {
       expect(prompt).toContain(`"${outcome}"`);
     }

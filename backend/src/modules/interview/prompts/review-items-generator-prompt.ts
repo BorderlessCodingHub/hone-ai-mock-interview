@@ -10,7 +10,7 @@ import {
   buildInterviewLocalePromptBlock,
   type InterviewLocale,
 } from "@/shared/interview-locale/interview-locale";
-import { THEMES } from "@/shared/interview-themes/interview-themes";
+import { buildThemeRuleForPrompt } from "@/shared/interview-themes/interview-themes";
 
 export const PERSONA_SECTION_HEADER = "## Role";
 export const TRANSCRIPT_SECTION_HEADER = "## Interview transcript";
@@ -88,8 +88,7 @@ A skipped question is not evidence of a wrong answer; at most, its topic may bec
 - topic: short subject label (1–4 words), e.g. "Caching".
 - angle: the specific interview probe/facet that exposed the gap (2–8 words), e.g. "write-path invalidation".
   Do not use vague angles like "general" or "basics" for new items.
-- theme: exactly one value from this list, copied as is (never invent one; pick the closest):
-  ${THEMES.join(", ")}
+${buildThemeRuleForPrompt()}
 - description: coaching narrative — what to practice and why.
 - question: the interviewer question that exposed this gap, copied verbatim from the transcript in its original language (never translated or rephrased). Use null when the gap does not come from one specific question.
 - New (topic, angle) not in existing list: create with a priority calibrated to the interview level bar above:
