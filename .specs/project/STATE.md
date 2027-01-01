@@ -7,6 +7,13 @@
 
 ## Recent Decisions (Last 60 days)
 
+### AD-028: Described themes, three new ids and a strict enum for every theme the model returns (2027-01-01)
+
+**Decision:** Each of the fixed themes has a one-line description (`THEME_DESCRIPTIONS`) that also says where close cases go; every prompt that asks for a theme renders it through `buildThemeRuleForPrompt()`. New ids `mobile-development`, `data-engineering`, `machine-learning` (classic ML / data science; LLM, agent and RAG work stays `ai-llm-engineering`), 27 in total; no id renamed or removed. The schemas sent to the model use `z.enum(THEMES)`: `@langchain/openai` 1.4.x sends `json_schema` with `strict: true`, so OpenAI cannot return another value; the lenient parse + `isTheme` stays as a safety net. An offline eval (`bun run eval:themes`, 77 labeled cases) measures accuracy.
+**Reason:** A bare list of 24 slugs left close pairs (system design vs architecture vs distributed systems, observability vs reliability…) to guesswork, had no home for mobile, data or ML gaps, and an invented theme silently became null.
+**Trade-off:** Longer prompts (~1k more input tokens per call). A strict-mode violation would now fail the call instead of dropping one theme (OpenAI guarantees it does not happen). The eval costs real tokens and runs by hand.
+**Impact:** `shared/interview-themes`, the generator / evaluation / backfill prompts and schemas, PT/EN labels in `frontend/.../messages/{pt,en}/study.ts`, prompts catalog.
+
 ### AD-027: Backfill missing review item themes once per deploy in the worker (2027-01-01)
 
 **Decision:** A BullMQ job (`review-item-theme-backfill`, own queue, concurrency 1) is queued when the worker starts, with job id `theme-backfill-{RAILWAY_DEPLOYMENT_ID}`, so every replica and restart of one deploy shares one run. It reads `theme IS NULL` items across users in batches of 25 (keyset by id), classifies each batch with one structured call to the review model (60 s timeout, model retries), keeps only `isTheme` answers, and writes with `UPDATE … WHERE theme IS NULL` (no `updatedAt` bump). At most 500 items per run; the first error logs and ends the run.
