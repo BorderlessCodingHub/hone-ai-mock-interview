@@ -79,6 +79,9 @@ export const serverEnv = {
 
   // Transcription uploads
   TRANSCRIBE_MAX_BYTES: z.coerce.number().default(5_242_880), // 5 MB
+
+  // Set by Railway on every deploy; scopes once-per-deploy worker jobs
+  RAILWAY_DEPLOYMENT_ID: z.string().min(1).optional(),
 } as const;
 
 export const serverEnvSchema = z.object(serverEnv).transform((data) => ({

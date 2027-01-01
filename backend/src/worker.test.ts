@@ -19,6 +19,22 @@ vi.mock("@/infrastructure/queue/coverage-extraction-queue", () => ({
   COVERAGE_EXTRACTION_QUEUE_NAME: "coverage-extraction",
 }));
 
+const { enqueueThemeBackfill } = vi.hoisted(() => ({
+  enqueueThemeBackfill: vi.fn(async () => {}),
+}));
+
+vi.mock("@/infrastructure/queue/review-item-theme-backfill-queue", () => ({
+  REVIEW_ITEM_THEME_BACKFILL_QUEUE_NAME: "review-item-theme-backfill",
+  enqueueReviewItemThemeBackfill: enqueueThemeBackfill,
+}));
+
+vi.mock(
+  "@/factories/review-items/review-item-theme-backfill-service-factory",
+  () => ({
+    makeReviewItemThemeBackfillService: vi.fn(() => ({ run: vi.fn() })),
+  }),
+);
+
 vi.mock("@/factories/resumes/resume-service-factory", () => ({
   makeResumeService: vi.fn(() => ({ process: vi.fn() })),
 }));
@@ -54,8 +70,13 @@ import {
   processCoverageExtractionJob,
   processResumeJob,
   processReviewJob,
+  processThemeBackfillJob,
   processWeakAnswerJob,
+  scheduleThemeBackfill,
 } from "./worker";
+
+// Read before any test: afterEach(vi.restoreAllMocks) clears call history.
+const themeBackfillQueuedAtStartup = enqueueThemeBackfill.mock.calls.length;
 
 describe("processResumeJob", () => {
   afterEach(() => {
@@ -421,6 +442,45 @@ describe("logCoverageExtractionJobResult", () => {
 
     expect(warnSpy).toHaveBeenCalledWith(
       "Coverage extraction job job-2 skipped (session session-2): already_processed",
+    );
+  });
+});
+
+describe("theme backfill", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("queues the backfill once when the worker starts", () => {
+    expect(themeBackfillQueuedAtStartup).toBe(1);
+  });
+
+  it("delegates the job to the backfill service", async () => {
+    const result = {
+      status: "done" as const,
+      batches: 1,
+      scanned: 2,
+      themed: 2,
+      unresolved: 0,
+      promptTokens: 10,
+      completionTokens: 2,
+    };
+    const run = vi.fn().mockResolvedValue(result);
+
+    await expect(processThemeBackfillJob({ run })).resolves.toEqual(result);
+    expect(run).toHaveBeenCalledOnce();
+  });
+
+  it("logs and swallows a failure to queue the backfill", async () => {
+    const errorSpy = vi.spyOn(logger, "error").mockImplementation(() => {});
+
+    await expect(
+      scheduleThemeBackfill(async () => {
+        throw new Error("redis down");
+      }),
+    ).resolves.toBeUndefined();
+
+    expect(errorSpy).toHaveBeenCalledWith(
+      "Review item theme backfill could not be queued",
+      { error: "redis down" },
     );
   });
 });

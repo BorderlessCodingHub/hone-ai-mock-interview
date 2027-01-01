@@ -9,12 +9,17 @@ import { REVIEW_GENERATION_QUEUE_NAME } from "@/infrastructure/queue/review-gene
 import type { ReviewGenerationJobData } from "@/modules/interview/protocols/review-generation-queue";
 import { COVERAGE_EXTRACTION_QUEUE_NAME } from "@/infrastructure/queue/coverage-extraction-queue";
 import type { CoverageExtractionJobData } from "@/infrastructure/queue/coverage-extraction-queue";
+import {
+  REVIEW_ITEM_THEME_BACKFILL_QUEUE_NAME,
+  enqueueReviewItemThemeBackfill,
+} from "@/infrastructure/queue/review-item-theme-backfill-queue";
 import { WEAK_ANSWER_QUEUE_NAME } from "@/infrastructure/queue/weak-answer-queue";
 import type { WeakAnswerJobData } from "@/infrastructure/queue/weak-answer-queue";
 import { makeCoverageExtractionService } from "@/factories/interview/coverage-extraction-service-factory";
 import { makeResumeService } from "@/factories/resumes/resume-service-factory";
 import { makeReviewGenerationService } from "@/factories/interview/review-generation-service-factory";
 import { makeWeakAnswerGenerationService } from "@/factories/interview/weak-answer-generation-service-factory";
+import { makeReviewItemThemeBackfillService } from "@/factories/review-items/review-item-theme-backfill-service-factory";
 import { SessionRepository } from "@/modules/interview/repository/session-repository";
 import type {
   ReviewGenerationProcessResult,
@@ -22,6 +27,10 @@ import type {
 } from "@/modules/interview/service/review-generation-service";
 import type { CoverageExtractionResult } from "@/modules/interview/service/coverage-extraction-service";
 import type { WeakAnswerGenerationResult } from "@/modules/interview/service/weak-answer-generation-service";
+import type {
+  ReviewItemThemeBackfillService,
+  ThemeBackfillResult,
+} from "@/modules/review-items/service/review-item-theme-backfill-service";
 import type {
   ResumeProcessResult,
   ResumeService,
@@ -53,6 +62,28 @@ export async function processCoverageExtractionJob(
   },
 ): Promise<CoverageExtractionResult> {
   return coverageExtractionService.process(sessionId);
+}
+
+export async function processThemeBackfillJob(
+  themeBackfillService: Pick<ReviewItemThemeBackfillService, "run">,
+): Promise<ThemeBackfillResult> {
+  return themeBackfillService.run();
+}
+
+/**
+ * Queues the once-per-deploy theme backfill without holding up startup; a
+ * Redis error is logged and the other workers keep running.
+ */
+export async function scheduleThemeBackfill(
+  enqueue: () => Promise<void>,
+): Promise<void> {
+  try {
+    await enqueue();
+  } catch (error) {
+    logger.error("Review item theme backfill could not be queued", {
+      error: error instanceof Error ? error.message : String(error),
+    });
+  }
 }
 
 const MAX_CAUSE_DEPTH = 5;
@@ -243,6 +274,7 @@ const resumeService = makeResumeService();
 const reviewGenerationService = makeReviewGenerationService();
 const weakAnswerGenerationService = makeWeakAnswerGenerationService();
 const coverageExtractionService = makeCoverageExtractionService();
+const themeBackfillService = makeReviewItemThemeBackfillService();
 const sessionRepository = new SessionRepository();
 
 const worker = new Worker<ResumeJobData>(
@@ -385,7 +417,32 @@ coverageExtractionWorker.on("failed", (job, error) => {
   );
 });
 
+// Its own queue and worker (concurrency 1), so the backfill never waits on
+// or delays the user-facing queues above.
+const themeBackfillWorker = new Worker(
+  REVIEW_ITEM_THEME_BACKFILL_QUEUE_NAME,
+  async (job) => {
+    logger.info("Processing review item theme backfill job", {
+      jobId: job.id,
+    });
+    await processThemeBackfillJob(themeBackfillService);
+  },
+  {
+    connection,
+    concurrency: 1,
+  },
+);
+
+themeBackfillWorker.on("failed", (job, error) => {
+  logger.error(
+    `Review item theme backfill job ${job?.id ?? "unknown"} crashed unexpectedly: ${error.message}`,
+  );
+});
+
+void scheduleThemeBackfill(enqueueReviewItemThemeBackfill);
+
 logger.info("Resume worker started");
 logger.info("Review generation worker started");
 logger.info("Weak answer worker started");
 logger.info("Coverage extraction worker started");
+logger.info("Review item theme backfill worker started");
