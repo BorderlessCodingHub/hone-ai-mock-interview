@@ -1,6 +1,12 @@
 import prisma from "@/infrastructure/database";
 import type { ReviewItemRecord } from "@/modules/interview/types/review-item-record";
 import type { ReviewPriority } from "@/modules/interview/validations/interview-schemas";
+import type { ReviewItemForThemeClassification } from "@/modules/review-items/prompts/review-item-theme-classifier-prompt";
+import type {
+  IReviewItemThemeStore,
+  ListWithoutThemeParams,
+} from "@/modules/review-items/protocols/review-item-theme-store";
+import type { Theme } from "@/shared/interview-themes/interview-themes";
 import type {
   ReviewItem as PrismaReviewItem,
   ReviewItemStatus,
@@ -62,7 +68,7 @@ export type ListRelevantForGenerationParams = {
   pinnedLimit: number;
 };
 
-export class ReviewRepository {
+export class ReviewRepository implements IReviewItemThemeStore {
   async listByUserId(userId: number): Promise<ReviewItemRecord[]> {
     const rows = await prisma.reviewItem.findMany({
       where: { userId },
@@ -303,6 +309,37 @@ export class ReviewRepository {
       orderBy: [{ createdAt: "asc" }, { id: "asc" }],
     });
     return rows.map(toReviewItemRecord);
+  }
+
+  /**
+   * Items without a theme across all users, by id (keyset cursor), for the
+   * theme backfill. Only the fields the classifier reads.
+   */
+  async listWithoutTheme(
+    params: ListWithoutThemeParams,
+  ): Promise<ReviewItemForThemeClassification[]> {
+    return prisma.reviewItem.findMany({
+      where: {
+        theme: null,
+        ...(params.afterId ? { id: { gt: params.afterId } } : {}),
+      },
+      orderBy: { id: "asc" },
+      take: params.limit,
+      select: { id: true, topic: true, angle: true, description: true },
+    });
+  }
+
+  /**
+   * Sets the theme only while it is null: a stored theme is never replaced,
+   * and `updatedAt` is left alone so the study list order does not change.
+   */
+  async setThemeIfMissing(id: string, theme: Theme): Promise<boolean> {
+    // Raw SQL: Prisma would bump the @updatedAt column on any update.
+    const count = await prisma.$executeRaw`
+      UPDATE "review_items"
+      SET "theme" = ${theme}
+      WHERE "id" = ${id} AND "theme" IS NULL`;
+    return count > 0;
   }
 
   /**

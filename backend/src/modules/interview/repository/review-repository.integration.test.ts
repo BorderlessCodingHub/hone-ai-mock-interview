@@ -499,4 +499,85 @@ describe("ReviewRepository.listRelevantForGeneration (integration)", () => {
     expect(result).toHaveLength(2);
     expect(result.every((item) => item.userId === user.id)).toBe(true);
   });
+
+  describe("theme backfill", () => {
+    async function seedItems() {
+      const { user, session } = await seedSession();
+      const base = {
+        userId: user.id,
+        sessionId: session.id,
+        description: "Practice it",
+        priority: ReviewPriority.medium,
+      };
+      const legacyA = await repository.upsert({
+        ...base,
+        topic: "Caching",
+        angle: "hot keys",
+      });
+      const legacyB = await repository.upsert({
+        ...base,
+        topic: "Testing",
+        angle: "mocks",
+      });
+      const themed = await repository.upsert({
+        ...base,
+        topic: "SSE",
+        angle: "reconnects",
+        theme: "protocols-realtime",
+      });
+      return { legacyA, legacyB, themed };
+    }
+
+    it("listWithoutTheme pages through items without a theme by id", async () => {
+      const { legacyA, legacyB } = await seedItems();
+      const [firstId, secondId] = [legacyA.id, legacyB.id].sort();
+
+      const first = await repository.listWithoutTheme({
+        afterId: null,
+        limit: 1,
+      });
+      expect(first).toEqual([
+        {
+          id: firstId,
+          topic: expect.any(String),
+          angle: expect.any(String),
+          description: "Practice it",
+        },
+      ]);
+
+      const second = await repository.listWithoutTheme({
+        afterId: firstId!,
+        limit: 10,
+      });
+      expect(second.map((item) => item.id)).toEqual([secondId]);
+    });
+
+    it("setThemeIfMissing fills a null theme without bumping updatedAt", async () => {
+      const { legacyA } = await seedItems();
+
+      const written = await repository.setThemeIfMissing(
+        legacyA.id,
+        "caching",
+      );
+
+      const row = await prisma.reviewItem.findUniqueOrThrow({
+        where: { id: legacyA.id },
+      });
+      expect(written).toBe(true);
+      expect(row.theme).toBe("caching");
+      expect(row.updatedAt).toEqual(legacyA.updatedAt);
+    });
+
+    it("setThemeIfMissing never overwrites a stored theme", async () => {
+      const { themed } = await seedItems();
+
+      const written = await repository.setThemeIfMissing(themed.id, "testing");
+
+      const row = await prisma.reviewItem.findUniqueOrThrow({
+        where: { id: themed.id },
+      });
+      expect(written).toBe(false);
+      expect(row.theme).toBe("protocols-realtime");
+    });
+  });
 });
