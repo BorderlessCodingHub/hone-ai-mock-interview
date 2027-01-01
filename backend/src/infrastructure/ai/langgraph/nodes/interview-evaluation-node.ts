@@ -10,6 +10,7 @@ import {
 } from "@/modules/interview/prompts/interview-evaluation-prompt";
 import {
   interviewEvaluationModelOutputSchema,
+  interviewEvaluationStructuredOutputSchema,
   normalizeEvaluationOutput,
   type InterviewEvaluationGeneratorOutput,
 } from "@/modules/interview/validations/interview-evaluation-schemas";
@@ -30,7 +31,7 @@ export function createInterviewEvaluationNode(
   const structuredModel =
     deps.structuredModel ??
     (deps.model ?? createReviewModel()).withStructuredOutput(
-      interviewEvaluationModelOutputSchema,
+      interviewEvaluationStructuredOutputSchema,
     );
 
   return async function interviewEvaluationNode(

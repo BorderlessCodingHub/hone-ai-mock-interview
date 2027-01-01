@@ -8,6 +8,7 @@ import {
   type ExistingReviewItemForPrompt,
 } from "@/modules/interview/prompts/review-items-generator-prompt";
 import {
+  reviewItemsGeneratorModelOutputSchema,
   reviewItemsGeneratorOutputSchema,
   type InterviewLevel,
   type ReviewItemsGeneratorOutput,
@@ -40,7 +41,7 @@ export function createReviewItemsGeneratorNode(
   const structuredModel =
     deps.structuredModel ??
     (deps.model ?? createReviewModel()).withStructuredOutput(
-      reviewItemsGeneratorOutputSchema,
+      reviewItemsGeneratorModelOutputSchema,
     );
 
   return async function reviewItemsGeneratorNode(

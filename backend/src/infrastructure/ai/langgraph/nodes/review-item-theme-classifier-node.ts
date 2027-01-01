@@ -8,16 +8,30 @@ import {
   buildReviewItemThemeClassifierPrompt,
   type ReviewItemForThemeClassification,
 } from "@/modules/review-items/prompts/review-item-theme-classifier-prompt";
+import { themeSchema } from "@/shared/interview-themes/interview-themes";
 
 /**
- * The theme is a plain string, not an enum, so one bad value does not fail
- * the whole batch; the adapter keeps only valid themes.
+ * Parsed with theme as a plain string, so one bad value does not fail the
+ * whole batch; the adapter keeps only valid themes.
  */
 export const reviewItemThemeClassifierOutputSchema = z.object({
   items: z.array(
     z.object({
       id: z.string(),
       theme: z.string(),
+    }),
+  ),
+});
+
+/**
+ * Sent to the model: strict json_schema (withStructuredOutput default for
+ * gpt-5+ models) limits theme to the THEMES enum.
+ */
+export const reviewItemThemeClassifierModelOutputSchema = z.object({
+  items: z.array(
+    z.object({
+      id: z.string(),
+      theme: themeSchema,
     }),
   ),
 });
@@ -48,7 +62,7 @@ export function createReviewItemThemeClassifierNode(
   const structuredModel =
     deps.structuredModel ??
     (deps.model ?? createReviewModel()).withStructuredOutput(
-      reviewItemThemeClassifierOutputSchema,
+      reviewItemThemeClassifierModelOutputSchema,
       { name: "review_item_themes" },
     );
 

@@ -92,6 +92,22 @@ export const interviewEvaluationModelOutputSchema = z.object({
   ),
 });
 
+/**
+ * The schema sent to the model: the same shape, with theme as the THEMES enum.
+ * OpenAI strict json_schema then cannot return another theme; the output is
+ * still parsed with the looser schema above and normalized.
+ */
+export const interviewEvaluationStructuredOutputSchema =
+  interviewEvaluationModelOutputSchema.extend({
+    topics: z.array(
+      z.object({
+        theme: themeSchema,
+        topic: z.string(),
+        outcome: topicOutcomeSchema,
+      }),
+    ),
+  });
+
 export type InterviewEvaluationModelOutput = z.infer<
   typeof interviewEvaluationModelOutputSchema
 >;

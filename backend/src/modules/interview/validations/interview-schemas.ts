@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { CANDIDATE_ACTIONS } from "@/modules/interview/constants/candidate-actions";
 import { interviewLocaleSchema } from "@/shared";
+import { themeSchema } from "@/shared/interview-themes/interview-themes";
 
 export const interviewLevelSchema = z.enum(["entry", "mid", "senior"]);
 
@@ -75,8 +76,9 @@ export const reviewPrioritySchema = z.enum(["low", "medium", "high"]);
 const reviewItemSchema = z.object({
   topic: z.string().trim().min(1, "Topic is required"),
   angle: z.string().trim().min(1, "Angle is required"),
-  // A plain string, not the THEMES enum: an unknown theme becomes null in the
-  // generator node instead of failing the whole review.
+  // Parsed as a plain string, not the THEMES enum: an unknown theme becomes
+  // null in the generator node instead of failing the whole review. The model
+  // itself gets the enum (reviewItemsGeneratorModelOutputSchema).
   theme: z.string().trim().nullish(),
   description: z.string().trim().min(1, "Description is required"),
   priority: reviewPrioritySchema,
@@ -87,6 +89,15 @@ const reviewItemSchema = z.object({
 
 export const reviewItemsGeneratorOutputSchema = z.object({
   items: z.array(reviewItemSchema),
+});
+
+/**
+ * The schema sent to the model. withStructuredOutput uses OpenAI strict
+ * json_schema, so theme can only be one of THEMES; the output is still parsed
+ * with the looser reviewItemsGeneratorOutputSchema and checked with isTheme.
+ */
+export const reviewItemsGeneratorModelOutputSchema = z.object({
+  items: z.array(reviewItemSchema.extend({ theme: themeSchema })),
 });
 
 export const answerEvaluationSchema = z.enum([
