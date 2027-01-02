@@ -41,12 +41,16 @@ test("Study opens the roadmap from the card's primary action", async ({
   const card = page
     .getByRole("listitem")
     .filter({ hasText: "Idempotency keys" });
-  const study = card.getByRole("link", { name: 'Study "Idempotency keys"' });
+  // The card's title is the angle, as on the feedback study list.
+  const study = card.getByRole("link", {
+    name: 'Study "Detecting a repeated payment request"',
+  });
   await expect(study).toBeVisible();
-  // Study is the card's only action; practice lives on the topic page.
   await expect(
-    card.getByRole("button", { name: 'Practice "Idempotency keys"' }),
-  ).toHaveCount(0);
+    card.getByRole("button", {
+      name: 'Practice "Detecting a repeated payment request"',
+    }),
+  ).toBeVisible();
   await study.click();
 
   await expect(page).toHaveURL(/\/study\/topic\/rv-idem$/);
