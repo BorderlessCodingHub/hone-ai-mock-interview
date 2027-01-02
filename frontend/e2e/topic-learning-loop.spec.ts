@@ -43,43 +43,38 @@ export async function openLoop(
   return { calls, unhandled };
 }
 
-test("the study card is lean: topic, what to reinforce, the real question and Study", async ({
+test("the study card matches the feedback card: topic, angle, description and three actions", async ({
   page,
 }) => {
-  const { unhandled } = await openLoop(page, "/study");
+  const { unhandled, calls } = await openLoop(page, "/study");
 
-  const linked = page.getByTestId("study-item-card").filter({
+  const card = page.getByTestId("study-item-card").filter({
     hasText: "Idempotency keys",
   });
-  // Theme · priority, the topic as the heading, then the angle to reinforce.
-  await expect(linked.getByTestId("study-item-theme")).toHaveText("API design");
-  await expect(linked.getByRole("heading", { level: 2 })).toHaveText(
-    "Idempotency keys",
+  // The topic as eyebrow, the angle as the heading, then the description.
+  await expect(card.getByText("Idempotency keys", { exact: true })).toBeVisible();
+  await expect(card.getByRole("heading", { level: 2 })).toHaveText(
+    "Detecting a repeated payment request",
   );
-  await expect(linked.getByTestId("study-item-reinforce")).toHaveText(
-    "Reinforce: Detecting a repeated payment request",
+  await expect(card).toContainText(
+    "couldn't explain how a repeated payment request is detected",
   );
-  await expect(linked.getByTestId("study-item-question")).toContainText(
-    "how do you make sure the customer is charged only once?",
-  );
-  await expect(linked.getByRole("link", { name: /Study/ })).toBeVisible();
-  // One action: practice and "Mark learned" moved to the topic page.
-  await expect(linked.getByRole("button", { name: /Practice/ })).toHaveCount(0);
-  await expect(
-    linked.getByRole("button", { name: /Mark .* learned/ }),
-  ).toHaveCount(0);
+  await expect(card.getByRole("link", { name: /Study/ })).toBeVisible();
+  await expect(card.getByRole("button", { name: /Practice/ })).toBeVisible();
 
-  // An older topic without a linked answer simply has no question line.
-  const unlinked = page.getByTestId("study-item-card").filter({
+  // Cards in a row share its height, so the actions line up.
+  const other = page.getByTestId("study-item-card").filter({
     hasText: "Distributed tracing",
   });
-  await expect(unlinked.getByTestId("study-item-question")).toHaveCount(0);
-
-  // Cards keep their own height: the shorter one does not stretch.
-  const [a, b] = await Promise.all([linked.boundingBox(), unlinked.boundingBox()]);
+  const [a, b] = await Promise.all([card.boundingBox(), other.boundingBox()]);
   if (a && b && Math.abs(a.y - b.y) < 1) {
-    expect(b.height).toBeLessThan(a.height);
+    expect(b.height).toBeCloseTo(a.height, 0);
   }
+
+  await card.getByRole("button", { name: /Mark .* learned/ }).click();
+  await expect
+    .poll(() => calls.statusChanges)
+    .toEqual([{ id: "rv-idem", body: { status: "learned" } }]);
   expect(unhandled).toEqual([]);
 });
 

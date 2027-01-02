@@ -66,7 +66,7 @@ function removeFromSelection(
 export function StudyHubContent() {
   const { t } = useAppLocale();
   const startReviewSession = useStartReviewSession();
-  const { offline } = useOfflineLock();
+  const { offline, hint: offlineHint } = useOfflineLock();
   const updateStatus = useUpdateReviewItemStatus();
   const deleteReviewItem = useDeleteReviewItem();
   const deleteWeakAnswer = useDeleteWeakAnswer();
@@ -137,6 +137,11 @@ export function StudyHubContent() {
 
   function handleReactivate(itemId: string) {
     updateStatus.mutate({ itemId, status: "active" });
+  }
+
+  function handleMarkLearned(itemId: string) {
+    removeFromSelection(setSelectedIds, itemId);
+    updateStatus.mutate({ itemId, status: "learned" });
   }
 
   function handleDelete(itemId: string) {
@@ -264,7 +269,7 @@ export function StudyHubContent() {
             // Columns follow the hub's width (it shares the row with the
             // history sidebar), not the viewport.
             <div className="@container">
-              <ul className="grid list-none items-start gap-4 @xl:grid-cols-2 @5xl:grid-cols-3">
+              <ul className="grid list-none gap-4 @xl:grid-cols-2 @5xl:grid-cols-3">
                 {items.map((item, index) => (
                   <StudyItemCard
                     key={item.id}
@@ -288,6 +293,23 @@ export function StudyHubContent() {
                         ? () => void handleDelete(item.id)
                         : undefined
                     }
+                    onPractice={
+                      !offline &&
+                      !isItemPending(item.id) &&
+                      !startReviewSession.isStarting
+                        ? () => void startReviewSession.start([item.id])
+                        : undefined
+                    }
+                    onMarkLearned={
+                      !offline &&
+                      !isItemPending(item.id) &&
+                      !startReviewSession.isStartingItem(item.id)
+                        ? () => void handleMarkLearned(item.id)
+                        : undefined
+                    }
+                    isStarting={startReviewSession.isStartingItem(item.id)}
+                    quotaExhausted={quotaExhausted}
+                    actionHint={offlineHint}
                   />
                 ))}
               </ul>

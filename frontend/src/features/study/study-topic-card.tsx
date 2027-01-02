@@ -52,6 +52,8 @@ type StudyTopicCardProps = {
   /** Position in the list, to stagger the translation shimmer. */
   index?: number;
   className?: string;
+  /** data-testid of the card root. */
+  testId?: string;
 };
 
 /**
@@ -72,6 +74,7 @@ export function StudyTopicCard({
   translating = false,
   index = 0,
   className,
+  testId,
 }: StudyTopicCardProps) {
   const { t } = useAppLocale();
   const { eyebrow, title } = getTopicCardLabels(item.topic, item.angle);
@@ -97,6 +100,7 @@ export function StudyTopicCard({
     <AppCard
       as="li"
       aria-busy={translating || undefined}
+      data-testid={testId}
       className={cn(
         "flex h-full min-w-0 flex-col p-5",
         selected && "ring-2 ring-jade ring-offset-2",

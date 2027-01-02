@@ -1,28 +1,27 @@
 "use client";
 
 import Link from "next/link";
-import { BookOpen, RotateCcw, Trash2 } from "lucide-react";
+import {
+  BookOpen,
+  Check,
+  Loader2,
+  Play,
+  RotateCcw,
+  Trash2,
+} from "lucide-react";
 
-import { AppCard } from "@/components/app/app-card";
 import { useAppLocale } from "@/features/app-locale/app-locale-provider";
 import { formatDate } from "@/features/app-locale/lib/format";
 import { useConfirmDialog } from "@/components/providers/confirm-dialog-provider";
-import {
-  TranslatingBadge,
-  TranslatingText,
-} from "@/features/study/content-translation-ui";
-import {
-  getTopicLoopLabels,
-  getVisibleThemeLabel,
-} from "@/features/study/lib/format-topic-angle";
-import { ReviewPriorityIndicator } from "@/features/study/review-priority-indicator";
+import { getTopicCardLabels } from "@/features/study/lib/format-topic-angle";
 import { RoadmapCardSummary } from "@/features/study/roadmap/roadmap-card-summary";
 import { studyRoadmapHref } from "@/features/study/roadmap/roadmap-state";
 import {
+  StudyTopicCard,
   topicCardPrimaryActionClass,
   topicCardSecondaryActionClass,
+  topicCardTertiaryActionClass,
 } from "@/features/study/study-topic-card";
-import { cn } from "@/lib/utils";
 import type { ReviewItem } from "@/types/review-items";
 
 type StudyItemCardProps = {
@@ -32,6 +31,15 @@ type StudyItemCardProps = {
   onSelectToggle?: () => void;
   onReactivate?: () => void;
   onDelete?: () => void;
+  /** Starts a practice session on this topic alone. */
+  onPractice?: () => void;
+  onMarkLearned?: () => void;
+  /** This topic's practice session is being created. */
+  isStarting?: boolean;
+  /** No study sessions left: Practice links to the quota notice instead. */
+  quotaExhausted?: boolean;
+  /** Tooltip on the disabled actions (e.g. offline). */
+  actionHint?: string;
   /** The text is being translated: placeholder lines over it. */
   translating?: boolean;
   /** Position in the list, to stagger the translation shimmer. */
@@ -39,12 +47,10 @@ type StudyItemCardProps = {
 };
 
 /**
- * A lean study topic on /study: "{theme} · {priority}", the topic as the
- * heading, "Reinforce: {angle}" (the facet that exposed the gap),
- * the interviewer's real question (when the topic is linked to it) and one
- * action, "Study". Practice and "Mark learned" live on the topic page.
- * The card keeps its own height, so opening the notes never stretches the
- * neighbor in its row.
+ * A study topic on /study, the same card as the feedback study list: topic as
+ * eyebrow, angle as title, priority, a description that expands in place and
+ * Study · Practice this topic · Mark learned. The hub adds a selection
+ * checkbox, the roadmap notes, the added/learned date and a delete icon.
  */
 export function StudyItemCard({
   item,
@@ -53,20 +59,18 @@ export function StudyItemCard({
   onSelectToggle,
   onReactivate,
   onDelete,
+  onPractice,
+  onMarkLearned,
+  isStarting = false,
+  quotaExhausted = false,
+  actionHint,
   translating = false,
   index = 0,
 }: StudyItemCardProps) {
   const { t, locale } = useAppLocale();
   const confirmDialog = useConfirmDialog();
   const isActive = item.status === "active";
-  const { title, reinforce } = getTopicLoopLabels(item.topic, item.angle);
-  // No theme line when it only repeats the title ("Modelagem de domínio").
-  const theme = getVisibleThemeLabel(
-    item.theme ? t.study.themes[item.theme] : undefined,
-    title,
-  );
-  const question = item.weakAnswer?.question.trim();
-  const copy = t.study.roadmap;
+  const { title } = getTopicCardLabels(item.topic, item.angle);
 
   async function handleDelete() {
     const confirmed = await confirmDialog({
@@ -82,17 +86,15 @@ export function StudyItemCard({
       : t.study.item.addedOn(formatDate(locale, item.createdAt));
 
   return (
-    <AppCard
-      as="li"
-      aria-busy={translating || undefined}
-      data-testid="study-item-card"
-      className={cn(
-        "flex h-auto min-w-0 flex-col p-5",
-        selectable && selected && "ring-2 ring-jade ring-offset-2",
-      )}
-    >
-      <div className="flex min-h-5 min-w-0 items-center gap-3">
-        {selectable && (
+    <StudyTopicCard
+      item={item}
+      headingLevel={2}
+      index={index}
+      translating={translating}
+      selected={selectable && selected}
+      testId="study-item-card"
+      leading={
+        selectable ? (
           // The label pads the 16-20px checkbox out to a 44px touch target
           // without moving it (negative margin cancels the padding).
           <label className="-m-3 flex shrink-0 cursor-pointer p-3 md:m-0 md:p-0">
@@ -104,86 +106,90 @@ export function StudyItemCard({
               aria-label={t.study.item.select(title)}
             />
           </label>
-        )}
-        {translating ? (
-          <TranslatingBadge className="flex-1" />
-        ) : (
-          <p className="flex min-w-0 flex-1 items-center gap-1.5 text-xs font-medium text-text-base">
-            {theme && (
-              <>
-                <span data-testid="study-item-theme" className="min-w-0 truncate">
-                  {theme}
-                </span>
-                <span aria-hidden="true">·</span>
-              </>
-            )}
-            <ReviewPriorityIndicator priority={item.priority} />
-          </p>
-        )}
-      </div>
-
-      <TranslatingText translating={translating} index={index}>
-        <h2 className="mt-1.5 text-base leading-snug font-semibold wrap-break-word text-ink-black">
-          {title}
-        </h2>
-        {reinforce && (
-          <p
-            data-testid="study-item-reinforce"
-            className="mt-1 text-sm leading-snug font-medium wrap-break-word text-jade-deep"
-          >
-            {copy.loop.reinforceLine(reinforce)}
-          </p>
-        )}
-        {question && (
-          <p
-            data-testid="study-item-question"
-            className="mt-2 line-clamp-3 text-sm leading-relaxed wrap-break-word text-text-base italic"
-          >
-            <span className="sr-only">{copy.loop.questionLabel}: </span>“
-            {question}”
-          </p>
-        )}
-      </TranslatingText>
-
-      <RoadmapCardSummary roadmap={item.roadmap} />
-
-      <div className="mt-auto pt-4">
-        <div className="flex min-h-5 items-center justify-between gap-3">
-          <p className="text-xs text-text-base">{meta}</p>
-          <button
-            type="button"
-            onClick={handleDelete}
-            disabled={!onDelete}
-            aria-label={t.study.item.deleteLabel(title)}
-            title={t.common.delete}
-            className="-my-3 -mr-3 inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-red-700 transition-colors hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <Trash2 aria-hidden="true" className="h-4 w-4" />
-          </button>
-        </div>
-        <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-border-hairline pt-3">
-          {isActive ? (
+        ) : undefined
+      }
+      details={<RoadmapCardSummary roadmap={item.roadmap} />}
+      meta={meta}
+      metaAction={
+        <button
+          type="button"
+          onClick={handleDelete}
+          disabled={!onDelete}
+          aria-label={t.study.item.deleteLabel(title)}
+          title={t.common.delete}
+          className="-my-3 -mr-3 inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-red-700 transition-colors hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          <Trash2 aria-hidden="true" className="h-4 w-4" />
+        </button>
+      }
+      actions={
+        isActive ? (
+          <>
             <Link
               href={studyRoadmapHref(item.id)}
-              aria-label={copy.studyLabel(title)}
+              aria-label={t.study.roadmap.studyLabel(title)}
               className={topicCardPrimaryActionClass}
             >
               <BookOpen aria-hidden="true" className="h-3.5 w-3.5" />
-              {copy.study}
+              {t.study.roadmap.study}
             </Link>
-          ) : (
+            {quotaExhausted ? (
+              // No study sessions left: the notice at the top of the page
+              // says when the next one opens, so this is not a dead button.
+              <button
+                type="button"
+                disabled
+                title={t.study.item.practiceQuotaExhausted}
+                className={topicCardSecondaryActionClass}
+              >
+                <Play aria-hidden="true" className="h-3.5 w-3.5" />
+                {t.study.item.practice}
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={onPractice}
+                disabled={!onPractice}
+                title={actionHint}
+                aria-busy={isStarting || undefined}
+                aria-label={t.study.item.practiceLabel(title)}
+                className={topicCardSecondaryActionClass}
+              >
+                {isStarting ? (
+                  <Loader2
+                    aria-hidden="true"
+                    className="h-3.5 w-3.5 animate-spin"
+                  />
+                ) : (
+                  <Play aria-hidden="true" className="h-3.5 w-3.5" />
+                )}
+                {isStarting ? t.study.selection.starting : t.study.item.practice}
+              </button>
+            )}
             <button
               type="button"
-              onClick={onReactivate}
-              disabled={!onReactivate}
-              className={topicCardSecondaryActionClass}
+              onClick={onMarkLearned}
+              disabled={!onMarkLearned}
+              title={actionHint}
+              aria-label={t.study.item.markLearnedLabel(title)}
+              className={topicCardTertiaryActionClass}
             >
-              <RotateCcw aria-hidden="true" className="h-3.5 w-3.5" />
-              {t.study.item.reactivate}
+              <Check aria-hidden="true" className="h-3.5 w-3.5" />
+              {t.study.item.markLearnedShort}
             </button>
-          )}
-        </div>
-      </div>
-    </AppCard>
+          </>
+        ) : (
+          <button
+            type="button"
+            onClick={onReactivate}
+            disabled={!onReactivate}
+            className={topicCardSecondaryActionClass}
+          >
+            <RotateCcw aria-hidden="true" className="h-3.5 w-3.5" />
+            {t.study.item.reactivate}
+          </button>
+        )
+      }
+    />
   );
 }
